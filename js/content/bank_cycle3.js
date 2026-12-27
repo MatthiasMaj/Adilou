@@ -114,7 +114,7 @@ window.Adilou.Content = window.Adilou.Content || {};
         ['Fractions & Décimaux', [['1/2', '0,5'], ['1/4', '0,25'], ['3/4', '0,75'], ['1/5', '0,2']]],
         ['Fleuves de France', [['Paris', 'Seine'], ['Lyon', 'Rhône'], ['Bordeaux', 'Garonne'], ['Nantes', 'Loire']]],
         ['Histoire', [['Alésia', '52 av. J.-C.'], ['Charlemagne', '800'], ['Amérique', '1492'], ['Révolution', '1789']]],
-        ['Anglais vacances', [['Sun', 'Soleil'], ['Sea', 'Mer'], ['Beach', 'Plage'], ['Boat', 'Bateau']]],
+        ['Anglais été', [['Sun', 'Soleil'], ['Sea', 'Mer'], ['Beach', 'Plage'], ['Boat', 'Bateau']]],
         ['Unités', [['1 km', '1000 m'], ['1 kg', '1000 g'], ['1 L', '100 cL'], ['1 h', '60 min']]],
         ['Synonymes', [['Effrayé', 'Apeuré'], ['Courageux', 'Brave'], ['Joli', 'Charmant'], ['Rire', 'Pouffer']]],
         ['Contraires', [['Généreux', 'Avare'], ['Ancien', 'Moderne'], ['Visible', 'Invisible'], ['Exact', 'Faux']]]
