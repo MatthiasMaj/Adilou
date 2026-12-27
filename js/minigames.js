@@ -385,18 +385,19 @@ window.Adilou.Minigames = {
 
     const container = document.getElementById('screen-minigames');
     container.innerHTML = `
-      <div class="minigames-world">
-        <div class="game-stage-card">
-          <div class="game-stage-bar">
+      <div class="minigames-world paint-world">
+        <div class="game-stage-card paint-stage-card">
+          <div class="game-stage-bar paint-top-row">
             <button type="button" class="btn btn-cream btn-sm" id="paint-back">⬅️ Fête Foraine</button>
-            <strong style="font-size:1.2rem;">🎨 L’Atelier de Peinture</strong>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:1.15rem;">🎨 Peinture</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-yellow btn-sm" id="paint-toggle-tools">🎨 Outils</button>
               <button type="button" class="btn btn-cream btn-sm" id="paint-clear">🗑️ Effacer</button>
               <button type="button" class="btn btn-green btn-sm" id="paint-save">💾 Enregistrer</button>
             </div>
           </div>
 
-          <div class="paint-toolbar">
+          <div class="paint-toolbar" id="paint-toolbar">
             <div class="paint-colors">
               ${colors.map(c => `<button type="button" class="color-dot ${this.paintState.color === c && this.paintState.tool === 'brush' ? 'active' : ''}" data-pcolor="${c}" style="background:${c};" aria-label="Couleur"></button>`).join('')}
             </div>
@@ -411,11 +412,14 @@ window.Adilou.Minigames = {
             </div>
           </div>
 
-          <canvas id="paint-canvas"></canvas>
+          <div class="paint-canvas-wrap" id="paint-canvas-wrap">
+            <canvas id="paint-canvas"></canvas>
+          </div>
         </div>
       </div>
     `;
 
+    const wrap = document.getElementById('paint-canvas-wrap');
     const canvas = document.getElementById('paint-canvas');
     const ctx = canvas.getContext('2d');
     const sizePaintCanvas = (preserve) => {
@@ -426,18 +430,30 @@ window.Adilou.Minigames = {
         snapshot.height = canvas.height;
         snapshot.getContext('2d').drawImage(canvas, 0, 0);
       }
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.max(300, Math.floor(rect.width));
-      canvas.height = Math.max(320, Math.floor(rect.height || 420));
+      const nextW = Math.max(280, Math.floor(wrap.clientWidth));
+      const nextH = Math.max(240, Math.floor(wrap.clientHeight));
+      if (canvas.width === nextW && canvas.height === nextH && preserve) return;
+      canvas.width = nextW;
+      canvas.height = nextH;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       if (snapshot) {
-        ctx.drawImage(snapshot, 0, 0, canvas.width, canvas.height);
+        // Draw back at 1:1 proportions so toggling tools or rotating never stretches the drawing
+        ctx.drawImage(snapshot, 0, 0);
       }
     };
-    sizePaintCanvas(false);
+    requestAnimationFrame(() => sizePaintCanvas(false));
     this.resizeHandler = () => sizePaintCanvas(true);
     window.addEventListener('resize', this.resizeHandler);
+
+    document.getElementById('paint-toggle-tools')?.addEventListener('click', (e) => {
+      window.Adilou.Audio.playClick();
+      const tb = document.getElementById('paint-toolbar');
+      if (!tb) return;
+      const hidden = tb.classList.toggle('hidden');
+      e.currentTarget.className = `btn btn-sm ${hidden ? 'btn-cream' : 'btn-yellow'}`;
+      requestAnimationFrame(() => sizePaintCanvas(true));
+    });
 
     const getPos = (e) => {
       const r = canvas.getBoundingClientRect();
