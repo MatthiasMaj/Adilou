@@ -2139,13 +2139,61 @@ input, textarea, select {
   background: #f3e8ff;
 }
 
+.paint-world {
+  height: calc(100vh - 68px - env(safe-area-inset-top));
+  height: calc(100dvh - 68px - env(safe-area-inset-top));
+  min-height: 0;
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.paint-stage-card {
+  max-width: none;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border-width: 3px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paint-top-row {
+  margin-bottom: 0;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.paint-stage-card .paint-toolbar {
+  margin-bottom: 0;
+  padding: 6px 8px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.paint-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid #cbd5e1;
+  background: #ffffff;
+}
+
 #paint-canvas {
   display: block;
   width: 100%;
-  height: clamp(320px, 52vh, 480px);
-  border-radius: var(--radius-lg);
+  height: 100%;
+  border-radius: 0;
   background: #ffffff;
-  border: 3px solid #cbd5e1;
+  border: none;
   cursor: crosshair;
   touch-action: none;
 }
@@ -2612,6 +2660,10 @@ input, textarea, select {
   }
   .app-main.with-hud {
     padding-top: calc(60px + env(safe-area-inset-top));
+  }
+  .paint-world {
+    height: calc(100vh - 60px - env(safe-area-inset-top));
+    height: calc(100dvh - 60px - env(safe-area-inset-top));
   }
   .hud-stat {
     padding: 0 7px;
