@@ -9,12 +9,15 @@ window.Adilou.Exercises = {
     if (cycle === 'maternelle') {
       raw = raw.concat(window.Adilou.Content.maternelle?.getPool(level, subject) || []);
       raw = raw.concat(window.Adilou.Content.BankMaternelle?.getPool(level, subject) || []);
+      raw = raw.concat(window.Adilou.Content.BankExtraMaternelle?.getPool(level, subject) || []);
     } else if (cycle === 'cycle2') {
       raw = raw.concat(window.Adilou.Content.cycle2?.getPool(level, subject) || []);
       raw = raw.concat(window.Adilou.Content.BankCycle2?.getPool(level, subject) || []);
+      raw = raw.concat(window.Adilou.Content.BankExtraCycle2?.getPool(level, subject) || []);
     } else {
       raw = raw.concat(window.Adilou.Content.cycle3?.getPool(level, subject) || []);
       raw = raw.concat(window.Adilou.Content.BankCycle3?.getPool(level, subject) || []);
+      raw = raw.concat(window.Adilou.Content.BankExtraCycle3?.getPool(level, subject) || []);
     }
     raw = raw.concat(window.Adilou.Content.Generators?.getPool(level, subject) || []);
 

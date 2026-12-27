@@ -14,7 +14,6 @@ window.Adilou.Puzzles = {
   rafId: null,
   thumbRafId: null,
   resizeHandler: null,
-  keyDownHandler: null,
 
   getCatalog() {
     return window.Adilou.PuzzleArt ? window.Adilou.PuzzleArt.CATALOG : [];
@@ -49,10 +48,6 @@ window.Adilou.Puzzles = {
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
-    }
-    if (this.keyDownHandler) {
-      window.removeEventListener('keydown', this.keyDownHandler);
-      this.keyDownHandler = null;
     }
     document.body.classList.remove('puzzle-fullscreen');
     if (this.state) {
@@ -293,7 +288,6 @@ window.Adilou.Puzzles = {
             </div>
           </div>
           <div class="puzzle-topbar-actions">
-            <button type="button" class="btn btn-orange btn-sm" id="pz-peek-btn">🖼️ Image</button>
             <button type="button" class="btn btn-sm ${initGhost === 1 ? 'btn-yellow' : 'btn-cream'}" id="pz-toggle-ghost">${initGhost === 1 ? '👁️ Modèle ½' : '👁️ Modèle'}</button>
             <button type="button" class="btn btn-cream btn-sm" id="pz-toggle-borders">📐 Bords</button>
             <button type="button" class="btn btn-purple btn-sm" id="pz-hint-btn">💡 Indice</button>
@@ -303,18 +297,8 @@ window.Adilou.Puzzles = {
         <div class="puzzle-canvas-wrap" id="puzzle-canvas-wrap">
           <canvas id="puzzle-canvas"></canvas>
         </div>
-        <div class="puzzle-peek-overlay hidden" id="pz-peek-overlay" role="dialog" aria-label="Aperçu de l’image du puzzle">
-          <canvas id="pz-peek-canvas" class="puzzle-peek-canvas" width="960" height="720"></canvas>
-          <div class="puzzle-peek-bar">
-            <span>${puzzle.emoji} ${puzzle.title} — Clique n’importe où pour revenir</span>
-            <button type="button" class="btn btn-cream btn-sm" id="pz-peek-close">✕ Fermer</button>
-          </div>
-        </div>
       </div>
     `;
-
-    const peekCanvas = document.getElementById('pz-peek-canvas');
-    if (peekCanvas) peekCanvas.getContext('2d').drawImage(art, 0, 0, peekCanvas.width, peekCanvas.height);
 
     const wrap = document.getElementById('puzzle-canvas-wrap');
     const canvas = document.getElementById('puzzle-canvas');
@@ -868,26 +852,7 @@ window.Adilou.Puzzles = {
     canvas.addEventListener('pointerup', finishDrag);
     canvas.addEventListener('pointercancel', finishDrag);
 
-    // Toolbar buttons & full-screen artwork preview
-    const peekOverlay = document.getElementById('pz-peek-overlay');
-    const closePeek = () => peekOverlay?.classList.add('hidden');
-    document.getElementById('pz-peek-btn')?.addEventListener('click', () => {
-      window.Adilou.Audio.playClick();
-      peekOverlay?.classList.remove('hidden');
-    });
-    peekOverlay?.addEventListener('click', () => closePeek());
-    document.getElementById('pz-peek-close')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closePeek();
-    });
-    this.keyDownHandler = (e) => {
-      if (e.code === 'Escape' && peekOverlay && !peekOverlay.classList.contains('hidden')) {
-        e.preventDefault();
-        closePeek();
-      }
-    };
-    window.addEventListener('keydown', this.keyDownHandler);
-
+    // Toolbar buttons
     document.getElementById('pz-to-gallery')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       this.openGallery(this.selectedCategory);
