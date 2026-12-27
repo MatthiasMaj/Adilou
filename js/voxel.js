@@ -1,15 +1,18 @@
 window.Adilou = window.Adilou || {};
 
 window.Adilou.Voxel = {
-  X_MIN: -24,
-  X_MAX: 72,
-  WX: 96,
-  WY: 28,
-  Z_MIN: -24,
-  Z_MAX: 72,
-  WZ: 96,
+  ORIGIN_X_MIN: -24,
+  ORIGIN_X_MAX: 72,
+  ORIGIN_Z_MIN: -24,
+  ORIGIN_Z_MAX: 72,
+  ORIGIN_W: 96,
+  ORIGIN_H: 28,
+  WY: 48,
   CHUNK_SIZE: 16,
   WATER_LEVEL: 6,
+  RENDER_RADIUS: 4,   // 9x9 = 81 active chunks around player
+  UNLOAD_RADIUS: 6,   // unload chunks further than 6 chunks away
+  MAX_WATER_FLOW: 7,  // horizontal spread distance in blocks
 
   // Block definitions (IDs 1..16 preserved for localStorage compatibility; 17..20 added)
   BLOCKS: [
@@ -466,37 +469,85 @@ window.Adilou.Voxel = {
   },
 
   // --------------------------------------------------------------------------
-  // WORLD GENERATION (96x28x96: preserves core [0..47]x[0..47] + 4 outer biomes)
+  // WORLD GENERATION (INFINITE CHUNKS + PRESERVED [-24..71]x[0..27]x[-24..71])
   // --------------------------------------------------------------------------
   idx(x, y, z) {
-    return (x - this.X_MIN) + this.WX * ((z - this.Z_MIN) + this.WZ * y);
+    return (x - this.ORIGIN_X_MIN) + this.ORIGIN_W * ((z - this.ORIGIN_Z_MIN) + this.ORIGIN_W * y);
   },
 
   hmIdx(x, z) {
-    return (x - this.X_MIN) + (z - this.Z_MIN) * this.WX;
+    return (x - this.ORIGIN_X_MIN) + (z - this.ORIGIN_Z_MIN) * this.ORIGIN_W;
+  },
+
+  inOrigin(x, y, z) {
+    return x >= this.ORIGIN_X_MIN && x < this.ORIGIN_X_MAX && y >= 0 && y < this.ORIGIN_H && z >= this.ORIGIN_Z_MIN && z < this.ORIGIN_Z_MAX;
   },
 
   inBounds(x, y, z) {
-    return x >= this.X_MIN && x < this.X_MAX && y >= 0 && y < this.WY && z >= this.Z_MIN && z < this.Z_MAX;
+    // Infinite X and Z; bounded vertical height [0..WY-1]
+    return Number.isFinite(x) && Number.isFinite(z) && y >= 0 && y < this.WY;
   },
 
-  generateWorld(seed, edits) {
-    const data = new Uint8Array(this.WX * this.WY * this.WZ);
+  chunkKey(cx, cz) {
+    return `${cx},${cz}`;
+  },
+
+  localIdx(lx, y, lz) {
+    return lx + this.CHUNK_SIZE * (lz + this.CHUNK_SIZE * y);
+  },
+
+  hash2(x, z, seed) {
+    let h = Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  },
+
+  hash3(x, y, z, seed) {
+    let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 1274126177) + Math.imul(z | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  },
+
+  buildEditsIndex(edits) {
+    const map = new Map();
+    if (!edits || typeof edits !== 'object') return map;
+    const CS = this.CHUNK_SIZE;
+    for (const [k, val] of Object.entries(edits)) {
+      const parts = k.split(',');
+      if (parts.length !== 3) continue;
+      const ex = Number(parts[0]) | 0;
+      const ey = Number(parts[1]) | 0;
+      const ez = Number(parts[2]) | 0;
+      if (ey < 0 || ey >= this.WY) continue;
+      const cx = Math.floor(ex / CS);
+      const cz = Math.floor(ez / CS);
+      const lx = ex - cx * CS;
+      const lz = ez - cz * CS;
+      const ck = `${cx},${cz}`;
+      let list = map.get(ck);
+      if (!list) { list = []; map.set(ck, list); }
+      list.push({ lx, y: ey, lz, val: val | 0 });
+    }
+    return map;
+  },
+
+  generateOriginRegion(seed) {
+    const W = this.ORIGIN_W;
+    const H = this.ORIGIN_H;
+    const data = new Uint8Array(W * H * W);
     let s = Math.max(1, seed | 0);
     const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 
     const set = (x, y, z, id) => {
-      if (this.inBounds(x, y, z)) data[this.idx(x, y, z)] = id;
+      if (this.inOrigin(x, y, z)) data[this.idx(x, y, z)] = id;
     };
-    const get = (x, y, z) => (this.inBounds(x, y, z) ? data[this.idx(x, y, z)] : 0);
+    const get = (x, y, z) => (this.inOrigin(x, y, z) ? data[this.idx(x, y, z)] : 0);
 
     const WATER = this.WATER_LEVEL;
-    const heightMap = new Int16Array(this.WX * this.WZ);
+    const heightMap = new Int16Array(W * W);
     const CORE = 48;
 
-    // ------------------------------------------------------------------
-    // PASS 1: CORE [0..47] x [0..47] — EXACT SAME PRNG & FEATURES!
-    // ------------------------------------------------------------------
+    // PASS 1: CORE [0..47] x [0..47] — preserved byte-for-byte!
     for (let z = 0; z < CORE; z++) {
       for (let x = 0; x < CORE; x++) {
         // Multi-octave smooth rolling terrain
@@ -687,8 +738,8 @@ window.Adilou.Voxel = {
     let s2 = Math.max(1, (seed + 7919) | 0);
     const rnd2 = () => { s2 = (s2 * 16807) % 2147483647; return (s2 - 1) / 2147483646; };
 
-    for (let z = this.Z_MIN; z < this.Z_MAX; z++) {
-      for (let x = this.X_MIN; x < this.X_MAX; x++) {
+    for (let z = this.ORIGIN_Z_MIN; z < this.ORIGIN_Z_MAX; z++) {
+      for (let x = this.ORIGIN_X_MIN; x < this.ORIGIN_X_MAX; x++) {
         if (x >= 0 && x < CORE && z >= 0 && z < CORE) continue;
 
         const dxOut = x < 0 ? -x : (x >= CORE ? x - (CORE - 1) : 0);
@@ -865,26 +916,175 @@ window.Adilou.Voxel = {
       }
     }
 
-    // Scattered underground ores in the outer ring
+    // Scattered underground ores in the outer ring of origin
     for (let i = 0; i < 42; i++) {
-      const ox = this.X_MIN + 2 + Math.floor(rnd2() * (this.WX - 4));
-      const oz = this.Z_MIN + 2 + Math.floor(rnd2() * (this.WZ - 4));
+      const ox = this.ORIGIN_X_MIN + 2 + Math.floor(rnd2() * (W - 4));
+      const oz = this.ORIGIN_Z_MIN + 2 + Math.floor(rnd2() * (W - 4));
       if (ox >= 0 && ox < CORE && oz >= 0 && oz < CORE) continue;
       const oy = 1 + Math.floor(rnd2() * 5);
       if (get(ox, oy, oz) === 3) set(ox, oy, oz, rnd2() < 0.42 ? 13 : 12);
     }
 
-    // ------------------------------------------------------------------
-    // PASS 3: APPLY ALL SAVED EDITS (old core + new outer coordinates!)
-    // ------------------------------------------------------------------
-    if (edits && typeof edits === 'object') {
-      for (const [k, val] of Object.entries(edits)) {
-        const [ex, ey, ez] = k.split(',').map(Number);
-        if (this.inBounds(ex, ey, ez)) set(ex, ey, ez, val | 0);
+    return { data, heightMap };
+  },
+
+  // Generate one 16 x WY x 16 infinite procedural chunk
+  generateChunkData(cx, cz, seed, originData, editsIndex) {
+    const CS = this.CHUNK_SIZE;
+    const WY = this.WY;
+    const WATER = this.WATER_LEVEL;
+    const data = new Uint8Array(CS * WY * CS);
+    const x0 = cx * CS;
+    const z0 = cz * CS;
+
+    const setL = (lx, y, lz, id) => {
+      if (lx >= 0 && lx < CS && lz >= 0 && lz < CS && y >= 0 && y < WY) {
+        data[lx + CS * (lz + CS * y)] = id;
+      }
+    };
+    const getL = (lx, y, lz) => (lx >= 0 && lx < CS && lz >= 0 && lz < CS && y >= 0 && y < WY
+      ? data[lx + CS * (lz + CS * y)]
+      : 0);
+
+    const colHeight = new Int16Array(CS * CS);
+    const colBiome = new Array(CS * CS);
+
+    for (let lz = 0; lz < CS; lz++) {
+      const z = z0 + lz;
+      for (let lx = 0; lx < CS; lx++) {
+        const x = x0 + lx;
+
+        // Preserve existing 96x28x96 origin region verbatim!
+        if (x >= this.ORIGIN_X_MIN && x < this.ORIGIN_X_MAX && z >= this.ORIGIN_Z_MIN && z < this.ORIGIN_Z_MAX) {
+          if (originData) {
+            for (let y = 0; y < this.ORIGIN_H; y++) {
+              setL(lx, y, lz, originData[this.idx(x, y, z)]);
+            }
+          }
+          colBiome[lx + lz * CS] = 'origin';
+          colHeight[lx + lz * CS] = 0;
+          continue;
+        }
+
+        // Seamless blend distance from the origin region edge
+        const dxOut = x < this.ORIGIN_X_MIN ? this.ORIGIN_X_MIN - x : (x >= this.ORIGIN_X_MAX ? x - (this.ORIGIN_X_MAX - 1) : 0);
+        const dzOut = z < this.ORIGIN_Z_MIN ? this.ORIGIN_Z_MIN - z : (z >= this.ORIGIN_Z_MAX ? z - (this.ORIGIN_Z_MAX - 1) : 0);
+        const blend = Math.min(1, Math.hypot(dxOut, dzOut) / 10);
+
+        // Smooth continuous climate waves
+        const temp = Math.sin(x * 0.021 + seed * 0.37) * 0.65 + Math.cos(z * 0.019 - seed * 0.23) * 0.65;
+        const moist = Math.sin(z * 0.024 + seed * 0.19) * 0.65 + Math.cos(x * 0.022 + seed * 0.41) * 0.65;
+
+        let biome = 'meadow';
+        if (temp < -0.35) biome = 'snow';
+        else if (temp > 0.42 && moist < 0.2) biome = 'desert';
+        else if (moist > 0.58) biome = 'ocean';
+        else if (moist > 0.05) biome = 'forest';
+
+        // Base continuous wave matching origin edge
+        const o1 = Math.sin((x + seed * 1.1) * 0.14) * 1.8 + Math.cos((z + seed * 0.7) * 0.13) * 1.7;
+        const o2 = Math.sin(x * 0.29 - z * 0.21 + seed) * 0.9;
+        let h = 8 + Math.round(o1 + o2);
+
+        if (biome === 'snow') {
+          const ridge = Math.abs(Math.sin(x * 0.065 + seed * 0.1) * Math.cos(z * 0.065 - seed * 0.1)) * 16;
+          h = Math.round(h + (4 + ridge) * blend);
+        } else if (biome === 'desert') {
+          const dune = Math.sin(x * 0.11 + z * 0.07 + seed) * 2.5 + 1.2;
+          h = Math.round(h * (1 - blend) + (7.5 + dune) * blend);
+        } else if (biome === 'ocean') {
+          const sea = 3 + Math.sin(x * 0.09 + z * 0.08 + seed) * 2.2;
+          h = Math.round(h * (1 - blend) + sea * blend);
+        } else if (biome === 'forest') {
+          const hill = Math.sin(x * 0.07 - z * 0.06 + seed) * 3.2 + 1.5;
+          h = Math.round(h * (1 - blend) + (8 + hill) * blend);
+        }
+
+        h = Math.max(3, Math.min(30, h));
+        colHeight[lx + lz * CS] = h;
+        colBiome[lx + lz * CS] = biome;
+
+        for (let y = 0; y <= h; y++) {
+          if (y === 0) {
+            setL(lx, y, lz, 3);
+            continue;
+          }
+          // Deterministic underground cave pockets
+          if (y >= 2 && y <= Math.min(8, h - 3)) {
+            const cv = Math.sin(x * 0.23 + y * 0.31 + seed) + Math.cos(z * 0.22 - y * 0.27);
+            if (cv > 1.48) continue;
+          }
+
+          if (biome === 'snow') {
+            if (y === h) setL(lx, y, lz, h >= 18 && this.hash2(x, z, seed) < 0.16 ? 19 : 11);
+            else if (y >= h - 1) setL(lx, y, lz, h >= 14 ? 3 : 2);
+            else setL(lx, y, lz, 3);
+          } else if (biome === 'desert') {
+            if (y >= h - 2) setL(lx, y, lz, 7);
+            else setL(lx, y, lz, 3);
+          } else if (biome === 'ocean') {
+            if (h <= WATER + 1 && y === h) setL(lx, y, lz, 7);
+            else if (y === h) setL(lx, y, lz, this.hash2(x, z, seed) < 0.06 ? 15 : 1);
+            else if (y >= h - 2) setL(lx, y, lz, 2);
+            else setL(lx, y, lz, 3);
+          } else {
+            if (h >= 19 && y === h) setL(lx, y, lz, 11);
+            else if (h <= WATER && y === h) setL(lx, y, lz, 7);
+            else if (y === h) setL(lx, y, lz, this.hash2(x, z, seed) < (biome === 'meadow' ? 0.11 : 0.06) ? 15 : 1);
+            else if (y >= h - 2) setL(lx, y, lz, 2);
+            else setL(lx, y, lz, 3);
+          }
+
+          // Deterministic gold & diamond ores in stone layer
+          if (y >= 1 && y <= Math.min(10, h - 2) && getL(lx, y, lz) === 3) {
+            const oh = this.hash3(x, y, z, seed + 313);
+            if (oh < 0.012) setL(lx, y, lz, 13); // diamond
+            else if (oh < 0.032) setL(lx, y, lz, 12); // gold
+          }
+        }
+
+        // Fill sea/ponds up to WATER_LEVEL
+        for (let y = h + 1; y <= WATER; y++) {
+          setL(lx, y, lz, 10);
+        }
       }
     }
 
-    return { data, heightMap };
+    // Deterministic chunk-contained trees (lx,lz in [2..13] so canopies never clip edges)
+    for (let lz = 2; lz <= CS - 3; lz++) {
+      for (let lx = 2; lx <= CS - 3; lx++) {
+        const biome = colBiome[lx + lz * CS];
+        if (biome !== 'forest' && biome !== 'meadow') continue;
+        const h = colHeight[lx + lz * CS];
+        if (h <= WATER + 1 || h >= 18) continue;
+        const r = this.hash2(x0 + lx, z0 + lz, seed + 911);
+        const prob = biome === 'forest' ? 0.045 : 0.014;
+        if (r >= prob) continue;
+        const trunkId = this.hash2(x0 + lx, z0 + lz, seed + 1777) < 0.45 ? 18 : 4;
+        const trunkH = trunkId === 18 ? 5 : 4;
+        for (let y = 1; y <= trunkH; y++) setL(lx, h + y, lz, trunkId);
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dz = -2; dz <= 2; dz++) {
+            for (let dy = trunkH - 1; dy <= trunkH + 1; dy++) {
+              const pen = dy === trunkH + 1 ? 1 : 0;
+              if (Math.abs(dx) + Math.abs(dz) + pen <= 3 && getL(lx + dx, h + dy, lz + dz) === 0) {
+                setL(lx + dx, h + dy, lz + dz, 9);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Apply saved player edits belonging to this chunk
+    const edits = editsIndex ? editsIndex.get(`${cx},${cz}`) : null;
+    if (edits) {
+      for (let i = 0; i < edits.length; i++) {
+        const ed = edits[i];
+        setL(ed.lx, ed.y, ed.lz, ed.val);
+      }
+    }
+    return data;
   },
 
   // --------------------------------------------------------------------------
@@ -1008,11 +1208,12 @@ window.Adilou.Voxel = {
     }
     if (this.state) {
       this.state.active = false;
-      if (this.state.gl && Array.isArray(this.state.chunks)) {
-        for (const ch of this.state.chunks) {
+      if (this.state.gl && this.state.chunks instanceof Map) {
+        for (const ch of this.state.chunks.values()) {
           if (ch.opaqueBuf) this.state.gl.deleteBuffer(ch.opaqueBuf);
           if (ch.transBuf) this.state.gl.deleteBuffer(ch.transBuf);
         }
+        this.state.chunks.clear();
       }
       this.state = null;
     }
@@ -1066,7 +1267,7 @@ window.Adilou.Voxel = {
         if (c.a < 0.08) discard;
         float light = mix(vShade * uAmbient, 1.0, vGlow);
         vec3 lit = c.rgb * light;
-        float fog = clamp((vDist - 36.0) / 42.0, 0.0, 1.0);
+        float fog = clamp((vDist - 32.0) / 30.0, 0.0, 1.0);
         gl_FragColor = vec4(mix(lit, uFogColor, fog), c.a);
       }
     `;
@@ -1118,32 +1319,34 @@ window.Adilou.Voxel = {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
     const vxData = profile.voxelWorld || { seed: 42, edits: {}, missionsDone: [] };
-    const world = this.generateWorld(vxData.seed || 42, vxData.edits || {});
+    const worldSeed = vxData.seed || 42;
+    const originRegion = this.generateOriginRegion(worldSeed);
+    const editsIndex = this.buildEditsIndex(vxData.edits || {});
 
-    // Generate 22 drifting 3D clouds spanning the 96x96 world
+    // Generate 24 drifting 3D clouds wrapping around the player
     const clouds = [];
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 24; i++) {
       clouds.push({
-        x: this.X_MIN + ((i * 8.7 + 4) % (this.WX + 16)) - 8,
-        y: 23.5 + (i % 3) * 1.4,
-        z: this.Z_MIN + ((i * 15.3 + 7) % (this.WZ + 10)) - 5,
+        ox: ((i * 11.3) % 120) - 60,
+        oz: ((i * 17.7) % 120) - 60,
+        y: 33.0 + (i % 3) * 1.8,
         w: 4.5 + (i % 3) * 2.0,
         d: 3.2 + ((i + 1) % 2) * 1.8,
         speed: 0.42 + (i % 3) * 0.14
       });
     }
 
-    // Generate 60 twinkling night stars
+    // Generate 64 twinkling night stars (anchored relative to player)
     const stars = [];
     let ss = 12345;
     const srnd = () => { ss = (ss * 16807) % 2147483647; return (ss - 1) / 2147483646; };
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 64; i++) {
       const ang = srnd() * Math.PI * 2;
-      const rad = 42 + srnd() * 52;
+      const rad = 42 + srnd() * 38;
       stars.push({
-        x: 24 + Math.cos(ang) * rad,
-        y: 28 + srnd() * 24,
-        z: 24 + Math.sin(ang) * rad,
+        ox: Math.cos(ang) * rad,
+        y: 34 + srnd() * 24,
+        oz: Math.sin(ang) * rad,
         size: 0.28 + srnd() * 0.24,
         phase: srnd() * Math.PI * 2
       });
@@ -1152,8 +1355,9 @@ window.Adilou.Voxel = {
     const state = {
       active: true,
       gl,
-      worldData: world.data,
-      heightMap: world.heightMap,
+      seed: worldSeed,
+      originData: originRegion.data,
+      editsIndex,
       hotbar: this.DEFAULT_HOTBAR.slice(),
       hotbarIdx: 4, // Briques
       selectedBlock: this.DEFAULT_HOTBAR[4],
@@ -1174,7 +1378,12 @@ window.Adilou.Voxel = {
       lastSpaceTap: 0,
       keys: {},
       move: { fwd: false, back: false, left: false, right: false, down: false },
-      chunks: [],
+      chunks: new Map(),
+      waterQueue: [],
+      waterQueuedKeys: new Set(),
+      waterDist: new Map(),
+      waterAccum: 0,
+      lastWaterSfx: 0,
       lineBuf: gl.createBuffer(),
       dynBuf: gl.createBuffer(),
       target: null,
@@ -1209,11 +1418,62 @@ window.Adilou.Voxel = {
       setFlying: null,
       setNight: null,
       selectHotbarIdx: null,
-      toggleInventory: null
+      toggleInventory: null,
+      goHome: null
     };
     this.state = state;
 
-    const getV = (x, y, z) => (this.inBounds(x, y, z) ? state.worldData[this.idx(x, y, z)] : 0);
+    const CS = this.CHUNK_SIZE;
+    const isChunkLoaded = (x, z) => state.chunks.has(`${Math.floor(x / CS)},${Math.floor(z / CS)}`);
+    const getV = (x, y, z) => {
+      if (y < 0 || y >= this.WY) return 0;
+      const cx = Math.floor(x / CS);
+      const cz = Math.floor(z / CS);
+      const ch = state.chunks.get(`${cx},${cz}`);
+      if (!ch) return 0;
+      const lx = x - cx * CS;
+      const lz = z - cz * CS;
+      return ch.data[lx + CS * (lz + CS * y)];
+    };
+    const markChunkDirty = (cx, cz) => {
+      const ch = state.chunks.get(`${cx},${cz}`);
+      if (ch) ch.dirty = true;
+    };
+    const setV = (x, y, z, id, markDirty = true) => {
+      if (y < 0 || y >= this.WY) return false;
+      const cx = Math.floor(x / CS);
+      const cz = Math.floor(z / CS);
+      const ch = state.chunks.get(`${cx},${cz}`);
+      if (!ch) return false;
+      const lx = x - cx * CS;
+      const lz = z - cz * CS;
+      ch.data[lx + CS * (lz + CS * y)] = id;
+      if (markDirty) {
+        ch.dirty = true;
+        if (lx === 0) markChunkDirty(cx - 1, cz);
+        if (lx === CS - 1) markChunkDirty(cx + 1, cz);
+        if (lz === 0) markChunkDirty(cx, cz - 1);
+        if (lz === CS - 1) markChunkDirty(cx, cz + 1);
+      }
+      return true;
+    };
+    const recordEditInIndex = (x, y, z, val) => {
+      const cx = Math.floor(x / CS);
+      const cz = Math.floor(z / CS);
+      const lx = x - cx * CS;
+      const lz = z - cz * CS;
+      const ck = `${cx},${cz}`;
+      let list = state.editsIndex.get(ck);
+      if (!list) { list = []; state.editsIndex.set(ck, list); }
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].lx === lx && list[i].y === y && list[i].lz === lz) {
+          list[i].val = val;
+          return;
+        }
+      }
+      list.push({ lx, y, lz, val });
+    };
+
     const isSolidAt = (x, y, z) => {
       const id = getV(Math.floor(x), Math.floor(y), Math.floor(z));
       if (!id) return false;
@@ -1222,10 +1482,16 @@ window.Adilou.Voxel = {
     };
 
     const getLiveGroundY = (x, z) => {
-      const bx = Math.max(this.X_MIN, Math.min(this.X_MAX - 1, Math.floor(x)));
-      const bz = Math.max(this.Z_MIN, Math.min(this.Z_MAX - 1, Math.floor(z)));
+      const bx = Math.floor(x);
+      const bz = Math.floor(z);
+      const cx = Math.floor(bx / CS);
+      const cz = Math.floor(bz / CS);
+      const ch = state.chunks.get(`${cx},${cz}`);
+      if (!ch) return 8;
+      const lx = bx - cx * CS;
+      const lz = bz - cz * CS;
       for (let y = this.WY - 1; y >= 0; y--) {
-        const id = state.worldData[this.idx(bx, y, bz)];
+        const id = ch.data[lx + CS * (lz + CS * y)];
         if (id && id !== 10) {
           const b = this.getBlock(id);
           if (b && b.solid) return y + 1;
@@ -1233,10 +1499,6 @@ window.Adilou.Voxel = {
       }
       return 1;
     };
-
-    // Place player cleanly above spawn facing the starter cabin
-    state.py = getLiveGroundY(state.px, state.pz) + 1.52;
-    state.onGround = true;
 
     // Separate horizontal / floor / ceiling checks to eliminate vertical jitter
     const R = 0.28;
@@ -1266,7 +1528,7 @@ window.Adilou.Voxel = {
              isSolidAt(px - R, cy, pz + R) || isSolidAt(px + R, cy, pz + R);
     };
 
-    // Face-culled chunked mesh builder (6 x 6 = 36 chunks of 16x28x16)
+    // Face-culled infinite chunk mesh builder
     const FACES = [
       { dir: [0, 1, 0], shade: 1.0, face: 'top', verts: [[0,1,0],[0,1,1],[1,1,1],[1,1,0]] },
       { dir: [0, -1, 0], shade: 0.58, face: 'bot', verts: [[0,0,1],[0,0,0],[1,0,0],[1,0,1]] },
@@ -1277,57 +1539,48 @@ window.Adilou.Voxel = {
     ];
     const UVS = [[0, 0], [0, 1], [1, 1], [1, 0]];
     const QUAD_IDX = [0, 1, 2, 0, 2, 3];
-    const CS = this.CHUNK_SIZE;
-    const CH_COUNT_X = Math.floor(this.WX / CS);
-    const CH_COUNT_Z = Math.floor(this.WZ / CS);
 
-    for (let cz = 0; cz < CH_COUNT_Z; cz++) {
-      for (let cx = 0; cx < CH_COUNT_X; cx++) {
-        state.chunks.push({
-          cx, cz,
-          centerX: this.X_MIN + (cx + 0.5) * CS,
-          centerZ: this.Z_MIN + (cz + 0.5) * CS,
-          opaqueBuf: gl.createBuffer(),
-          opaqueCount: 0,
-          transBuf: gl.createBuffer(),
-          transCount: 0
-        });
-      }
-    }
-
-    const rebuildChunk = (cx, cz) => {
-      if (cx < 0 || cx >= CH_COUNT_X || cz < 0 || cz >= CH_COUNT_Z) return;
-      const chunk = state.chunks[cx + cz * CH_COUNT_X];
+    const rebuildChunkObj = (ch) => {
       const op = [];
       const tr = [];
       const UV_UNIT = 1 / 16;
       const EPS = 0.002;
-      const X_MIN = this.X_MIN, X_MAX = this.X_MAX;
-      const Z_MIN = this.Z_MIN, Z_MAX = this.Z_MAX;
-      const WX = this.WX, WY = this.WY, WZ = this.WZ;
-      const data = state.worldData;
+      const WY = this.WY;
+      const data = ch.data;
       const blocks = this.BLOCKS;
-      const xStart = X_MIN + cx * CS, xEnd = xStart + CS;
-      const zStart = Z_MIN + cz * CS, zEnd = zStart + CS;
+      const x0 = ch.x0, z0 = ch.z0;
+      const nPX = state.chunks.get(`${ch.cx + 1},${ch.cz}`);
+      const nNX = state.chunks.get(`${ch.cx - 1},${ch.cz}`);
+      const nPZ = state.chunks.get(`${ch.cx},${ch.cz + 1}`);
+      const nNZ = state.chunks.get(`${ch.cx},${ch.cz - 1}`);
+
+      const getNeighbor = (lx, y, lz) => {
+        if (y < 0 || y >= WY) return 0;
+        if (lx >= 0 && lx < CS && lz >= 0 && lz < CS) return data[lx + CS * (lz + CS * y)];
+        if (lx === CS) return nPX ? nPX.data[CS * (lz + CS * y)] : 0;
+        if (lx === -1) return nNX ? nNX.data[(CS - 1) + CS * (lz + CS * y)] : 0;
+        if (lz === CS) return nPZ ? nPZ.data[lx + CS * (CS * y)] : 0;
+        if (lz === -1) return nNZ ? nNZ.data[lx + CS * ((CS - 1) + CS * y)] : 0;
+        return 0;
+      };
 
       for (let y = 0; y < WY; y++) {
-        const yOff = WZ * y;
-        for (let z = zStart; z < zEnd; z++) {
-          const baseIdx = WX * ((z - Z_MIN) + yOff);
-          for (let x = xStart; x < xEnd; x++) {
-            const id = data[(x - X_MIN) + baseIdx];
+        const yOff = CS * y;
+        for (let lz = 0; lz < CS; lz++) {
+          const z = z0 + lz;
+          const baseIdx = CS * (lz + yOff);
+          for (let lx = 0; lx < CS; lx++) {
+            const id = data[lx + baseIdx];
             if (!id) continue;
             const b = blocks[id - 1];
             if (!b) continue;
+            const x = x0 + lx;
             const target = b.trans ? tr : op;
             const glow = b.glow ? 1.0 : 0.0;
 
             for (let fi = 0; fi < 6; fi++) {
               const f = FACES[fi];
-              const nx = x + f.dir[0], ny = y + f.dir[1], nz = z + f.dir[2];
-              const nid = (nx >= X_MIN && nx < X_MAX && ny >= 0 && ny < WY && nz >= Z_MIN && nz < Z_MAX)
-                ? data[(nx - X_MIN) + WX * ((nz - Z_MIN) + WZ * ny)]
-                : 0;
+              const nid = getNeighbor(lx + f.dir[0], y + f.dir[1], lz + f.dir[2]);
               if (nid) {
                 const nb = blocks[nid - 1];
                 if (nb && (!nb.trans || (b.trans && nid === id))) continue;
@@ -1353,36 +1606,197 @@ window.Adilou.Voxel = {
         }
       }
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, chunk.opaqueBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ch.opaqueBuf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(op), gl.STATIC_DRAW);
-      chunk.opaqueCount = op.length / 7;
+      ch.opaqueCount = op.length / 7;
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, chunk.transBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ch.transBuf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tr), gl.STATIC_DRAW);
-      chunk.transCount = tr.length / 7;
+      ch.transCount = tr.length / 7;
+      ch.dirty = false;
     };
 
-    const rebuildAround = (x, z, radius = 0) => {
-      const cx0 = Math.floor((x - radius - 1 - this.X_MIN) / CS);
-      const cx1 = Math.floor((x + radius + 1 - this.X_MIN) / CS);
-      const cz0 = Math.floor((z - radius - 1 - this.Z_MIN) / CS);
-      const cz1 = Math.floor((z + radius + 1 - this.Z_MIN) / CS);
-      for (let cz = cz0; cz <= cz1; cz++) {
-        for (let cx = cx0; cx <= cx1; cx++) {
-          rebuildChunk(cx, cz);
+    const ensureChunk = (cx, cz) => {
+      const ck = `${cx},${cz}`;
+      let ch = state.chunks.get(ck);
+      if (ch) return ch;
+      ch = {
+        cx, cz,
+        x0: cx * CS,
+        z0: cz * CS,
+        centerX: (cx + 0.5) * CS,
+        centerZ: (cz + 0.5) * CS,
+        data: this.generateChunkData(cx, cz, state.seed, state.originData, state.editsIndex),
+        dirty: true,
+        opaqueBuf: gl.createBuffer(),
+        opaqueCount: 0,
+        transBuf: gl.createBuffer(),
+        transCount: 0
+      };
+      state.chunks.set(ck, ch);
+      markChunkDirty(cx + 1, cz);
+      markChunkDirty(cx - 1, cz);
+      markChunkDirty(cx, cz + 1);
+      markChunkDirty(cx, cz - 1);
+      return ch;
+    };
+
+    const rebuildDirty = (maxCount = 8) => {
+      const pcx = Math.floor(state.px / CS);
+      const pcz = Math.floor(state.pz / CS);
+      const dirtyList = [];
+      for (const ch of state.chunks.values()) {
+        if (ch.dirty) dirtyList.push(ch);
+      }
+      if (dirtyList.length === 0) return;
+      dirtyList.sort((a, b) =>
+        (Math.abs(a.cx - pcx) + Math.abs(a.cz - pcz)) - (Math.abs(b.cx - pcx) + Math.abs(b.cz - pcz))
+      );
+      const n = Math.min(maxCount, dirtyList.length);
+      for (let i = 0; i < n; i++) rebuildChunkObj(dirtyList[i]);
+    };
+
+    const streamChunks = (eager = false) => {
+      const pcx = Math.floor(state.px / CS);
+      const pcz = Math.floor(state.pz / CS);
+
+      // Unload distant chunks to keep memory & GPU buffers bounded
+      for (const [ck, ch] of state.chunks.entries()) {
+        if (Math.max(Math.abs(ch.cx - pcx), Math.abs(ch.cz - pcz)) > this.UNLOAD_RADIUS) {
+          gl.deleteBuffer(ch.opaqueBuf);
+          gl.deleteBuffer(ch.transBuf);
+          state.chunks.delete(ck);
+        }
+      }
+
+      const missing = [];
+      const rad = this.RENDER_RADIUS;
+      for (let dz = -rad; dz <= rad; dz++) {
+        for (let dx = -rad; dx <= rad; dx++) {
+          const cx = pcx + dx;
+          const cz = pcz + dz;
+          if (!state.chunks.has(`${cx},${cz}`)) {
+            missing.push({ cx, cz, d2: dx * dx + dz * dz });
+          }
+        }
+      }
+      missing.sort((a, b) => a.d2 - b.d2);
+
+      if (eager) {
+        for (let i = 0; i < missing.length; i++) {
+          if (missing[i].d2 <= 8) ensureChunk(missing[i].cx, missing[i].cz);
+        }
+        rebuildDirty(60);
+      } else {
+        const genLimit = Math.min(2, missing.length);
+        for (let i = 0; i < genLimit; i++) {
+          ensureChunk(missing[i].cx, missing[i].cz);
+        }
+        rebuildDirty(6);
+      }
+    };
+
+    // Initial eager load around spawn & place player cleanly on ground
+    streamChunks(true);
+    state.py = getLiveGroundY(state.px, state.pz) + 1.52;
+    state.onGround = true;
+
+    const goHome = () => {
+      state.px = 24.5;
+      state.pz = 15.5;
+      state.yaw = 0.04;
+      state.pitch = -0.10;
+      streamChunks(true);
+      state.py = getLiveGroundY(state.px, state.pz) + 1.52;
+      state.vy = 0;
+      state.onGround = true;
+      window.Adilou.App.toast('🏡 Retour à la cabane de départ !');
+    };
+    state.goHome = goHome;
+
+    // ------------------------------------------------------------------
+    // DYNAMIC FLOWING WATER PHYSICS (falls down & spreads up to 7 blocks)
+    // ------------------------------------------------------------------
+    const enqueueWater = (x, y, z, dist = 0) => {
+      if (y < 1 || y >= this.WY || state.waterQueue.length > 600) return;
+      const k = `${x},${y},${z}`;
+      if (state.waterQueuedKeys.has(k)) return;
+      state.waterQueuedKeys.add(k);
+      state.waterQueue.push({ x, y, z, dist });
+    };
+
+    const triggerWaterAround = (x, y, z) => {
+      const checks = [
+        [x, y + 1, z], [x + 1, y, z], [x - 1, y, z], [x, y, z + 1], [x, y, z - 1]
+      ];
+      for (let i = 0; i < checks.length; i++) {
+        const [cx, cy, cz] = checks[i];
+        if (getV(cx, cy, cz) === 10) {
+          const d = state.waterDist.get(`${cx},${cy},${cz}`);
+          enqueueWater(cx, cy, cz, d !== undefined ? d : 0);
         }
       }
     };
 
-    const rebuildAllChunks = () => {
-      for (let cz = 0; cz < CH_COUNT_Z; cz++) {
-        for (let cx = 0; cx < CH_COUNT_X; cx++) {
-          rebuildChunk(cx, cz);
+    const stepWater = (now) => {
+      if (state.waterQueue.length === 0) return;
+      const batchEdits = [];
+      const limit = Math.min(32, state.waterQueue.length);
+
+      for (let i = 0; i < limit; i++) {
+        const item = state.waterQueue.shift();
+        const k = `${item.x},${item.y},${item.z}`;
+        state.waterQueuedKeys.delete(k);
+        if (getV(item.x, item.y, item.z) !== 10) continue;
+
+        // 1. Fall downward first (waterfall resets horizontal spread distance to 0)
+        const by = item.y - 1;
+        if (by >= 1 && isChunkLoaded(item.x, item.z) && getV(item.x, by, item.z) === 0) {
+          setV(item.x, by, item.z, 10, true);
+          recordEditInIndex(item.x, by, item.z, 10);
+          state.waterDist.set(`${item.x},${by},${item.z}`, 0);
+          batchEdits.push([item.x, by, item.z, 10]);
+          enqueueWater(item.x, by, item.z, 0);
+          continue;
+        }
+
+        // 2. Spread horizontally up to MAX_WATER_FLOW blocks
+        if (item.dist < this.MAX_WATER_FLOW) {
+          const dirs = [
+            [item.x + 1, item.z], [item.x - 1, item.z],
+            [item.x, item.z + 1], [item.x, item.z - 1]
+          ];
+          for (let d = 0; d < 4; d++) {
+            const [nx, nz] = dirs[d];
+            if (isChunkLoaded(nx, nz) && getV(nx, item.y, nz) === 0) {
+              setV(nx, item.y, nz, 10, true);
+              recordEditInIndex(nx, item.y, nz, 10);
+              const nd = item.dist + 1;
+              state.waterDist.set(`${nx},${item.y},${nz}`, nd);
+              batchEdits.push([nx, item.y, nz, 10]);
+              enqueueWater(nx, item.y, nz, nd);
+            }
+          }
+        }
+      }
+
+      if (batchEdits.length > 0) {
+        window.Adilou.Storage.updateActive(p => {
+          window.Adilou.Storage.ensureMigrations(p);
+          for (let i = 0; i < batchEdits.length; i++) {
+            const [ex, ey, ez, val] = batchEdits[i];
+            p.voxelWorld.edits[`${ex},${ey},${ez}`] = val;
+          }
+        });
+        rebuildDirty(10);
+        if (now - state.lastWaterSfx > 260) {
+          state.lastWaterSfx = now;
+          this.playBlockSound('water', false);
         }
       }
     };
-    state.rebuildMesh = rebuildAllChunks;
-    rebuildAllChunks();
+
+    state.rebuildMesh = () => rebuildDirty(60);
 
     // Hotbar & Held Block UI sync
     const heldCanvas = document.getElementById('vx-held-canvas');
@@ -1440,7 +1854,7 @@ window.Adilou.Voxel = {
       } else if (state.pointerLocked) {
         hintEl.textContent = '🔒 Souris verrouillée • Clic G : casser • Clic D : poser • Molette / 1-9 • Échap : libérer';
       } else {
-        hintEl.textContent = '🖱️ Clic : viser • G : casser • D : poser • ZQSD/Flèches • E : blocs • F : voler • N : nuit';
+        hintEl.textContent = '🖱️ Clic : viser • G : casser • D : poser • E : blocs • F : voler • H : maison • N : nuit';
       }
     };
 
@@ -1662,34 +2076,43 @@ window.Adilou.Voxel = {
       if (!hit || hit.y === 0) return;
       const block = this.getBlock(hit.id);
       triggerSwing();
-      state.worldData[this.idx(hit.x, hit.y, hit.z)] = 0;
+      setV(hit.x, hit.y, hit.z, 0, true);
+      recordEditInIndex(hit.x, hit.y, hit.z, 0);
+      state.waterDist.delete(`${hit.x},${hit.y},${hit.z}`);
       window.Adilou.Storage.saveVoxelEdit(hit.x, hit.y, hit.z, 0);
       window.Adilou.Storage.unlockSticker('petit_batisseur');
 
       if (hit.id === 16) {
         // Festive Confetti TNT burst: gentle 1-block dig + rainbow cubes!
+        const cleared = [];
         for (let dy = -1; dy <= 1; dy++) {
           for (let dz = -1; dz <= 1; dz++) {
             for (let dx = -1; dx <= 1; dx++) {
               if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1) continue;
               const nx = hit.x + dx, ny = hit.y + dy, nz = hit.z + dz;
               if (ny <= 0 || !this.inBounds(nx, ny, nz)) continue;
-              const nid = state.worldData[this.idx(nx, ny, nz)];
+              const nid = getV(nx, ny, nz);
               if (nid && nid !== 10 && nid !== 14) {
-                state.worldData[this.idx(nx, ny, nz)] = 0;
+                setV(nx, ny, nz, 0, true);
+                recordEditInIndex(nx, ny, nz, 0);
+                state.waterDist.delete(`${nx},${ny},${nz}`);
                 window.Adilou.Storage.saveVoxelEdit(nx, ny, nz, 0);
+                cleared.push([nx, ny, nz]);
               }
             }
           }
         }
+        for (let i = 0; i < cleared.length; i++) triggerWaterAround(cleared[i][0], cleared[i][1], cleared[i][2]);
+        triggerWaterAround(hit.x, hit.y, hit.z);
         spawnParticles(hit.x, hit.y, hit.z, block, 28, true);
         this.playBlockSound('tnt', true);
         window.Adilou.App.launchConfetti();
-        rebuildAround(hit.x, hit.z, 1);
+        rebuildDirty(12);
       } else {
+        triggerWaterAround(hit.x, hit.y, hit.z);
         spawnParticles(hit.x, hit.y, hit.z, block, 13, false);
         this.playBlockSound(block ? block.mat : 'dirt', true);
-        rebuildAround(hit.x, hit.z, 0);
+        rebuildDirty(8);
       }
 
       state.missionProgress.broken += 1;
@@ -1712,10 +2135,16 @@ window.Adilou.Voxel = {
       }
 
       triggerSwing();
-      state.worldData[this.idx(tx, ty, tz)] = state.selectedBlock;
+      setV(tx, ty, tz, state.selectedBlock, true);
+      recordEditInIndex(tx, ty, tz, state.selectedBlock);
       window.Adilou.Storage.saveVoxelEdit(tx, ty, tz, state.selectedBlock);
       window.Adilou.Storage.unlockSticker('petit_batisseur');
-      rebuildAround(tx, tz, 0);
+
+      if (state.selectedBlock === 10) {
+        state.waterDist.set(`${tx},${ty},${tz}`, 0);
+        enqueueWater(tx, ty, tz, 0);
+      }
+      rebuildDirty(8);
 
       if (state.selectedBlock === 16) {
         spawnParticles(tx, ty, tz, b, 24, true);
@@ -1950,17 +2379,25 @@ window.Adilou.Voxel = {
         window.Adilou.App.closeModal();
         const newSeed = Math.floor(Math.random() * 9999) + 1;
         window.Adilou.Storage.resetVoxelWorld(newSeed);
-        const w = this.generateWorld(newSeed, {});
-        state.worldData = w.data;
-        state.heightMap = w.heightMap;
+        state.seed = newSeed;
+        state.originData = this.generateOriginRegion(newSeed).data;
+        state.editsIndex.clear();
+        state.waterQueue = [];
+        state.waterQueuedKeys.clear();
+        state.waterDist.clear();
+        for (const ch of state.chunks.values()) {
+          gl.deleteBuffer(ch.opaqueBuf);
+          gl.deleteBuffer(ch.transBuf);
+        }
+        state.chunks.clear();
         state.px = 24.5; state.pz = 15.5;
         state.yaw = 0.04; state.pitch = -0.10;
+        streamChunks(true);
         state.py = getLiveGroundY(state.px, state.pz) + 1.52;
         state.vy = 0;
         state.onGround = true;
         state.particles = [];
-        rebuildAllChunks();
-        window.Adilou.App.toast('🌍 Nouvelle île créée !');
+        window.Adilou.App.toast('🌍 Nouveau monde infini créé !');
       });
     });
 
@@ -2037,13 +2474,21 @@ window.Adilou.Voxel = {
       const targetFov = sprinting ? 1.13 : 1.05;
       state.fov += (targetFov - state.fov) * Math.min(1, dt * 10);
 
-      // 3-axis AABB wall sliding across [-24..72]
+      // Infinite chunk streaming + dynamic flowing water tick
+      streamChunks(false);
+      state.waterAccum += dt;
+      if (state.waterAccum >= 0.18) {
+        state.waterAccum = 0;
+        stepWater(now);
+      }
+
+      // 3-axis AABB wall sliding (NO horizontal world boundary — truly infinite!)
       const nx = state.px + dx;
-      if (nx > this.X_MIN + 1.0 && nx < this.X_MAX - 1.0 && (state.flying || !collidesHorizontal(nx, state.py, state.pz))) {
+      if (state.flying || !collidesHorizontal(nx, state.py, state.pz)) {
         state.px = nx;
       }
       const nz = state.pz + dz;
-      if (nz > this.Z_MIN + 1.0 && nz < this.Z_MAX - 1.0 && (state.flying || !collidesHorizontal(state.px, state.py, nz))) {
+      if (state.flying || !collidesHorizontal(state.px, state.py, nz)) {
         state.pz = nz;
       }
 
@@ -2123,10 +2568,13 @@ window.Adilou.Voxel = {
         m.x += Math.cos(m.ang) * m.speed * dt;
         m.z += Math.sin(m.ang) * m.speed * dt;
         m.legPhase += dt * m.speed * 8.5;
-        if (m.x < this.X_MIN + 4 || m.x > this.X_MAX - 5 || m.z < this.Z_MIN + 4 || m.z > this.Z_MAX - 5 || Math.random() < 0.007) {
+        if (Math.hypot(m.x - state.px, m.z - state.pz) > 52) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 16 + Math.random() * 18;
+          m.x = state.px + Math.cos(ang) * dist;
+          m.z = state.pz + Math.sin(ang) * dist;
+        } else if (Math.random() < 0.007) {
           m.ang += (Math.random() - 0.5) * 2.2;
-          m.x = Math.max(this.X_MIN + 4, Math.min(this.X_MAX - 5, m.x));
-          m.z = Math.max(this.Z_MIN + 4, Math.min(this.Z_MAX - 5, m.z));
         }
         const my = getLiveGroundY(m.x, m.z);
         const legSw = Math.sin(m.legPhase) * 0.14;
@@ -2177,27 +2625,31 @@ window.Adilou.Voxel = {
         }
       }
 
-      // Drifting 3D white clouds
+      // Drifting 3D white clouds wrapping smoothly around the player
       const clCol = state.night ? [0.24, 0.28, 0.42] : [0.98, 0.99, 1.0];
       for (const cl of state.clouds) {
-        cl.x += cl.speed * dt;
-        if (cl.x > this.X_MAX + 12) cl.x = this.X_MIN - cl.w - 8;
-        pushBoxVerts(dynVerts, cl.x, cl.y, cl.z, cl.x + cl.w, cl.y + 0.95, cl.z + cl.d, clCol);
+        cl.ox += cl.speed * dt;
+        if (cl.ox > 62) cl.ox -= 124;
+        const cx = Math.floor(state.px / 24) * 24 + cl.ox;
+        const cz = Math.floor(state.pz / 24) * 24 + cl.oz;
+        pushBoxVerts(dynVerts, cx, cl.y, cz, cx + cl.w, cl.y + 0.95, cz + cl.d, clCol);
       }
 
-      // Twinkling stars at night
+      // Twinkling stars at night (following player horizon)
       if (state.night) {
         for (const st of state.stars) {
           const tw = 0.72 + Math.sin(now * 0.003 + st.phase) * 0.28;
           const r = st.size;
-          pushBoxVerts(dynVerts, st.x - r, st.y - r, st.z - r, st.x + r, st.y + r, st.z + r, [tw, tw, tw * 0.92]);
+          const sx = state.px + st.ox;
+          const sz = state.pz + st.oz;
+          pushBoxVerts(dynVerts, sx - r, st.y - r, sz - r, sx + r, st.y + r, sz + r, [tw, tw, tw * 0.92]);
         }
       }
 
-      // Sun / Moon cube high in the sky
+      // Sun / Moon cube high in the sky (infinite horizon)
       const sunCol = state.night ? [0.95, 0.96, 1.0] : [1.0, 0.92, 0.30];
       const arcAng = Math.sin(now * 0.00008) * 14;
-      pushBoxVerts(dynVerts, 20 + arcAng, 44, 92, 29 + arcAng, 53, 101, sunCol);
+      pushBoxVerts(dynVerts, state.px + arcAng - 4, 46, state.pz + 72, state.px + arcAng + 5, 55, state.pz + 81, sunCol);
 
       // Update & render 3D break/place debris particles
       for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -2224,14 +2676,14 @@ window.Adilou.Voxel = {
 
       const camY = state.py + bobY;
       const aspect = canvas.width / Math.max(1, canvas.height);
-      const proj = mat4Perspective(state.fov, aspect, 0.12, 145);
+      const proj = mat4Perspective(state.fov, aspect, 0.12, 115);
       const lookX = state.px + Math.cos(state.pitch) * Math.sin(state.yaw);
       const lookY = camY + Math.sin(state.pitch);
       const lookZ = state.pz + Math.cos(state.pitch) * Math.cos(state.yaw);
       const view = mat4LookAt(state.px, camY, state.pz, lookX, lookY, lookZ);
       const mvp = mat4Mul(proj, view);
 
-      // Draw chunked voxel world (distance culled)
+      // Draw streamed chunked voxel world (distance culled)
       gl.useProgram(prog);
       gl.uniformMatrix4fv(loc.uMVP, false, mvp);
       gl.uniform3f(loc.uCamPos, state.px, camY, state.pz);
@@ -2242,9 +2694,8 @@ window.Adilou.Voxel = {
       gl.uniform1i(loc.uTex, 0);
 
       const visibleChunks = [];
-      for (let i = 0; i < state.chunks.length; i++) {
-        const ch = state.chunks[i];
-        if (Math.hypot(ch.centerX - state.px, ch.centerZ - state.pz) < 88) {
+      for (const ch of state.chunks.values()) {
+        if (Math.hypot(ch.centerX - state.px, ch.centerZ - state.pz) < 76) {
           visibleChunks.push(ch);
         }
       }
@@ -2376,6 +2827,14 @@ window.Adilou.Voxel = {
       e.preventDefault();
       window.Adilou.Audio.playClick();
       if (st.setNight) st.setNight(!st.night);
+      return;
+    }
+
+    // Teleport back to starter cabin (H)
+    if (code === 'KeyH' && !e.repeat) {
+      e.preventDefault();
+      window.Adilou.Audio.playClick();
+      if (st.goHome) st.goHome();
       return;
     }
 
