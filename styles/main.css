@@ -2259,6 +2259,210 @@ input, textarea, select {
 }
 
 /* ============================================================================
+   ADILOUCRAFT 3D (WebGL Voxel Sandbox)
+   ============================================================================ */
+.voxel-world {
+  height: calc(100vh - 68px - env(safe-area-inset-top));
+  height: calc(100dvh - 68px - env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 8px;
+  gap: 6px;
+  background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 100%);
+  overflow: hidden;
+}
+
+.voxel-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: rgba(255, 253, 245, 0.94);
+  border-radius: 16px;
+  border: 3px solid #fff;
+  box-shadow: var(--shadow-soft);
+  flex-shrink: 0;
+}
+
+.voxel-mission-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 2px solid #fbbf24;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.voxel-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  background: #75c6fa;
+  box-shadow: var(--shadow-card);
+}
+
+#voxel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#voxel-canvas:active {
+  cursor: grabbing;
+}
+
+.voxel-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  user-select: none;
+}
+
+.voxel-dpad {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(2, 52px);
+  gap: 5px;
+  z-index: 4;
+}
+
+.vx-pad-btn {
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.45);
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  touch-action: none;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.vx-pad-btn.pressed,
+.vx-pad-btn:active {
+  background: rgba(56, 189, 248, 0.8);
+  transform: scale(0.94);
+}
+
+.voxel-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 74px);
+  gap: 7px;
+  z-index: 4;
+}
+
+.vx-act-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 58px;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  border-radius: 16px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 900;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+}
+
+.vx-act-btn span {
+  font-size: 0.72rem;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.vx-act-btn:active {
+  transform: scale(0.94);
+}
+
+.vx-break { background: rgba(239, 68, 68, 0.86); }
+.vx-place { background: rgba(34, 197, 94, 0.88); }
+.vx-jump { background: rgba(59, 130, 246, 0.86); }
+.vx-down { background: rgba(139, 92, 246, 0.86); }
+
+.voxel-hotbar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border-radius: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.voxel-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 60px;
+  padding: 5px 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.voxel-slot img {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  image-rendering: pixelated;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+
+.voxel-slot.active {
+  background: #fde047;
+  color: #1e293b;
+  border-color: #fff;
+  transform: translateY(-2px);
+}
+
+.voxel-fallback {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 253, 245, 0.96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  z-index: 10;
+}
+
+/* ============================================================================
    NOTEBOOK (Progress, Stickers, Diploma)
    ============================================================================ */
 .notebook-world {
@@ -2661,7 +2865,8 @@ input, textarea, select {
   .app-main.with-hud {
     padding-top: calc(60px + env(safe-area-inset-top));
   }
-  .paint-world {
+  .paint-world,
+  .voxel-world {
     height: calc(100vh - 60px - env(safe-area-inset-top));
     height: calc(100dvh - 60px - env(safe-area-inset-top));
   }
