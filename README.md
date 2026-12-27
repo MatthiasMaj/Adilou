@@ -22,4 +22,4 @@ Deux options simples (aucune installation requise, fonctionne hors ligne) :
   - 🧩 *L’Atelier des Puzzles* (40 puzzles illustrés en plein écran, tas interactif, choix 12 / 30 / 70 / 100 pièces)
   - 🎨 *L’Atelier de Peinture* (grand canevas libre, tampons et export PNG)
   - ⛏️ *AdilouCraft 3D* (monde infini par chunks, cycle jour/nuit, eau qui s’écoule, 20 blocs, clavier/souris + tactile)
-- **🏆 Mon Carnet d’Aventures** : suivi des progrès, parcours défi 14 jours, album de **40 autocollants** et **Diplôme de Champion d’Adilou** téléchargeable en PNG.
+- **🏆 Mon Carnet d’Aventures** : suivi des progrès, Défi du Jour adapté à chaque niveau (suite d’exercices multi-matières), album de **40 autocollants** et **Diplôme de Champion d’Adilou** téléchargeable en PNG.
