@@ -21,6 +21,11 @@ window.Adilou.Storage = {
     if (!Array.isArray(p.stickers)) p.stickers = [];
     if (!Array.isArray(p.garden)) p.garden = [];
     if (!p.puzzlesDone || typeof p.puzzlesDone !== 'object') p.puzzlesDone = {};
+    if (!p.voxelWorld || typeof p.voxelWorld !== 'object') {
+      p.voxelWorld = { seed: 42, edits: {}, missionsDone: [] };
+    }
+    if (!p.voxelWorld.edits || typeof p.voxelWorld.edits !== 'object') p.voxelWorld.edits = {};
+    if (!Array.isArray(p.voxelWorld.missionsDone)) p.voxelWorld.missionsDone = [];
     return p;
   },
 
@@ -77,6 +82,7 @@ window.Adilou.Storage = {
       todayProgress: { date: this.todayISO(), count: 0 },
       totalSessions: 0,
       puzzlesDone: {},
+      voxelWorld: { seed: 42, edits: {}, missionsDone: [] },
       highScores: { balloons: 0 },
       createdAt: Date.now(),
       lastPlayed: Date.now()
@@ -268,5 +274,39 @@ window.Adilou.Storage = {
       if (p.stickers.length >= 15) tryUnlock('collectionneur');
     });
     return newlyUnlocked;
+  },
+
+  saveVoxelEdit(x, y, z, blockId) {
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.voxelWorld.edits[`${x},${y},${z}`] = blockId;
+    });
+  },
+
+  resetVoxelWorld(newSeed) {
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.voxelWorld.seed = newSeed;
+      p.voxelWorld.edits = {};
+    });
+  },
+
+  completeVoxelMission(missionId, rewardCoins) {
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      if (!p.voxelWorld.missionsDone.includes(missionId)) {
+        p.voxelWorld.missionsDone.push(missionId);
+        p.coins += rewardCoins;
+      }
+      if (p.voxelWorld.missionsDone.length >= 3 && !p.stickers.includes('architecte_3d')) {
+        p.stickers.push('architecte_3d');
+      }
+      if (p.coins >= 100 && !p.stickers.includes('collection_soleils_100')) {
+        p.stickers.push('collection_soleils_100');
+      }
+      if (p.stickers.length >= 15 && !p.stickers.includes('collectionneur')) {
+        p.stickers.push('collectionneur');
+      }
+    });
   }
 };

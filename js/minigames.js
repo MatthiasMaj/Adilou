@@ -1,39 +1,12 @@
 window.Adilou = window.Adilou || {};
 
 window.Adilou.Minigames = {
-  mode: 'hub', // 'hub' | 'balloons' | 'paint' | 'xylophone'
+  mode: 'hub', // 'hub' | 'balloons' | 'puzzles' | 'paint' | 'voxel'
   rafId: null,
   balloonTimer: null,
   balloonState: null,
   resizeHandler: null,
   paintState: { color: '#ef4444', size: 10, tool: 'brush', stamp: '⭐', drawing: false, activePointerId: null },
-  xyloGuide: null,
-
-  SONGS: [
-    {
-      name: 'Au clair de la lune',
-      notes: [0, 0, 0, 1, 2, 1, 0, 2, 1, 1, 0]
-    },
-    {
-      name: 'Frère Jacques',
-      notes: [0, 1, 2, 0, 0, 1, 2, 0, 2, 3, 4, 2, 3, 4]
-    },
-    {
-      name: 'Une souris verte',
-      notes: [2, 2, 2, 3, 4, 4, 2, 1, 0, 1, 2]
-    }
-  ],
-
-  XYLO_BARS: [
-    { label: 'Do', freq: 261.63, color: '#ef4444', key: 'A', height: 220 },
-    { label: 'Ré', freq: 293.66, color: '#f97316', key: 'S', height: 204 },
-    { label: 'Mi', freq: 329.63, color: '#eab308', key: 'D', height: 188 },
-    { label: 'Fa', freq: 349.23, color: '#22c55e', key: 'F', height: 172 },
-    { label: 'Sol', freq: 392.00, color: '#14b8a6', key: 'G', height: 156 },
-    { label: 'La', freq: 440.00, color: '#3b82f6', key: 'H', height: 140 },
-    { label: 'Si', freq: 493.88, color: '#8b5cf6', key: 'J', height: 124 },
-    { label: 'Do\'', freq: 523.25, color: '#ec4899', key: 'K', height: 110 }
-  ],
 
   stopLoops() {
     if (this.balloonState) {
@@ -53,6 +26,9 @@ window.Adilou.Minigames = {
     }
     if (window.Adilou.Puzzles) {
       window.Adilou.Puzzles.stop();
+    }
+    if (window.Adilou.Voxel) {
+      window.Adilou.Voxel.stop();
     }
   },
 
@@ -109,11 +85,11 @@ window.Adilou.Minigames = {
           </div>
 
           <div class="arcade-card">
-            <div class="arcade-icon" style="background:#fef3c7;">🎵</div>
-            <h2>Xylophone Magique</h2>
-            <p>Joue tes propres mélodies ou suis les touches qui s’illuminent pour apprendre 3 chansons !</p>
-            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre</span>
-            <button type="button" class="btn btn-orange btn-lg" id="play-xylo-btn">Jouer de la musique</button>
+            <div class="arcade-icon" style="background:#dcfce7;">⛏️</div>
+            <h2>AdilouCraft 3D</h2>
+            <p>Explore ton île en 3D, pose et casse des blocs, vole dans le ciel et relève des défis créatifs !</p>
+            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • Monde 3D sauvegardé</span>
+            <button type="button" class="btn btn-orange btn-lg" id="play-voxel-btn">Construire !</button>
           </div>
         </div>
       </div>
@@ -147,9 +123,9 @@ window.Adilou.Minigames = {
       this.startPaint();
     });
 
-    document.getElementById('play-xylo-btn')?.addEventListener('click', () => {
+    document.getElementById('play-voxel-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
-      this.startXylophone();
+      window.Adilou.Voxel.open();
     });
   },
 
@@ -563,109 +539,9 @@ window.Adilou.Minigames = {
     document.getElementById('paint-back')?.addEventListener('click', () => this.renderHub());
   },
 
-  // --------------------------------------------------------------------------
-  // 3. XYLOPHONE MAGIQUE
-  // --------------------------------------------------------------------------
-  startXylophone() {
-    this.stopLoops();
-    this.mode = 'xylophone';
-    this.xyloGuide = null;
-    const container = document.getElementById('screen-minigames');
-    container.innerHTML = `
-      <div class="minigames-world">
-        <div class="game-stage-card">
-          <div class="game-stage-bar">
-            <button type="button" class="btn btn-cream btn-sm" id="xylo-back">⬅️ Fête Foraine</button>
-            <strong style="font-size:1.25rem;">🎵 Le Xylophone Magique</strong>
-            <span class="game-stat-pill">🎵 8 notes</span>
-          </div>
-
-          <div class="xylo-songs">
-            ${this.SONGS.map((s, idx) => `<button type="button" class="btn btn-purple btn-sm" data-song-idx="${idx}">🎼 ${s.name}</button>`).join('')}
-            <button type="button" class="btn btn-cream btn-sm" id="xylo-free-btn">🎹 Mode libre</button>
-          </div>
-
-          <div class="xylo-guide" id="xylo-guide">Touche les lames colorées pour faire de la musique !</div>
-
-          <div class="xylo-board">
-            ${this.XYLO_BARS.map((bar, idx) => `
-              <button type="button" class="xylo-bar" data-xylo-idx="${idx}" style="background:${bar.color};height:${bar.height}px;">
-                <span>${bar.label}</span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-
-    document.getElementById('xylo-back')?.addEventListener('click', () => this.renderHub());
-    document.getElementById('xylo-free-btn')?.addEventListener('click', () => {
-      this.xyloGuide = null;
-      this.updateXyloGuideUI();
-    });
-
-    container.querySelectorAll('[data-song-idx]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const song = this.SONGS[Number(btn.dataset.songIdx)];
-        this.xyloGuide = { song, step: 0 };
-        this.updateXyloGuideUI();
-      });
-    });
-
-    container.querySelectorAll('[data-xylo-idx]').forEach(btn => {
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        this.playXyloBar(Number(btn.dataset.xyloIdx));
-      }, { passive: false });
-    });
-  },
-
-  playXyloBar(idx) {
-    const bar = this.XYLO_BARS[idx];
-    if (!bar) return;
-    window.Adilou.Storage.unlockSticker('musicien');
-    window.Adilou.Audio.playNote(bar.freq, 0.55);
-
-    const el = document.querySelector(`[data-xylo-idx="${idx}"]`);
-    if (el) {
-      el.classList.add('playing');
-      setTimeout(() => el.classList.remove('playing'), 160);
-    }
-
-    if (this.xyloGuide) {
-      const target = this.xyloGuide.song.notes[this.xyloGuide.step];
-      if (idx === target) {
-        this.xyloGuide.step += 1;
-        if (this.xyloGuide.step >= this.xyloGuide.song.notes.length) {
-          window.Adilou.App.launchConfetti();
-          window.Adilou.App.toast(`🎶 Bravo ! Tu as joué « ${this.xyloGuide.song.name} » !`);
-          this.xyloGuide = null;
-        }
-        this.updateXyloGuideUI();
-      }
-    }
-  },
-
-  updateXyloGuideUI() {
-    document.querySelectorAll('[data-xylo-idx]').forEach(el => el.classList.remove('guide-next'));
-    const guideEl = document.getElementById('xylo-guide');
-    if (!this.xyloGuide) {
-      if (guideEl) guideEl.textContent = 'Mode libre : touche les lames colorées pour créer ta musique !';
-      return;
-    }
-    const target = this.xyloGuide.song.notes[this.xyloGuide.step];
-    const bar = this.XYLO_BARS[target];
-    if (guideEl) {
-      guideEl.textContent = `🎼 ${this.xyloGuide.song.name} (${this.xyloGuide.step + 1}/${this.xyloGuide.song.notes.length}) — Tape : ${bar.label}`;
-    }
-    const targetBtn = document.querySelector(`[data-xylo-idx="${target}"]`);
-    if (targetBtn) targetBtn.classList.add('guide-next');
-  },
-
   handleKeyboard(e) {
-    if (this.mode !== 'xylophone') return;
-    const key = e.key.toUpperCase();
-    const idx = this.XYLO_BARS.findIndex(b => b.key === key);
-    if (idx !== -1) this.playXyloBar(idx);
+    if (this.mode === 'voxel' && window.Adilou.Voxel) {
+      window.Adilou.Voxel.handleKeyDown(e);
+    }
   }
 };

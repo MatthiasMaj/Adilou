@@ -219,7 +219,7 @@ window.Adilou.Config = {
     { id: 'pop_ballons', name: 'Chasseur d’Étoiles', emoji: '🎈', desc: 'Marque 100 pts à Attrape-Étoiles' },
     { id: 'super_ballons', name: 'Roi des Nuages', emoji: '👑', desc: 'Marque 250 pts à Attrape-Étoiles' },
     { id: 'artiste_en_herbe', name: 'Petit Picasso', emoji: '🎨', desc: 'Ouvre l’Atelier de Peinture' },
-    { id: 'musicien', name: 'Virtuose', emoji: '🎵', desc: 'Joue une note sur le Xylophone' },
+    { id: 'petit_batisseur', name: 'Petit Bâtisseur', emoji: '🧱', desc: 'Construis dans AdilouCraft 3D' },
     { id: 'trois_aventures', name: 'Aventurier', emoji: '🧭', desc: 'Termine 3 aventures' },
     { id: 'cinq_aventures', name: 'Voyageur', emoji: '🚀', desc: 'Termine 5 aventures' },
     { id: 'dix_aventures', name: 'Héros d’Été', emoji: '🦸', desc: 'Termine 10 aventures' },
@@ -244,7 +244,8 @@ window.Adilou.Config = {
     { id: 'collectionneur', name: 'Collectionneur', emoji: '🎁', desc: 'Débloque 15 autocollants' },
     { id: 'premier_puzzle', name: 'Premier Puzzle', emoji: '🧩', desc: 'Assemble ton 1er puzzle' },
     { id: 'maitre_puzzle', name: 'Maître du Puzzle', emoji: '🖼️', desc: 'Assemble 5 puzzles différents' },
-    { id: 'champion_puzzle', name: 'Défi Géant', emoji: '👑', desc: 'Termine un puzzle de 70 ou 100 pièces' }
+    { id: 'champion_puzzle', name: 'Défi Géant', emoji: '👑', desc: 'Termine un puzzle de 70 ou 100 pièces' },
+    { id: 'architecte_3d', name: 'Architecte 3D', emoji: '🏰', desc: 'Réussis 3 défis dans AdilouCraft 3D' }
   ],
 
   MASCOT_LINES: {
