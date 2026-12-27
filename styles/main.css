@@ -2078,49 +2078,6 @@ body.puzzle-fullscreen .puzzle-play-world {
   cursor: default;
 }
 
-.puzzle-peek-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(6px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
-  cursor: pointer;
-}
-
-.puzzle-peek-canvas {
-  max-width: min(94vw, 1080px);
-  max-height: 82vh;
-  width: auto;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  border-radius: 20px;
-  border: 5px solid #fff;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-  background: #fff;
-}
-
-.puzzle-peek-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(255, 253, 245, 0.96);
-  color: var(--ink);
-  font-size: 0.98rem;
-  font-weight: 800;
-  border: 3px solid #fff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-}
-
 .arcade-card {
   display: flex;
   flex-direction: column;
