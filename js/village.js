@@ -18,7 +18,9 @@ window.Adilou.Village = {
       .replace('{name}', profile.name)
       .replace('{levelName}', level.name);
 
-    const gardenCount = profile.garden.length;
+    const kingdom = window.Adilou.Storage.getKingdom();
+    const kTotals = window.Adilou.Kingdom.getTotals(kingdom.buildings);
+    const kNpcs = window.Adilou.Kingdom.getUnlockedNpcCount(kingdom.buildings);
     const subjectCards = window.Adilou.Config.SUBJECTS.map(subj => {
       const stat = profile.stats[`${level.id}_${subj.id}`];
       const sessions = stat ? stat.sessions : 0;
@@ -83,13 +85,13 @@ window.Adilou.Village = {
         <div class="village-grid">
           ${subjectCards}
 
-          <button type="button" class="village-building b-garden" id="open-garden-btn">
-            <span class="building-badge" style="background:#f59e0b;">${gardenCount} 🌱</span>
-            <div class="building-art" style="background:#fef3c7;">🌻</div>
-            <h2 class="building-title">Mon Jardin Magique</h2>
-            <p class="building-sub">Plante, arrose et décore avec tes soleils !</p>
-            <span class="building-cta" style="background:#f59e0b;">Jardiner</span>
-            <div class="building-stars">☀️ ${profile.coins} soleils disponibles</div>
+          <button type="button" class="village-building b-kingdom" id="open-kingdom-btn">
+            <span class="building-badge" style="background:#f59e0b;">${kTotals.totalLevels}/${kTotals.maxLevels} • 👥 ${kNpcs}</span>
+            <div class="building-art" style="background:#fef3c7;">🏰</div>
+            <h2 class="building-title">Mon Royaume Voxel</h2>
+            <p class="building-sub">Construis ton village 3D et accueille des habitants !</p>
+            <span class="building-cta" style="background:#f59e0b;">Construire !</span>
+            <div class="building-stars">☀️ ${profile.coins} soleils • ${kTotals.builtCount}/${kTotals.totalPlots} bâtiments</div>
           </button>
 
           <button type="button" class="village-building b-minigames" id="open-minigames-btn">
@@ -116,9 +118,9 @@ window.Adilou.Village = {
       });
     });
 
-    document.getElementById('open-garden-btn')?.addEventListener('click', () => {
+    document.getElementById('open-kingdom-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
-      window.Adilou.Garden.open();
+      window.Adilou.Kingdom.open();
     });
 
     document.getElementById('open-minigames-btn')?.addEventListener('click', () => {
@@ -135,7 +137,7 @@ window.Adilou.Village = {
       window.Adilou.Audio.playPop();
       const tips = [
         greeting,
-        `Gagne des soleils ☀️ dans les maisons pour agrandir ton Jardin Magique !`,
+        `Gagne des soleils ☀️ dans les maisons pour agrandir ton Royaume Voxel 3D !`,
         `Chaque aventure terminée te donne un jeton 🎟️ pour La Fête Foraine !`,
         `Regarde ton Carnet d’Aventures 🏆 pour voir tes progrès, tes autocollants et ton diplôme !`
       ];

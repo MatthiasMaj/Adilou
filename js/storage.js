@@ -23,6 +23,22 @@ window.Adilou.Storage = {
     }
     if (!p.voxelWorld.edits || typeof p.voxelWorld.edits !== 'object') p.voxelWorld.edits = {};
     if (!Array.isArray(p.voxelWorld.missionsDone)) p.voxelWorld.missionsDone = [];
+    if (!p.kingdom || typeof p.kingdom !== 'object') {
+      p.kingdom = { buildings: { chateau: 1 }, timeMode: 'day' };
+      if (Array.isArray(p.garden) && p.garden.length > 0 && !p.kingdom.migratedFromGarden) {
+        p.coins = (p.coins || 0) + p.garden.length * 15;
+        p.kingdom.migratedFromGarden = true;
+      }
+    }
+    if (!p.kingdom.buildings || typeof p.kingdom.buildings !== 'object') {
+      p.kingdom.buildings = { chateau: 1 };
+    }
+    if (!p.kingdom.buildings.chateau || p.kingdom.buildings.chateau < 1) {
+      p.kingdom.buildings.chateau = 1;
+    }
+    if (!['day', 'sunset', 'night'].includes(p.kingdom.timeMode)) {
+      p.kingdom.timeMode = 'day';
+    }
     return p;
   },
 
@@ -79,6 +95,7 @@ window.Adilou.Storage = {
       totalSessions: 0,
       puzzlesDone: {},
       voxelWorld: { seed: 42, edits: {}, missionsDone: [] },
+      kingdom: { buildings: { chateau: 1 }, timeMode: 'day' },
       highScores: { balloons: 0 },
       createdAt: Date.now(),
       lastPlayed: Date.now()
@@ -215,7 +232,8 @@ window.Adilou.Storage = {
       if (p.stars >= 50) tryUnlock('etoiles_50');
       if (p.stars >= 100) tryUnlock('etoiles_100');
       if (p.coins >= 100) tryUnlock('collection_soleils_100');
-      if (p.garden.length >= 4) tryUnlock('grand_jardinier');
+      const totalKingdomLevels = Object.values((p.kingdom && p.kingdom.buildings) || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      if (totalKingdomLevels >= 10) tryUnlock('grand_jardinier');
 
       const subjTotal = (sId) => Object.entries(p.stats)
         .filter(([k]) => k.endsWith(`_${sId}`))
@@ -279,7 +297,8 @@ window.Adilou.Storage = {
       if (p.stars >= 50) tryUnlock('etoiles_50');
       if (p.stars >= 100) tryUnlock('etoiles_100');
       if (p.coins >= 100) tryUnlock('collection_soleils_100');
-      if (p.garden.length >= 4) tryUnlock('grand_jardinier');
+      const totalKingdomLevels = Object.values((p.kingdom && p.kingdom.buildings) || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      if (totalKingdomLevels >= 10) tryUnlock('grand_jardinier');
 
       const cycle = window.Adilou.Config.getLevel(level).cycle;
       if (cycle === 'maternelle') tryUnlock('maternelle_star');
@@ -289,6 +308,53 @@ window.Adilou.Storage = {
       if (p.stickers.length >= 15) tryUnlock('collectionneur');
     });
     return { newlyUnlocked, isFirstTime, coins, tokens };
+  },
+
+  getKingdom() {
+    const p = this.getActiveProfile();
+    if (!p) return { buildings: { chateau: 1 }, timeMode: 'day' };
+    this.ensureMigrations(p);
+    return p.kingdom;
+  },
+
+  setKingdomTimeMode(mode) {
+    if (!['day', 'sunset', 'night'].includes(mode)) return;
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.kingdom.timeMode = mode;
+    });
+  },
+
+  upgradeKingdomBuilding(plotId, cost, nextLevel, npcCount) {
+    const newlyUnlocked = [];
+    let builtCount = 0;
+    let totalLevels = 0;
+
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.coins = Math.max(0, (p.coins || 0) - cost);
+      p.kingdom.buildings[plotId] = nextLevel;
+
+      const vals = Object.values(p.kingdom.buildings).map(v => Number(v) || 0);
+      builtCount = vals.filter(v => v >= 1).length;
+      totalLevels = vals.reduce((acc, v) => acc + v, 0);
+
+      const tryUnlock = id => {
+        if (!p.stickers.includes(id)) {
+          p.stickers.push(id);
+          newlyUnlocked.push(id);
+        }
+      };
+
+      tryUnlock('graine_plantee');
+      if (nextLevel >= 4) tryUnlock('fleur_eclot');
+      if (npcCount >= 5) tryUnlock('compagnon_jardin');
+      if (builtCount >= 3) tryUnlock('decor_jardin');
+      if (totalLevels >= 10) tryUnlock('grand_jardinier');
+      if (p.stickers.length >= 15) tryUnlock('collectionneur');
+    });
+
+    return { newlyUnlocked, builtCount, totalLevels };
   },
 
   recordPuzzleComplete(puzzleId, diffId, rewardCoins) {

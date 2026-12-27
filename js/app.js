@@ -114,6 +114,7 @@ window.Adilou.App = {
   showScreen(name) {
     this.currentScreen = name;
     document.body.classList.remove('puzzle-fullscreen');
+    if (name !== 'kingdom') window.Adilou.Kingdom?.stop();
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`)?.classList.add('active');
 
@@ -277,7 +278,7 @@ window.Adilou.App = {
           <div style="font-size:2.8rem;">🤔</div>
           <h2 style="margin:6px 0;font-size:1.5rem;font-weight:900;">Supprimer le profil de ${target.name} ?</h2>
           <p style="margin:0 0 18px;font-weight:700;color:#64748b;">
-            Ses étoiles, son jardin et ses autocollants seront effacés.
+            Ses étoiles, son royaume et ses autocollants seront effacés.
           </p>
           <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-cream" id="confirm-del-cancel">Annuler</button>

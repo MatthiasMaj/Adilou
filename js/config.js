@@ -152,41 +152,127 @@ window.Adilou.Config = {
     { id: 'pirate', name: 'Pirate', emoji: '🏴‍☠️', bg: '#fef3c7', hat: 'bandana' }
   ],
 
-  GARDEN_CATALOG: {
-    seeds: [
-      { id: 'tournesol', name: 'Tournesol', price: 15, stages: ['🌰', '🌱', '🌻'], desc: 'Rayonne de bonne humeur' },
-      { id: 'fraise', name: 'Fraisier', price: 20, stages: ['🌰', '🌿', '🍓'], desc: 'Donne de jolies fraises' },
-      { id: 'tulipe', name: 'Tulipe rose', price: 18, stages: ['🌰', '🌱', '🌷'], desc: 'Douce fleur du printemps' },
-      { id: 'arcenciel', name: 'Fleur magique', price: 30, stages: ['✨', '🌿', '🌺'], desc: 'Brille sous le soleil' },
-      { id: 'champignon', name: 'Champi-lutin', price: 25, stages: ['🌰', '🪴', '🍄'], desc: 'Maison des petits lutins' },
-      { id: 'pasteque', name: 'Pastèque', price: 28, stages: ['🌰', '🌿', '🍉'], desc: 'Fraîche pour l’été !' },
-      { id: 'cactus', name: 'Cactus rigolo', price: 24, stages: ['🌰', '🪴', '🌵'], desc: 'Aime le grand soleil' },
-      { id: 'palmier', name: 'Palmier', price: 38, stages: ['🌰', '🌱', '🌴'], desc: 'Air de plage garanti' },
-      { id: 'roseor', name: 'Rose d’or', price: 42, stages: ['✨', '🌿', '🌹'], desc: 'Fleur rare des champions' },
-      { id: 'arbreetoiles', name: 'Arbre à étoiles', price: 45, stages: ['🌰', '🌳', '🌟'], desc: 'Le trésor du jardin !' }
-    ],
-    decors: [
-      { id: 'fontaine', name: 'Fontaine', price: 35, emoji: '⛲', desc: 'Fraîche et chantante' },
-      { id: 'banc', name: 'Banc fleuri', price: 25, emoji: '🪑', desc: 'Pour lire un livre' },
-      { id: 'nichoir', name: 'Cabane oiseaux', price: 22, emoji: '🏡', desc: 'Les oiseaux adorent' },
-      { id: 'moulin', name: 'Moulin joyeux', price: 40, emoji: '🎡', desc: 'Tourne avec le vent' },
-      { id: 'tente', name: 'Tente d’été', price: 32, emoji: '⛺', desc: 'Parfaite pour camper' },
-      { id: 'chateau_sable', name: 'Château sable', price: 38, emoji: '🏰', desc: 'Souvenir de la plage' },
-      { id: 'parasol', name: 'Parasol', price: 28, emoji: '🏖️', desc: 'De l’ombre au soleil' },
-      { id: 'fusée_jouet', name: 'Fusée déco', price: 50, emoji: '🚀', desc: 'Vers les étoiles !' }
-    ],
-    companions: [
-      { id: 'papillon', name: 'Papillon', price: 20, emoji: '🦋', sound: 'Flap flap ! Quel beau jardin !' },
-      { id: 'herisson', name: 'Hérisson', price: 28, emoji: '🦔', sound: 'Bonjour ! J’adore les fraises.' },
-      { id: 'chaton', name: 'Chaton', price: 35, emoji: '🐱', sound: 'Miaou ! Tu joues super bien.' },
-      { id: 'lapin', name: 'Lapin', price: 30, emoji: '🐰', sound: 'Coucou ! On arrose les fleurs ?' },
-      { id: 'flamant', name: 'Flamant rose', price: 42, emoji: '🦩', sound: 'Quel bel été ensoleillé !' },
-      { id: 'hibou', name: 'Hibou sage', price: 45, emoji: '🦉', sound: 'Hou hou ! Quelle belle mémoire !' },
-      { id: 'renardeau', name: 'Renardeau', price: 48, emoji: '🦊', sound: 'C’est le petit cousin d’Adilou !' },
-      { id: 'dragon', name: 'Petit Dragon', price: 55, emoji: '🐉', sound: 'Wouah ! Tu es un grand champion !' },
-      { id: 'licorne', name: 'Licorne', price: 65, emoji: '🦄', sound: 'Magique ! Tu as bien travaillé !' }
-    ]
-  },
+  KINGDOM_RANKS: [
+    { min: 0, max: 3, name: 'Campement d’Adilou', emoji: '⛺' },
+    { min: 4, max: 9, name: 'Petit Hameau', emoji: '🏡' },
+    { min: 10, max: 17, name: 'Bourg Animé', emoji: '🏘️' },
+    { min: 18, max: 26, name: 'Belle Cité', emoji: '🏰' },
+    { min: 27, max: 35, name: 'Grand Royaume', emoji: '👑' },
+    { min: 36, max: 40, name: 'Empire Légendaire', emoji: '🌟' }
+  ],
+
+  KINGDOM_BUILDINGS: [
+    {
+      id: 'chateau', name: 'Château Royal', emoji: '🏰', category: 'Coeur du village',
+      cx: 20, cz: 11, baseY: 4, radius: 3,
+      desc: 'Le cœur battant du Royaume d’Adilou.',
+      levels: [
+        { name: 'Campement d’Adilou', cost: 0, minStars: 0, unlocksNpc: 'Adilou le Renard & Maire Lucas' },
+        { name: 'Mairie en bois', cost: 25, minStars: 0, unlocksNpc: 'Bannière dorée & lanternes' },
+        { name: 'Manoir de pierre', cost: 50, minStars: 6, unlocksNpc: 'Garde Royal Arthur' },
+        { name: 'Citadelle Royale', cost: 90, minStars: 15, unlocksNpc: 'Donjon & tours en diamant' }
+      ]
+    },
+    {
+      id: 'place', name: 'Place Centrale', emoji: '⛲', category: 'Coeur du village',
+      cx: 20, cz: 20, baseY: 4, radius: 2,
+      desc: 'Le carrefour joyeux où tous les habitants se retrouvent.',
+      levels: [
+        { name: 'Puits du Village', cost: 15, minStars: 0, unlocksNpc: 'Zoé la Fleuriste' },
+        { name: 'Fontaine Fleurie', cost: 30, minStars: 2, unlocksNpc: 'Chiot Filou' },
+        { name: 'Place du Marché', cost: 55, minStars: 8, unlocksNpc: 'Étal coloré & lanternes' },
+        { name: 'Monument des Champions', cost: 95, minStars: 16, unlocksNpc: 'Statue dorée & jet d’eau' }
+      ]
+    },
+    {
+      id: 'maison_nord', name: 'Maison du Nord', emoji: '🏡', category: 'Habitations',
+      cx: 10, cz: 13, baseY: 4, radius: 2,
+      desc: 'Une maison chaleureuse pour accueillir tes habitants.',
+      levels: [
+        { name: 'Cabane en Bois', cost: 15, minStars: 0, unlocksNpc: 'Maya l’Exploratrice' },
+        { name: 'Maison à Colombages', cost: 30, minStars: 3, unlocksNpc: 'Chaton Moustache' },
+        { name: 'Villa en Briques', cost: 55, minStars: 8, unlocksNpc: 'Cheminée fumante & jardin' },
+        { name: 'Manoir Fleuri', cost: 85, minStars: 14, unlocksNpc: 'Terrasse dorée & véranda' }
+      ]
+    },
+    {
+      id: 'maison_sud', name: 'Maison du Sud', emoji: '🥖', category: 'Artisanat',
+      cx: 20, cz: 30, baseY: 4, radius: 2,
+      desc: 'L’atelier où naissent de bons gâteaux et de belles idées.',
+      levels: [
+        { name: 'Atelier Charpentier', cost: 15, minStars: 0, unlocksNpc: 'Léo le Boulanger' },
+        { name: 'Boulangerie Fumante', cost: 30, minStars: 3, unlocksNpc: 'Four en briques & fumée' },
+        { name: 'Grande Auberge', cost: 55, minStars: 8, unlocksNpc: 'Balcon & enseignes lumineuses' },
+        { name: 'Palais des Artistes', cost: 85, minStars: 14, unlocksNpc: 'Dôme festif & mosaïques' }
+      ]
+    },
+    {
+      id: 'bibliotheque', name: 'Bibliothèque', emoji: '📚', category: 'Français',
+      cx: 9, cz: 21, baseY: 4, radius: 2,
+      desc: 'Le repaire des histoires, des lettres et des poèmes.',
+      levels: [
+        { name: 'Kiosque à Livres', cost: 20, minStars: 0, unlocksNpc: 'Clara la Lectrice' },
+        { name: 'Bibliothèque Briques', cost: 40, minStars: 4, unlocksNpc: 'Étagères pleines de livres' },
+        { name: 'Tour des Contes', cost: 65, minStars: 10, unlocksNpc: 'Hibou Sage' },
+        { name: 'Académie Magique', cost: 100, minStars: 18, unlocksNpc: 'Toit céleste & flèche d’or' }
+      ]
+    },
+    {
+      id: 'observatoire', name: 'Observatoire', emoji: '🔭', category: 'Maths',
+      cx: 31, cz: 13, baseY: 4, radius: 2,
+      desc: 'Ici on calcule les distances jusqu’aux étoiles !',
+      levels: [
+        { name: 'Tour de Pierre', cost: 20, minStars: 0, unlocksNpc: 'Théo l’Astronome' },
+        { name: 'Tour Horloge', cost: 40, minStars: 4, unlocksNpc: 'Cadran doré lumineux' },
+        { name: 'Observatoire Vitré', cost: 65, minStars: 10, unlocksNpc: 'Coupole de verre bleue' },
+        { name: 'Grande Flèche Céleste', cost: 100, minStars: 18, unlocksNpc: 'Astrolabe d’or en rotation' }
+      ]
+    },
+    {
+      id: 'moulin', name: 'Moulin à Vent', emoji: '🌾', category: 'Logique',
+      cx: 11, cz: 29, baseY: 4, radius: 2,
+      desc: 'Ses grandes ailes tournent avec la brise du village.',
+      levels: [
+        { name: 'Petite Grange', cost: 18, minStars: 0, unlocksNpc: 'Noé le Meunier & Mouton' },
+        { name: 'Moulin à Vent Animé', cost: 35, minStars: 3, unlocksNpc: 'Mouton Coton & ailes 3D' },
+        { name: 'Grand Moulin Pierre', cost: 60, minStars: 9, unlocksNpc: 'Haute tour & double étage' },
+        { name: 'Moulin Doré Géant', cost: 90, minStars: 16, unlocksNpc: 'Ailes géantes dorées' }
+      ]
+    },
+    {
+      id: 'serre', name: 'Serre Royale', emoji: '🌿', category: 'Découverte',
+      cx: 29, cz: 21, baseY: 4, radius: 2,
+      desc: 'Un écrin de nature, d’arbres rares et de cascades.',
+      levels: [
+        { name: 'Jardin de Bouleau', cost: 18, minStars: 0, unlocksNpc: 'Jade la Botaniste' },
+        { name: 'Serre Vitrée', cost: 35, minStars: 3, unlocksNpc: 'Verrière & fleurs rares' },
+        { name: 'Jardin à Cascade', cost: 60, minStars: 9, unlocksNpc: 'Source d’eau & arches' },
+        { name: 'Palais de Cristal', cost: 90, minStars: 16, unlocksNpc: 'Dôme diamant & lanternes' }
+      ]
+    },
+    {
+      id: 'port', name: 'Port & Phare', emoji: '⛵', category: 'Aventure',
+      cx: 30, cz: 30, baseY: 3, radius: 3,
+      desc: 'Le départ des bateaux vers les océans lointains.',
+      levels: [
+        { name: 'Ponton & Barque', cost: 25, minStars: 2, unlocksNpc: 'Capitaine Sam' },
+        { name: 'Port & Voilier', cost: 45, minStars: 5, unlocksNpc: 'Mouette Éclair & voilier' },
+        { name: 'Phare Lumineux', cost: 75, minStars: 12, unlocksNpc: 'Phare rayé & faisceau 3D' },
+        { name: 'Grand Port Explorateur', cost: 110, minStars: 20, unlocksNpc: 'Quai d’or & phare géant' }
+      ]
+    },
+    {
+      id: 'tour_guet', name: 'Belvédère Colline', emoji: '🎈', category: 'Merveille',
+      cx: 20, cz: 4, baseY: 6, radius: 2,
+      desc: 'Perché tout en haut de la colline pour voir tout le Royaume !',
+      levels: [
+        { name: 'Belvédère Colline', cost: 30, minStars: 4, unlocksNpc: 'Inès la Vigie' },
+        { name: 'Tour de Guet', cost: 55, minStars: 8, unlocksNpc: 'Flamme & toit fortifié' },
+        { name: 'Quai Montgolfière', cost: 85, minStars: 14, unlocksNpc: 'Montgolfière 3D flottante' },
+        { name: 'Citadelle Céleste', cost: 130, minStars: 22, unlocksNpc: 'Petit Dragon Ignis' }
+      ]
+    }
+  ],
 
   STICKERS: [
     { id: 'premier_pas', name: 'Premier Pas', emoji: '🎉', desc: 'Termine ta 1re aventure' },
@@ -195,10 +281,10 @@ window.Adilou.Config = {
     { id: 'curieux_nature', name: 'Explorateur Nature', emoji: '🌍', desc: 'Termine 1 session Découverte' },
     { id: 'genie_malice', name: 'Esprit Malicieux', emoji: '🧠', desc: 'Termine 1 session Logique' },
     { id: 'score_parfait', name: 'Sans Faute !', emoji: '💎', desc: 'Obtiens 3 étoiles dans une session' },
-    { id: 'graine_plantee', name: 'Main Verte', emoji: '🌱', desc: 'Plante ta 1re graine au jardin' },
-    { id: 'fleur_eclot', name: 'Fleur Épanouie', emoji: '🌻', desc: 'Fais grandir une plante au maximum' },
-    { id: 'compagnon_jardin', name: 'Meilleur Ami', emoji: '🦋', desc: 'Accueille un compagnon au jardin' },
-    { id: 'decor_jardin', name: 'Architecte', emoji: '⛲', desc: 'Ajoute une décoration au jardin' },
+    { id: 'graine_plantee', name: 'Première Pierre', emoji: '🧱', desc: 'Construis ou améliore un bâtiment du Royaume' },
+    { id: 'fleur_eclot', name: 'Merveille Nv.4', emoji: '🏰', desc: 'Améliore un bâtiment au niveau 4' },
+    { id: 'compagnon_jardin', name: 'Village Vivant', emoji: '🧑‍🌾', desc: 'Accueille 5 habitants dans ton Royaume' },
+    { id: 'decor_jardin', name: 'Architecte', emoji: '🏛️', desc: 'Construis 3 bâtiments différents' },
     { id: 'pop_ballons', name: 'Chasseur d’Étoiles', emoji: '🎈', desc: 'Marque 100 pts à Attrape-Étoiles' },
     { id: 'super_ballons', name: 'Roi des Nuages', emoji: '👑', desc: 'Marque 250 pts à Attrape-Étoiles' },
     { id: 'artiste_en_herbe', name: 'Petit Picasso', emoji: '🎨', desc: 'Ouvre l’Atelier de Peinture' },
@@ -222,7 +308,7 @@ window.Adilou.Config = {
     { id: 'roi_calcul', name: 'Roi du Calcul', emoji: '🧮', desc: '5 sessions en Maths' },
     { id: 'savant_monde', name: 'Curieux du Monde', emoji: '🗺️', desc: '5 sessions en Découverte' },
     { id: 'maitre_memory', name: 'As de la Logique', emoji: '🧩', desc: '5 sessions en Logique' },
-    { id: 'grand_jardinier', name: 'Grand Jardinier', emoji: '🌺', desc: 'Pose 4 éléments au jardin' },
+    { id: 'grand_jardinier', name: 'Grand Bâtisseur', emoji: '👑', desc: 'Atteins 10 niveaux de bâtiments' },
     { id: 'vingt_aventures', name: 'Globe-Trotter', emoji: '✈️', desc: 'Termine 20 aventures' },
     { id: 'collectionneur', name: 'Collectionneur', emoji: '🎁', desc: 'Débloque 15 autocollants' },
     { id: 'premier_puzzle', name: 'Premier Puzzle', emoji: '🧩', desc: 'Assemble ton 1er puzzle' },
@@ -263,11 +349,11 @@ window.Adilou.Config = {
     return this.AVATARS.find(a => a.id === id) || this.AVATARS[0];
   },
 
-  getGardenItem(itemId) {
-    for (const cat of ['seeds', 'decors', 'companions']) {
-      const found = this.GARDEN_CATALOG[cat].find(i => i.id === itemId);
-      if (found) return Object.assign({ category: cat }, found);
-    }
-    return null;
+  getKingdomBuilding(id) {
+    return this.KINGDOM_BUILDINGS.find(b => b.id === id) || null;
+  },
+
+  getKingdomRank(totalLevels) {
+    return this.KINGDOM_RANKS.find(r => totalLevels >= r.min && totalLevels <= r.max) || this.KINGDOM_RANKS[this.KINGDOM_RANKS.length - 1];
   }
 };
