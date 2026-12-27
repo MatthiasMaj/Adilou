@@ -2447,17 +2447,25 @@ body.puzzle-fullscreen .puzzle-play-world {
   z-index: 4;
 }
 
+/* Held 3D block: classic Minecraft PC bottom-right hand by default */
 .voxel-held-wrap {
   position: absolute;
-  right: 176px;
-  bottom: 8px;
-  width: 96px;
-  height: 96px;
+  right: 20px;
+  bottom: 14px;
+  width: 112px;
+  height: 112px;
   pointer-events: none;
   user-select: none;
   transform-origin: 70% 85%;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.32));
   z-index: 3;
+}
+
+.voxel-world.touch-mode .voxel-held-wrap {
+  right: 174px;
+  bottom: 10px;
+  width: 84px;
+  height: 84px;
 }
 
 #vx-held-canvas {
@@ -2467,32 +2475,75 @@ body.puzzle-fullscreen .puzzle-play-world {
   image-rendering: pixelated;
 }
 
+/* Minecraft PE circular hold-to-break progress ring */
+.voxel-break-ring {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.vx-ring-bg {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.38);
+  stroke-width: 7;
+}
+
+.vx-ring-fg {
+  fill: none;
+  stroke: #fde047;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 150.8;
+  stroke-dashoffset: 150.8;
+}
+
+/* Virtual smartphone/tablet controls: HIDDEN on Desktop PC, SHOWN in touch-mode */
 .voxel-dpad {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(2, 52px);
-  gap: 5px;
+  left: 14px;
+  bottom: 14px;
+  display: none;
+  grid-template-columns: repeat(3, 54px);
+  grid-template-rows: repeat(3, 54px);
+  gap: 4px;
+  touch-action: none;
   z-index: 4;
 }
 
+.voxel-world.touch-mode .voxel-dpad {
+  display: grid;
+}
+
+.vx-pad-diag {
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.14);
+  pointer-events: none;
+}
+
 .vx-pad-btn {
-  border: 3px solid rgba(255, 255, 255, 0.9);
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.45);
-  color: #fff;
-  font-size: 1.2rem;
+  border: 2.5px solid rgba(255, 255, 255, 0.78);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.42);
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 1.18rem;
   font-weight: 900;
   touch-action: none;
-  cursor: pointer;
+  pointer-events: none;
   backdrop-filter: blur(4px);
 }
 
-.vx-pad-btn.pressed,
-.vx-pad-btn:active {
-  background: rgba(56, 189, 248, 0.8);
+.vx-pad-center {
+  background: rgba(15, 23, 42, 0.28);
+  border-style: dashed;
+  font-size: 0.95rem;
+}
+
+.vx-pad-btn.pressed {
+  background: rgba(56, 189, 248, 0.82);
+  border-color: #fff;
   transform: scale(0.94);
 }
 
@@ -2500,10 +2551,14 @@ body.puzzle-fullscreen .puzzle-play-world {
   position: absolute;
   right: 12px;
   bottom: 12px;
-  display: grid;
+  display: none;
   grid-template-columns: repeat(2, 74px);
   gap: 7px;
   z-index: 4;
+}
+
+.voxel-world.touch-mode .voxel-actions {
+  display: grid;
 }
 
 .vx-act-btn {
@@ -2695,14 +2750,34 @@ body.puzzle-fullscreen .puzzle-play-world {
   .voxel-hotbar {
     justify-content: flex-start;
   }
-  .voxel-held-wrap {
+  .voxel-world.touch-mode .voxel-held-wrap {
     right: 12px;
-    bottom: 146px;
-    width: 78px;
-    height: 78px;
+    bottom: 150px;
+    width: 72px;
+    height: 72px;
   }
   .voxel-inv-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .voxel-dpad {
+    left: 8px;
+    bottom: 10px;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+    gap: 3px;
+  }
+  .voxel-actions {
+    right: 8px;
+    bottom: 10px;
+    grid-template-columns: repeat(2, 66px);
+    gap: 5px;
+  }
+  .vx-act-btn {
+    height: 52px;
+    font-size: 1.1rem;
   }
 }
 
