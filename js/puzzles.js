@@ -14,6 +14,7 @@ window.Adilou.Puzzles = {
   rafId: null,
   thumbRafId: null,
   resizeHandler: null,
+  keyDownHandler: null,
 
   getCatalog() {
     return window.Adilou.PuzzleArt ? window.Adilou.PuzzleArt.CATALOG : [];
@@ -49,6 +50,11 @@ window.Adilou.Puzzles = {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
     }
+    if (this.keyDownHandler) {
+      window.removeEventListener('keydown', this.keyDownHandler);
+      this.keyDownHandler = null;
+    }
+    document.body.classList.remove('puzzle-fullscreen');
     if (this.state) {
       this.state.active = false;
       this.state = null;
@@ -273,19 +279,23 @@ window.Adilou.Puzzles = {
     if (!container) return;
 
     const total = diff.cols * diff.rows;
+    const initGhost = (diff.id === '4x3' || level.cycle === 'maternelle') ? 1 : 0;
+    document.body.classList.add('puzzle-fullscreen');
+
     container.innerHTML = `
       <div class="puzzle-play-world">
         <div class="puzzle-topbar">
           <div class="puzzle-topbar-left">
             <button type="button" class="btn btn-cream btn-sm" id="pz-to-gallery">⬅️ Puzzles</button>
             <div class="puzzle-title-badge">
-              <span>${puzzle.emoji} ${puzzle.title} — ${diff.name} (${diff.label})</span>
-              <span class="game-stat-pill">🧩 <span id="pz-progress">0</span> / ${total}</span>
+              <span class="puzzle-title-text" title="${puzzle.title} (${diff.label})">${puzzle.emoji} ${puzzle.title} (${diff.label})</span>
+              <span class="game-stat-pill">🧩 <span id="pz-progress">0</span>/${total}</span>
             </div>
           </div>
           <div class="puzzle-topbar-actions">
-            <button type="button" class="btn btn-sm ${diff.id === '4x3' || level.cycle === 'maternelle' ? 'btn-yellow' : 'btn-cream'}" id="pz-toggle-ghost">👁️ Modèle</button>
-            <button type="button" class="btn btn-cream btn-sm" id="pz-toggle-borders">🖼️ Bords</button>
+            <button type="button" class="btn btn-orange btn-sm" id="pz-peek-btn">🖼️ Image</button>
+            <button type="button" class="btn btn-sm ${initGhost === 1 ? 'btn-yellow' : 'btn-cream'}" id="pz-toggle-ghost">${initGhost === 1 ? '👁️ Modèle ½' : '👁️ Modèle'}</button>
+            <button type="button" class="btn btn-cream btn-sm" id="pz-toggle-borders">📐 Bords</button>
             <button type="button" class="btn btn-purple btn-sm" id="pz-hint-btn">💡 Indice</button>
             <button type="button" class="btn btn-cream btn-sm" id="pz-shuffle-btn">🔀 Mélanger</button>
           </div>
@@ -293,8 +303,18 @@ window.Adilou.Puzzles = {
         <div class="puzzle-canvas-wrap" id="puzzle-canvas-wrap">
           <canvas id="puzzle-canvas"></canvas>
         </div>
+        <div class="puzzle-peek-overlay hidden" id="pz-peek-overlay" role="dialog" aria-label="Aperçu de l’image du puzzle">
+          <canvas id="pz-peek-canvas" class="puzzle-peek-canvas" width="960" height="720"></canvas>
+          <div class="puzzle-peek-bar">
+            <span>${puzzle.emoji} ${puzzle.title} — Clique n’importe où pour revenir</span>
+            <button type="button" class="btn btn-cream btn-sm" id="pz-peek-close">✕ Fermer</button>
+          </div>
+        </div>
       </div>
     `;
+
+    const peekCanvas = document.getElementById('pz-peek-canvas');
+    if (peekCanvas) peekCanvas.getContext('2d').drawImage(art, 0, 0, peekCanvas.width, peekCanvas.height);
 
     const wrap = document.getElementById('puzzle-canvas-wrap');
     const canvas = document.getElementById('puzzle-canvas');
@@ -339,7 +359,7 @@ window.Adilou.Puzzles = {
       art,
       pieces,
       placedCount: 0,
-      showGhost: diff.id === '4x3' || level.cycle === 'maternelle',
+      ghostLevel: initGhost, // 0 = off, 1 = discret (0.28), 2 = bien visible (0.56)
       bordersOnly: false,
       draggingId: null,
       hoveredId: null,
@@ -442,13 +462,14 @@ window.Adilou.Puzzles = {
       placedCanvas.width = cw;
       placedCanvas.height = ch;
 
-      const pad = 12;
+      const pad = 10;
       const sideBySide = cw >= ch * 1.05;
       let boardW, boardH, boardX, boardY, pileX, pileY, pileW, pileH;
 
       if (sideBySide) {
-        const maxBW = Math.floor((cw - pad * 3) * 0.58);
-        const maxBH = Math.floor((ch - pad * 2) * 0.93);
+        const boardShare = diff.cols >= 6 ? 0.72 : 0.68;
+        const maxBW = Math.floor((cw - pad * 3) * boardShare);
+        const maxBH = Math.floor((ch - pad * 2) * 0.97);
         if (maxBW / maxBH > 4 / 3) {
           boardH = maxBH;
           boardW = Math.floor(boardH * (4 / 3));
@@ -463,8 +484,8 @@ window.Adilou.Puzzles = {
         pileW = Math.max(120, cw - pileX - pad);
         pileH = Math.max(120, ch - pad * 2);
       } else {
-        const maxBW = Math.floor((cw - pad * 2) * 0.96);
-        const maxBH = Math.floor((ch - pad * 3) * 0.54);
+        const maxBW = Math.floor((cw - pad * 2) * 0.98);
+        const maxBH = Math.floor((ch - pad * 3) * 0.62);
         if (maxBW / maxBH > 4 / 3) {
           boardH = maxBH;
           boardW = Math.floor(boardH * (4 / 3));
@@ -622,9 +643,9 @@ window.Adilou.Puzzles = {
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(boardX, boardY, boardW, boardH);
 
-      if (state.showGhost && !state.won) {
+      if (state.ghostLevel > 0 && !state.won) {
         ctx.save();
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = state.ghostLevel === 2 ? 0.56 : 0.28;
         ctx.drawImage(art, boardX, boardY, boardW, boardH);
         ctx.restore();
       }
@@ -847,16 +868,49 @@ window.Adilou.Puzzles = {
     canvas.addEventListener('pointerup', finishDrag);
     canvas.addEventListener('pointercancel', finishDrag);
 
-    // Toolbar buttons
+    // Toolbar buttons & full-screen artwork preview
+    const peekOverlay = document.getElementById('pz-peek-overlay');
+    const closePeek = () => peekOverlay?.classList.add('hidden');
+    document.getElementById('pz-peek-btn')?.addEventListener('click', () => {
+      window.Adilou.Audio.playClick();
+      peekOverlay?.classList.remove('hidden');
+    });
+    peekOverlay?.addEventListener('click', () => closePeek());
+    document.getElementById('pz-peek-close')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePeek();
+    });
+    this.keyDownHandler = (e) => {
+      if (e.code === 'Escape' && peekOverlay && !peekOverlay.classList.contains('hidden')) {
+        e.preventDefault();
+        closePeek();
+      }
+    };
+    window.addEventListener('keydown', this.keyDownHandler);
+
     document.getElementById('pz-to-gallery')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       this.openGallery(this.selectedCategory);
     });
 
+    const syncGhostBtn = (btn) => {
+      if (!btn) return;
+      if (state.ghostLevel === 0) {
+        btn.className = 'btn btn-cream btn-sm';
+        btn.textContent = '👁️ Modèle';
+      } else if (state.ghostLevel === 1) {
+        btn.className = 'btn btn-yellow btn-sm';
+        btn.textContent = '👁️ Modèle ½';
+      } else {
+        btn.className = 'btn btn-orange btn-sm';
+        btn.textContent = '👁️ Modèle +';
+      }
+    };
+
     document.getElementById('pz-toggle-ghost')?.addEventListener('click', (e) => {
       window.Adilou.Audio.playClick();
-      state.showGhost = !state.showGhost;
-      e.currentTarget.className = `btn btn-sm ${state.showGhost ? 'btn-yellow' : 'btn-cream'}`;
+      state.ghostLevel = (state.ghostLevel + 1) % 3;
+      syncGhostBtn(e.currentTarget);
     });
 
     document.getElementById('pz-toggle-borders')?.addEventListener('click', (e) => {

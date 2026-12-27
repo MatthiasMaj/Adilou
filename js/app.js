@@ -110,6 +110,7 @@ window.Adilou.App = {
 
   showScreen(name) {
     this.currentScreen = name;
+    document.body.classList.remove('puzzle-fullscreen');
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`)?.classList.add('active');
 
