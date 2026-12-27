@@ -16,7 +16,7 @@ Deux options simples (aucune installation requise, fonctionne hors ligne) :
   - 🧩 **Le Labo Malice** (intrus, suites logiques, devinettes, anglais et **Mémory** à cartes)
 - **Voix française intégrée** (lecture automatique en maternelle + bouton *Écouter*) et **indices bienveillants** d’Adilou en cas d’erreur.
 - **Interface unifiée PC & tablette** : mêmes écrans et contrôles tactiles / clavier-souris.
-- **🌻 Mon Jardin Magique** : plante des graines avec tes *soleils*, arrose-les pour les faire pousser et accueille des décorations & petits compagnons.
+- **🏰 Mon Royaume Voxel** : village 3D en vue de dessus façon Minecraft qui évolue avec tes *soleils* et tes *étoiles* — 10 bâtiments évolutifs (niveaux 1 à 4), cycle jour/coucher de soleil/nuit et **habitants/animaux voxel (PNJ)** interactifs.
 - **🎪 La Fête Foraine** :
   - 🎈 *Attrape-Étoiles & Ballons* (jeu d’adresse avec tes jetons)
   - 🧩 *L’Atelier des Puzzles* (40 puzzles illustrés en plein écran, tas interactif, choix 12 / 30 / 70 / 100 pièces)
