@@ -1829,6 +1829,7 @@ input, textarea, select {
 }
 
 /* Puzzles Studio */
+.puzzle-cat-bar,
 .puzzle-diff-bar {
   max-width: 1060px;
   margin: 0 auto 16px;
@@ -1841,6 +1842,63 @@ input, textarea, select {
   border: 3px solid #fff;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
+}
+
+.puzzle-card-badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.pz-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.pz-chip.won {
+  background: #fde047;
+  color: #854d0e;
+}
+
+.puzzle-diff-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pz-diff-choice {
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 10px;
+  border-radius: 18px;
+}
+
+.pz-diff-top {
+  font-size: 1.02rem;
+  font-weight: 900;
+}
+
+.pz-diff-sub {
+  font-size: 0.82rem;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
+.puzzle-tray-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
 }
 
 .puzzle-gallery-grid {
