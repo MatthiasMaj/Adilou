@@ -189,7 +189,7 @@ window.Adilou.Config = {
   },
 
   HOLIDAY_DAYS: [
-    { day: 1, emoji: '🎒', title: 'Départ en vacances', desc: 'Valise prête !' },
+    { day: 1, emoji: '🎒', title: 'Départ à l’aventure', desc: 'C’est parti !' },
     { day: 2, emoji: '🏖️', title: 'Cap sur la plage', desc: 'Châteaux de sable' },
     { day: 3, emoji: '🌲', title: 'Balade en forêt', desc: 'Petits explorateurs' },
     { day: 4, emoji: '🍦', title: 'Pause gourmande', desc: 'Glace aux fraises' },
@@ -222,7 +222,7 @@ window.Adilou.Config = {
     { id: 'petit_batisseur', name: 'Petit Bâtisseur', emoji: '🧱', desc: 'Construis dans AdilouCraft 3D' },
     { id: 'trois_aventures', name: 'Aventurier', emoji: '🧭', desc: 'Termine 3 aventures' },
     { id: 'cinq_aventures', name: 'Voyageur', emoji: '🚀', desc: 'Termine 5 aventures' },
-    { id: 'dix_aventures', name: 'Héros d’Été', emoji: '🦸', desc: 'Termine 10 aventures' },
+    { id: 'dix_aventures', name: 'Super Héros', emoji: '🦸', desc: 'Termine 10 aventures' },
     { id: 'collection_etoiles_10', name: 'Pluie d’Étoiles', emoji: '🌟', desc: 'Gagne 10 étoiles au total' },
     { id: 'collection_etoiles_25', name: 'Constellation', emoji: '✨', desc: 'Gagne 25 étoiles au total' },
     { id: 'collection_soleils_100', name: 'Grand Soleil', emoji: '☀️', desc: 'Possède 100 soleils' },
@@ -232,7 +232,7 @@ window.Adilou.Config = {
     { id: 'cycle3_star', name: 'Grand Savant', emoji: '🦉', desc: 'Termine une session CM1 ou CM2' },
     { id: 'vacances_3j', name: '3 Jours de Soleil', emoji: '🏕️', desc: 'Complète 3 jours du parcours' },
     { id: 'vacances_7j', name: '1 Semaine Top !', emoji: '🏖️', desc: 'Complète 7 jours du parcours' },
-    { id: 'vacances_14j', name: 'Maître des Vacances', emoji: '🏅', desc: 'Complète les 14 jours !' },
+    { id: 'vacances_14j', name: 'Grand Champion 14 Jours', emoji: '🏅', desc: 'Complète les 14 jours !' },
     { id: 'etoiles_50', name: 'Super Galaxie', emoji: '🌠', desc: 'Gagne 50 étoiles au total' },
     { id: 'etoiles_100', name: 'Légende d’Adilou', emoji: '🏆', desc: 'Gagne 100 étoiles au total' },
     { id: 'super_lecteur', name: 'Super Lecteur', emoji: '📖', desc: '5 sessions en Français' },
@@ -252,7 +252,7 @@ window.Adilou.Config = {
     welcome: [
       'Coucou {name} ! Où veux-tu aller aujourd’hui ?',
       'Super de te revoir {name} ! Choisis une maison pour gagner des étoiles !',
-      'Coucou {name} ! C’est les vacances en {levelName} ! On s’amuse et on apprend ensemble ?'
+      'Coucou {name} ! Prêt pour tes défis en {levelName} ? On apprend et on s’amuse ensemble !'
     ],
     correct: [
       'Bravo ! Tu as trouvé !',

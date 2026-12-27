@@ -215,7 +215,7 @@ window.Adilou.App = {
             <input id="profile-name-input" class="text-input" type="text" maxlength="18" placeholder="Ex : Léa, Lucas, Emma..." required>
           </div>
           <div class="form-field">
-            <label>2. Ta classe pour les vacances (de la PS au CM2) :</label>
+            <label>2. Ta classe (de la PS au CM2) :</label>
             <div class="level-picker">${levelsHtml}</div>
           </div>
           <div class="form-field">
@@ -241,8 +241,8 @@ window.Adilou.App = {
           <div class="profiles-title-row">
             ${window.Adilou.Mascot.render('waving', this.draftAvatar ? window.Adilou.Config.getAvatar(this.draftAvatar).hat : 'explorer', 'profiles-mascot')}
             <div>
-              <h1 class="logo-title">Adilou Vacances</h1>
-              <p class="logo-subtitle">🎒 Apprends en t’amusant de la Petite Section au CM2 !</p>
+              <h1 class="logo-title">Adilou</h1>
+              <p class="logo-subtitle">🎒 Soutien scolaire ludique pour petits et grands, de la PS au CM2 !</p>
             </div>
           </div>
         </div>

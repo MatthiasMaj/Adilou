@@ -68,7 +68,7 @@ window.Adilou.Notebook = {
           </div>`;
       }).join('');
       bodyHtml = `
-        <h2 style="margin:0 0 6px;font-size:1.5rem;font-weight:900;">📅 Mon Parcours Vacances (2 Semaines)</h2>
+        <h2 style="margin:0 0 6px;font-size:1.5rem;font-weight:900;">📅 Mon Parcours Défi (14 Jours)</h2>
         <p style="margin:0 0 12px;font-weight:700;color:#64748b;">
           Termine <strong>2 aventures par jour</strong> pour tamponner le jour et gagner un <strong>Cadeau du Jour (+20 ☀️ et +1 🎟️)</strong> !<br>
           Progression : <strong>${done.length} / 14 jours</strong> validés.
@@ -98,8 +98,8 @@ window.Adilou.Notebook = {
       bodyHtml = `
         <div class="diploma-frame">
           <div style="font-size:2.4rem;">🏆 🌟 🏆</div>
-          <div style="font-weight:800;letter-spacing:1.4px;color:#b45309;font-size:0.9rem;text-transform:uppercase;">Village d’Adilou • Cahier de Vacances</div>
-          <h2 class="diploma-title">Diplôme de Champion des Vacances</h2>
+          <div style="font-weight:800;letter-spacing:1.4px;color:#b45309;font-size:0.9rem;text-transform:uppercase;">Village d’Adilou • Soutien Scolaire Ludique</div>
+          <h2 class="diploma-title">Diplôme de Champion d’Adilou</h2>
           <p style="font-size:1.1rem;font-weight:700;color:#475569;margin:8px 0;">Décerné avec fierté à :</p>
           <div class="diploma-name">${profile.name}</div>
           <p style="font-size:1.08rem;font-weight:700;color:#334155;line-height:1.5;">
@@ -123,7 +123,7 @@ window.Adilou.Notebook = {
             <button type="button" class="btn btn-cream" id="nb-back-village">⬅️ Retour au Village</button>
             <div class="page-title-card">
               <span style="font-size:1.7rem;">🏆</span>
-              <h1>Mon Carnet de Vacances</h1>
+              <h1>Mon Carnet d’Aventures</h1>
             </div>
             <div style="width:120px;"></div>
           </div>
@@ -179,11 +179,11 @@ window.Adilou.Notebook = {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#b45309';
     ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('LE VILLAGE D’ADILOU • CAHIER DE VACANCES', 500, 128);
+    ctx.fillText('LE VILLAGE D’ADILOU • SOUTIEN SCOLAIRE LUDIQUE', 500, 128);
 
     ctx.fillStyle = '#92400e';
     ctx.font = 'bold 48px sans-serif';
-    ctx.fillText('Diplôme de Champion des Vacances', 500, 200);
+    ctx.fillText('Diplôme de Champion d’Adilou', 500, 200);
 
     ctx.fillStyle = '#475569';
     ctx.font = 'bold 28px sans-serif';

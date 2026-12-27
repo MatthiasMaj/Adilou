@@ -23,7 +23,7 @@ window.Adilou.PuzzleArt = {
     { id: 'cirque', title: 'Le Grand Cirque', emoji: '🎪', cat: 'magie' },
     { id: 'village', title: 'Le Village d’Adilou', emoji: '🦊', cat: 'magie' },
     { id: 'montagne', title: 'La Montagne en Hiver', emoji: '🏔️', cat: 'nature' },
-    { id: 'train', title: 'Le Train des Vacances', emoji: '🚂', cat: 'voyage' },
+    { id: 'train', title: 'Le Train des Voyages', emoji: '🚂', cat: 'voyage' },
     { id: 'jardin', title: 'Le Jardin Enchanté', emoji: '🦋', cat: 'nature' },
     { id: 'banquise', title: 'La Banquise Polaire', emoji: '🐧', cat: 'animaux' },
     { id: 'paris', title: 'Balade à Paris', emoji: '🗼', cat: 'voyage' },

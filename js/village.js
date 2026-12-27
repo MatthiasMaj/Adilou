@@ -141,7 +141,7 @@ window.Adilou.Village = {
         greeting,
         `Gagne des soleils ☀️ dans les maisons pour agrandir ton Jardin Magique !`,
         `Chaque aventure terminée te donne un jeton 🎟️ pour La Fête Foraine !`,
-        `Regarde ton Carnet de Vacances 🏆 pour voir tes autocollants et ton diplôme !`
+        `Regarde ton Carnet d’Aventures 🏆 pour voir tes progrès, tes autocollants et ton diplôme !`
       ];
       const next = tips[Math.floor(Math.random() * tips.length)];
       const el = document.getElementById('village-speech-text');
