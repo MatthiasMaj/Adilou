@@ -20,6 +20,7 @@ window.Adilou.Storage = {
     if (!p.stats || typeof p.stats !== 'object') p.stats = {};
     if (!Array.isArray(p.stickers)) p.stickers = [];
     if (!Array.isArray(p.garden)) p.garden = [];
+    if (!p.puzzlesDone || typeof p.puzzlesDone !== 'object') p.puzzlesDone = {};
     return p;
   },
 
@@ -75,6 +76,7 @@ window.Adilou.Storage = {
       holidayDays: [], // completed day numbers 1..14
       todayProgress: { date: this.todayISO(), count: 0 },
       totalSessions: 0,
+      puzzlesDone: {},
       highScores: { balloons: 0 },
       createdAt: Date.now(),
       lastPlayed: Date.now()
@@ -244,5 +246,26 @@ window.Adilou.Storage = {
       if (p.stickers.length >= 15) tryUnlock('collectionneur');
     });
     return { newlyUnlocked, holidayDayCompleted };
+  },
+
+  recordPuzzleComplete(puzzleId, diffId, rewardCoins) {
+    const newlyUnlocked = [];
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.puzzlesDone[`${puzzleId}_${diffId}`] = true;
+      p.coins += rewardCoins;
+      const tryUnlock = id => {
+        if (!p.stickers.includes(id)) {
+          p.stickers.push(id);
+          newlyUnlocked.push(id);
+        }
+      };
+      tryUnlock('premier_puzzle');
+      const distinctPuzzles = new Set(Object.keys(p.puzzlesDone).map(k => k.replace(/_[^_]+$/, '')));
+      if (distinctPuzzles.size >= 5) tryUnlock('maitre_puzzle');
+      if (p.coins >= 100) tryUnlock('collection_soleils_100');
+      if (p.stickers.length >= 15) tryUnlock('collectionneur');
+    });
+    return newlyUnlocked;
   }
 };

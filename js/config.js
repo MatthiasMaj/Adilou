@@ -241,7 +241,9 @@ window.Adilou.Config = {
     { id: 'maitre_memory', name: 'As de la Logique', emoji: '🧩', desc: '5 sessions en Logique' },
     { id: 'grand_jardinier', name: 'Grand Jardinier', emoji: '🌺', desc: 'Pose 4 éléments au jardin' },
     { id: 'vingt_aventures', name: 'Globe-Trotter', emoji: '✈️', desc: 'Termine 20 aventures' },
-    { id: 'collectionneur', name: 'Collectionneur', emoji: '🎁', desc: 'Débloque 15 autocollants' }
+    { id: 'collectionneur', name: 'Collectionneur', emoji: '🎁', desc: 'Débloque 15 autocollants' },
+    { id: 'premier_puzzle', name: 'Premier Puzzle', emoji: '🧩', desc: 'Assemble ton 1er puzzle' },
+    { id: 'maitre_puzzle', name: 'Maître du Puzzle', emoji: '🖼️', desc: 'Assemble 5 puzzles différents' }
   ],
 
   MASCOT_LINES: {

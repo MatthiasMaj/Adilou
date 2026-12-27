@@ -51,6 +51,9 @@ window.Adilou.Minigames = {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
     }
+    if (window.Adilou.Puzzles) {
+      window.Adilou.Puzzles.stop();
+    }
   },
 
   open() {
@@ -90,6 +93,14 @@ window.Adilou.Minigames = {
           </div>
 
           <div class="arcade-card">
+            <div class="arcade-icon" style="background:#ede9fe;">🧩</div>
+            <h2>L’Atelier des Puzzles</h2>
+            <p>Assemble 20 jolis puzzles illustrés ! Choisis de 4 pièces (PS) jusqu’à 20 pièces (CM2).</p>
+            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • 20 puzzles</span>
+            <button type="button" class="btn btn-purple btn-lg" id="play-puzzles-btn">Faire un puzzle</button>
+          </div>
+
+          <div class="arcade-card">
             <div class="arcade-icon" style="background:#dbeafe;">🎨</div>
             <h2>L’Atelier de Peinture</h2>
             <p>Dessine librement, ajoute des tampons rigolos et télécharge ton chef-d’œuvre !</p>
@@ -123,6 +134,11 @@ window.Adilou.Minigames = {
       window.Adilou.Storage.updateActive(prof => { prof.tokens -= 1; });
       window.Adilou.App.updateHUD(true);
       this.startBalloons();
+    });
+
+    document.getElementById('play-puzzles-btn')?.addEventListener('click', () => {
+      window.Adilou.Audio.playClick();
+      window.Adilou.Puzzles.openGallery();
     });
 
     document.getElementById('play-paint-btn')?.addEventListener('click', () => {

@@ -100,9 +100,9 @@ window.Adilou.Village = {
             <span class="building-badge" style="background:#ec4899;">${profile.tokens} 🎟️</span>
             <div class="building-art" style="background:#fce7f3;">🎪</div>
             <h2 class="building-title">La Fête Foraine</h2>
-            <p class="building-sub">Ballons, Peinture & Xylophone Magique</p>
+            <p class="building-sub">Ballons, Puzzles, Peinture & Xylophone</p>
             <span class="building-cta" style="background:#ec4899;">Jouer !</span>
-            <div class="building-stars">🎉 3 activités amusantes</div>
+            <div class="building-stars">🎉 4 activités amusantes</div>
           </button>
         </div>
 
