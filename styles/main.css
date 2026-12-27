@@ -950,11 +950,61 @@ input, textarea, select {
 }
 
 .building-sub {
-  margin: 4px 0 8px;
-  font-size: 0.94rem;
+  margin: 4px 0 6px;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--ink-soft);
 }
+
+.village-rewards-guide {
+  position: relative;
+  z-index: 2;
+  max-width: 1120px;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.vrg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #334155;
+}
+.vrg-item.vrg-stars strong { color: #b45309; }
+.vrg-item.vrg-coins strong { color: #c2410c; }
+.vrg-item.vrg-spend strong { color: #0369a1; }
+
+.building-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 0 9px;
+}
+
+.br-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.br-star { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.br-coin { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+.br-token { background: #fce7f3; color: #9d174d; border: 1px solid #f9a8d4; }
+.br-spend { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
 
 .building-cta {
   margin-top: auto;
@@ -1740,6 +1790,12 @@ input, textarea, select {
   padding: 0;
   justify-content: center;
   font-size: 1.2rem;
+}
+
+.k-time-pill {
+  padding: 0 13px;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 
 .k-rank strong { font-weight: 900; }
