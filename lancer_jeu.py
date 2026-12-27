@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lance le jeu Adilou Vacances sur un port fixe, accessible aussi sur tablette via le Wi-Fi."""
+"""Lance la plateforme Adilou sur un port fixe, accessible aussi sur tablette via le Wi-Fi."""
 import functools
 import http.server
 import json
