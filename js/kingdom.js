@@ -4,6 +4,7 @@ window.Adilou.Kingdom = {
   W: 40,
   H: 24,
   D: 40,
+  DAY_CYCLE_SECONDS: 120, // 2-minute continuous dawn -> day -> dusk -> night cycle
 
   // 16 living voxel NPCs (villagers + animals + flying companions)
   NPC_ROSTER: [
@@ -1111,7 +1112,7 @@ window.Adilou.Kingdom = {
           <div class="k-pill k-rank" id="k-rank-pill"></div>
           <div class="kingdom-top-actions">
             <button type="button" class="k-pill k-btn" id="k-list-btn">📋 <span>Bâtiments</span></button>
-            <button type="button" class="k-pill k-btn k-icon-btn" id="k-time-btn" title="Changer l’heure"></button>
+            <button type="button" class="k-pill k-btn k-time-pill" id="k-time-btn" title="Avancer l’heure (cycle automatique)"></button>
           </div>
         </div>
 
@@ -1173,6 +1174,7 @@ window.Adilou.Kingdom = {
       uniform vec3 uFogColor;
       uniform vec3 uTint;
       uniform float uAmbient;
+      uniform float uNightGlow;
       varying vec2 vUV;
       varying float vShade;
       varying float vGlow;
@@ -1181,9 +1183,9 @@ window.Adilou.Kingdom = {
         vec4 c = texture2D(uTex, vUV);
         if (c.a < 0.08) discard;
         vec3 baseLit = c.rgb * vShade * uTint * uAmbient;
-        vec3 glowLit = c.rgb * vec3(1.12, 1.04, 0.85);
-        vec3 lit = mix(baseLit, glowLit, vGlow);
-        float fog = clamp((vDist - 48.0) / 52.0, 0.0, 1.0);
+        vec3 glowLit = c.rgb * mix(vec3(1.0, 0.96, 0.85), vec3(1.22, 1.06, 0.72), uNightGlow);
+        vec3 lit = mix(baseLit, glowLit, vGlow * (0.65 + 0.35 * uNightGlow));
+        float fog = clamp((vDist - 52.0) / 58.0, 0.0, 1.0);
         gl_FragColor = vec4(mix(lit, uFogColor, fog), c.a);
       }
     `;
@@ -1227,6 +1229,21 @@ window.Adilou.Kingdom = {
       });
     }
 
+    const stars = [];
+    for (let i = 0; i < 28; i++) {
+      const a = i * 2.39996;
+      const rad = 36 + (i % 4) * 3.5;
+      stars.push({
+        x: 20 + Math.cos(a) * rad,
+        y: 26 + (i % 5) * 2.4,
+        z: 20 + Math.sin(a) * rad,
+        sz: 0.34 + (i % 3) * 0.1,
+        ph: i * 1.17
+      });
+    }
+    const initPhaseMap = { day: 0.25, sunset: 0.50, night: 0.78 };
+    const startPhase = initPhaseMap[timeMode] !== undefined ? initPhaseMap[timeMode] : 0.25;
+
     const state = {
       gl, canvas, prog, progCol, tex,
       loc: {
@@ -1239,7 +1256,8 @@ window.Adilou.Kingdom = {
         uTex: gl.getUniformLocation(prog, 'uTex'),
         uFogColor: gl.getUniformLocation(prog, 'uFogColor'),
         uTint: gl.getUniformLocation(prog, 'uTint'),
-        uAmbient: gl.getUniformLocation(prog, 'uAmbient')
+        uAmbient: gl.getUniformLocation(prog, 'uAmbient'),
+        uNightGlow: gl.getUniformLocation(prog, 'uNightGlow')
       },
       colLoc: {
         aPos: gl.getAttribLocation(progCol, 'aPos'),
@@ -1254,6 +1272,10 @@ window.Adilou.Kingdom = {
       grid: null,
       buildings: Object.assign({}, kingdom.buildings),
       timeMode,
+      dayPhase: startPhase,
+      lastTheme: null,
+      lastPhaseLabel: '',
+      stars,
       // Orbit camera state
       yaw: 0.72,
       pitch: 0.56,
@@ -1410,6 +1432,19 @@ window.Adilou.Kingdom = {
   updateSimulation(dt) {
     const st = this.state;
 
+    // Automatic continuous Day/Night cycle
+    st.dayPhase = (st.dayPhase + dt / this.DAY_CYCLE_SECONDS) % 1.0;
+    const info = this.getPhaseInfo(st.dayPhase);
+    if (info.theme !== st.lastTheme || info.label !== st.lastPhaseLabel) {
+      st.lastTheme = info.theme;
+      st.lastPhaseLabel = info.label;
+      st.timeMode = info.theme;
+      const root = document.getElementById('kingdom-root');
+      if (root) root.className = `kingdom-root theme-${info.theme}`;
+      const timeBtn = document.getElementById('k-time-btn');
+      if (timeBtn) timeBtn.innerHTML = `${info.emoji} <span>${info.label}</span>`;
+    }
+
     // Smooth camera focus lerping
     const lerp = Math.min(1, dt * 6);
     st.targetX += (st.goalTargetX - st.targetX) * lerp;
@@ -1508,20 +1543,46 @@ window.Adilou.Kingdom = {
     }
   },
 
-  getLightingPalette(mode) {
-    if (mode === 'sunset') {
-      return { sky: [0.95, 0.54, 0.34], fog: [0.95, 0.58, 0.38], tint: [1.08, 0.85, 0.72], ambient: 0.92 };
-    }
-    if (mode === 'night') {
-      return { sky: [0.06, 0.10, 0.22], fog: [0.08, 0.12, 0.26], tint: [0.58, 0.68, 0.96], ambient: 0.55 };
-    }
-    return { sky: [0.47, 0.78, 0.98], fog: [0.58, 0.84, 0.99], tint: [1.0, 1.0, 0.97], ambient: 1.02 };
+  getPhaseInfo(phase) {
+    const p = ((phase % 1) + 1) % 1;
+    if (p < 0.12 || p >= 0.92) return { label: 'Aube', emoji: '🌅', theme: 'sunset' };
+    if (p < 0.42) return { label: 'Jour', emoji: '☀️', theme: 'day' };
+    if (p < 0.62) return { label: 'Soir', emoji: '🌇', theme: 'sunset' };
+    return { label: 'Nuit', emoji: '🌙', theme: 'night' };
+  },
+
+  computeCycleLighting(phase) {
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const sunAngle = phase * Math.PI * 2;
+    const sunHeight = Math.sin(sunAngle);
+
+    const dayAmt = clamp((sunHeight + 0.18) / 0.55, 0, 1);
+    const twilightAmt = Math.max(0, 1 - Math.abs(sunHeight) / 0.34);
+    const nightAmt = clamp((-sunHeight - 0.04) / 0.38, 0, 1);
+
+    const daySky = [0.47, 0.78, 0.98];
+    const twiSky = [0.95, 0.54, 0.34];
+    const nightSky = [0.06, 0.10, 0.22];
+    const sky = lerp3(lerp3(nightSky, daySky, dayAmt), twiSky, twilightAmt * 0.85);
+
+    const dayFog = [0.58, 0.84, 0.99];
+    const twiFog = [0.95, 0.58, 0.38];
+    const nightFog = [0.08, 0.12, 0.26];
+    const fog = lerp3(lerp3(nightFog, dayFog, dayAmt), twiFog, twilightAmt * 0.85);
+
+    const tint = lerp3(lerp3([0.55, 0.66, 0.95], [1.0, 1.0, 0.97], dayAmt), [1.12, 0.80, 0.62], twilightAmt * 0.8);
+    const ambient = 0.52 + dayAmt * 0.50 + twilightAmt * 0.04;
+    const cloudCol = lerp3(lerp3([0.22, 0.27, 0.44], [0.98, 0.99, 1.0], dayAmt), [0.99, 0.78, 0.66], twilightAmt * 0.8);
+    const nightGlow = clamp(nightAmt * 0.95 + twilightAmt * 0.55, 0.15, 1.0);
+
+    return { sky, fog, tint, ambient, cloudCol, nightGlow, sunAngle, sunHeight, dayAmt, twilightAmt, nightAmt };
   },
 
   drawFrame() {
     const st = this.state;
     const gl = st.gl;
-    const pal = this.getLightingPalette(st.timeMode);
+    const pal = this.computeCycleLighting(st.dayPhase);
 
     gl.clearColor(pal.sky[0], pal.sky[1], pal.sky[2], 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1549,6 +1610,7 @@ window.Adilou.Kingdom = {
     gl.uniform3f(st.loc.uFogColor, pal.fog[0], pal.fog[1], pal.fog[2]);
     gl.uniform3f(st.loc.uTint, pal.tint[0], pal.tint[1], pal.tint[2]);
     gl.uniform1f(st.loc.uAmbient, pal.ambient);
+    gl.uniform1f(st.loc.uNightGlow, pal.nightGlow);
 
     const bindVoxelBuf = (buf) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1581,7 +1643,7 @@ window.Adilou.Kingdom = {
     const dyn = [];
     this.appendAnimatedProps(dyn, pal);
     this.appendNpcs(dyn);
-    this.appendClouds(dyn);
+    this.appendClouds(dyn, pal);
     this.appendParticles(dyn);
     this.appendSelectionHighlights(dyn);
 
@@ -1639,7 +1701,7 @@ window.Adilou.Kingdom = {
         // Rotating lighthouse light beam
         const topY = pLv >= 4 ? 13.5 : 11.5;
         const beamA = t * 1.6;
-        const beamCol = st.timeMode === 'day' ? [1.0, 0.96, 0.65] : [1.0, 0.94, 0.42];
+        const beamCol = pal.nightAmt > 0.3 ? [1.0, 0.95, 0.42] : [1.0, 0.97, 0.72];
         for (let k = 1; k <= 4; k++) {
           this.pushBox(dyn, 28.5 + Math.cos(beamA) * k * 1.6, topY, 28.5 + Math.sin(beamA) * k * 1.6, 0.45 + k * 0.1, 0.32, 0.45 + k * 0.1, beamCol, beamA);
         }
@@ -1667,19 +1729,37 @@ window.Adilou.Kingdom = {
       this.pushBox(dyn, ox, oy, oz, 0.16, 0.16, 1.9, [0.18, 0.88, 0.96], t * 1.6);
     }
 
-    // Warm twinkling stars at night!
-    if (st.timeMode === 'night') {
-      const starCol = [1.0, 0.98, 0.85];
-      for (let i = 0; i < 16; i++) {
-        const a = i * 2.399;
-        const sx = 20 + Math.cos(a) * 32;
-        const sy = 25 + (i % 5) * 2.6;
-        const sz = 20 + Math.sin(a) * 32;
-        const szBox = 0.28 + Math.sin(t * 3 + i) * 0.08;
-        this.pushBox(dyn, sx, sy, sz, szBox, szBox, szBox, starCol);
+    // Orbiting 3D Sun & Moon arcing smoothly across the sky
+    const R = 44;
+    const sunX = 20 + Math.cos(pal.sunAngle) * R;
+    const sunY = 6 + Math.sin(pal.sunAngle) * 34;
+    const sunZ = -8;
+    if (sunY > 1) {
+      this.pushBox(dyn, sunX, sunY, sunZ, 4.4, 4.4, 4.4, [1.0, 0.85, 0.24]);
+      this.pushBox(dyn, sunX, sunY, sunZ + 0.35, 3.0, 3.0, 4.0, [1.0, 0.97, 0.72]);
+    }
+    const moonA = pal.sunAngle + Math.PI;
+    const moonX = 20 + Math.cos(moonA) * R;
+    const moonY = 6 + Math.sin(moonA) * 34;
+    const moonZ = -8;
+    if (moonY > 1) {
+      this.pushBox(dyn, moonX, moonY, moonZ, 3.6, 3.6, 3.6, [0.90, 0.94, 1.0]);
+      this.pushBox(dyn, moonX + 0.4, moonY + 0.4, moonZ + 0.2, 2.2, 2.2, 3.3, [0.76, 0.82, 0.96]);
+    }
+
+    // Twinkling stars fading in smoothly at dusk and out at dawn
+    if (pal.nightAmt > 0.05) {
+      const k = pal.nightAmt;
+      const starCol = [
+        pal.sky[0] + (1.0 - pal.sky[0]) * k,
+        pal.sky[1] + (0.98 - pal.sky[1]) * k,
+        pal.sky[2] + (0.85 - pal.sky[2]) * k
+      ];
+      for (const s of st.stars) {
+        const szBox = s.sz + Math.sin(t * 3 + s.ph) * 0.08;
+        this.pushBox(dyn, s.x, s.y, s.z, szBox, szBox, szBox, starCol);
       }
     }
-    void pal;
   },
 
   appendNpcs(dyn) {
@@ -1757,11 +1837,9 @@ window.Adilou.Kingdom = {
     }
   },
 
-  appendClouds(dyn) {
+  appendClouds(dyn, pal) {
     const st = this.state;
-    const cCol = st.timeMode === 'sunset'
-      ? [0.99, 0.80, 0.70]
-      : (st.timeMode === 'night' ? [0.22, 0.27, 0.42] : [0.98, 0.99, 1.0]);
+    const cCol = pal.cloudCol;
     for (const c of st.clouds) {
       this.pushBox(dyn, c.x, c.y, c.z, c.w, 0.9, c.d, cCol);
       this.pushBox(dyn, c.x + 0.4, c.y + 0.55, c.z, c.w * 0.6, 0.65, c.d * 0.7, cCol);
@@ -2040,13 +2118,22 @@ window.Adilou.Kingdom = {
   cycleTimeMode() {
     const st = this.state;
     if (!st) return;
-    const order = ['day', 'sunset', 'night'];
-    const next = order[(order.indexOf(st.timeMode) + 1) % order.length];
-    st.timeMode = next;
-    window.Adilou.Storage.setKingdomTimeMode(next);
+    const stops = [0.25, 0.50, 0.78, 0.02]; // Jour -> Soir -> Nuit -> Aube
+    let bestIdx = 0;
+    for (let i = 0; i < stops.length; i++) {
+      if (Math.abs(st.dayPhase - stops[i]) < Math.abs(st.dayPhase - stops[bestIdx])) bestIdx = i;
+    }
+    const nextPhase = stops[(bestIdx + 1) % stops.length];
+    st.dayPhase = nextPhase;
+    const info = this.getPhaseInfo(nextPhase);
+    st.timeMode = info.theme;
+    st.lastTheme = info.theme;
+    st.lastPhaseLabel = info.label;
+    window.Adilou.Storage.setKingdomTimeMode(info.theme);
     const root = document.getElementById('kingdom-root');
-    if (root) root.className = `kingdom-root theme-${next}`;
-    this.renderUI();
+    if (root) root.className = `kingdom-root theme-${info.theme}`;
+    const timeBtn = document.getElementById('k-time-btn');
+    if (timeBtn) timeBtn.innerHTML = `${info.emoji} <span>${info.label}</span>`;
     window.Adilou.Audio.playClick();
   },
 
@@ -2063,7 +2150,10 @@ window.Adilou.Kingdom = {
     }
     const timeBtn = document.getElementById('k-time-btn');
     if (timeBtn) {
-      timeBtn.textContent = st.timeMode === 'day' ? '☀️' : (st.timeMode === 'sunset' ? '🌇' : '🌙');
+      const info = this.getPhaseInfo(st.dayPhase);
+      st.lastTheme = info.theme;
+      st.lastPhaseLabel = info.label;
+      timeBtn.innerHTML = `${info.emoji} <span>${info.label}</span>`;
     }
     this.renderInspector();
     this.renderDrawer();

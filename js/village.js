@@ -31,6 +31,11 @@ window.Adilou.Village = {
           <div class="building-art" style="background:${subj.bg};">${subj.icon}</div>
           <h2 class="building-title">${subj.name}</h2>
           <p class="building-sub">${subj.subtitles[level.cycle]}</p>
+          <div class="building-rewards">
+            <span class="br-chip br-star">+1–3 ⭐</span>
+            <span class="br-chip br-coin">+18–30 ☀️</span>
+            <span class="br-chip br-token">+1 🎟️</span>
+          </div>
           <span class="building-cta" style="background:${subj.color};">C’est parti !</span>
           <div class="building-stars">${bestStars > 0 ? '⭐'.repeat(bestStars) + '☆'.repeat(3 - bestStars) : 'Nouveau défi !'}</div>
         </button>`;
@@ -40,7 +45,7 @@ window.Adilou.Village = {
     const dailyDone = window.Adilou.Storage.isDailyCompletedToday(level.id);
     const dailyEmoji = dailyDone ? '🏆' : '⚡';
     const dailySub = dailyDone ? 'Réussi aujourd’hui !' : `${dailySpec.total} exercices variés`;
-    const dailyPill = dailyDone ? '✅ Fait • Rejouer' : '🚀 Jouer ! (+25 ☀️)';
+    const dailyPill = dailyDone ? '✅ Fait • Rejouer (+1–3 ⭐ • +10 ☀️)' : '🚀 +1–3 ⭐ • +25 ☀️ • +2 🎟️';
 
     container.innerHTML = `
       <div class="village-world">
@@ -82,6 +87,12 @@ window.Adilou.Village = {
           </button>
         </div>
 
+        <div class="village-rewards-guide" aria-label="Où gagner des étoiles et des soleils">
+          <span class="vrg-item vrg-stars"><strong>⭐ Étoiles</strong> : Exercices &amp; Défi du Jour</span>
+          <span class="vrg-item vrg-coins"><strong>☀️ Soleils</strong> : Exercices, Puzzles, AdilouCraft &amp; Ballons</span>
+          <span class="vrg-item vrg-spend"><strong>🏰 Royaume</strong> : Dépense ☀️ &amp; débloque avec ⭐</span>
+        </div>
+
         <div class="village-grid">
           ${subjectCards}
 
@@ -90,6 +101,10 @@ window.Adilou.Village = {
             <div class="building-art" style="background:#fef3c7;">🏰</div>
             <h2 class="building-title">Mon Royaume Voxel</h2>
             <p class="building-sub">Construis ton village 3D et accueille des habitants !</p>
+            <div class="building-rewards">
+              <span class="br-chip br-spend">Dépense ☀️</span>
+              <span class="br-chip br-star">Débloque avec ⭐</span>
+            </div>
             <span class="building-cta" style="background:#f59e0b;">Construire !</span>
             <div class="building-stars">☀️ ${profile.coins} soleils • ${kTotals.builtCount}/${kTotals.totalPlots} bâtiments</div>
           </button>
@@ -99,6 +114,10 @@ window.Adilou.Village = {
             <div class="building-art" style="background:#fce7f3;">🎪</div>
             <h2 class="building-title">La Fête Foraine</h2>
             <p class="building-sub">Ballons, Puzzles, Peinture & AdilouCraft 3D</p>
+            <div class="building-rewards">
+              <span class="br-chip br-coin">+10–50 ☀️ (Puzzles &amp; 3D)</span>
+              <span class="br-chip br-token">Ballons : 1 🎟️</span>
+            </div>
             <span class="building-cta" style="background:#ec4899;">Jouer !</span>
             <div class="building-stars">🎉 4 activités amusantes</div>
           </button>
