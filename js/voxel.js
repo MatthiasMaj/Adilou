@@ -67,6 +67,17 @@ window.Adilou.Voxel = {
     return this.BLOCKS[id - 1] || null;
   },
 
+  isTouchDevice() {
+    if (typeof window === 'undefined') return false;
+    const coarse = window.matchMedia && (
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.matchMedia('(hover: none)').matches
+    );
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua);
+    return !!(coarse || mobileUA);
+  },
+
   // --------------------------------------------------------------------------
   // PROCEDURAL 16x16 PIXEL-ART ATLAS (256x256, 16x16 grid of tiles)
   // --------------------------------------------------------------------------
@@ -1110,8 +1121,10 @@ window.Adilou.Voxel = {
       </button>
     `).join('');
 
+    const isTouch = this.isTouchDevice();
+
     container.innerHTML = `
-      <div class="voxel-world">
+      <div class="voxel-world ${isTouch ? 'touch-mode' : ''}" id="voxel-world">
         <div class="voxel-topbar">
           <button type="button" class="btn btn-cream btn-sm" id="vx-back">⬅️ Fête Foraine</button>
           <span class="voxel-mission-pill" id="vx-mission">🎯 Défi…</span>
@@ -1128,22 +1141,33 @@ window.Adilou.Voxel = {
           <div class="voxel-pc-hint" id="vx-pc-hint">🖱️ Clic : viser • Gauche : casser • Droit : poser • ZQSD/Flèches • E : blocs • F : voler</div>
           <div class="voxel-crosshair" aria-hidden="true">+</div>
 
+          <!-- Minecraft PE circular hold-to-break progress ring -->
+          <div class="voxel-break-ring hidden" id="vx-break-ring" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="64" height="64">
+              <circle class="vx-ring-bg" cx="32" cy="32" r="24"></circle>
+              <circle class="vx-ring-fg" id="vx-ring-fg" cx="32" cy="32" r="24"></circle>
+            </svg>
+          </div>
+
           <!-- Animated first-person held block -->
           <div class="voxel-held-wrap" id="vx-held-wrap" aria-hidden="true">
             <canvas id="vx-held-canvas" width="96" height="96"></canvas>
           </div>
 
-          <!-- Left touch D-pad (kept visible for unified PC + tablet UI) -->
-          <div class="voxel-dpad" aria-label="Déplacements">
-            <div></div>
+          <!-- Left touch sliding D-pad (visible ONLY on smartphone/tablet) -->
+          <div class="voxel-dpad" id="vx-dpad" aria-label="Déplacements tactiles">
+            <div class="vx-pad-diag" data-pad="nw"></div>
             <button type="button" class="vx-pad-btn" data-move="fwd" aria-label="Avancer">▲</button>
-            <div></div>
+            <div class="vx-pad-diag" data-pad="ne"></div>
             <button type="button" class="vx-pad-btn" data-move="left" aria-label="Gauche">◀</button>
-            <button type="button" class="vx-pad-btn" data-move="back" aria-label="Reculer">▼</button>
+            <button type="button" class="vx-pad-btn vx-pad-center" data-pad="center" aria-label="Sauter">●</button>
             <button type="button" class="vx-pad-btn" data-move="right" aria-label="Droite">▶</button>
+            <div class="vx-pad-diag" data-pad="sw"></div>
+            <button type="button" class="vx-pad-btn" data-move="back" aria-label="Reculer">▼</button>
+            <div class="vx-pad-diag" data-pad="se"></div>
           </div>
 
-          <!-- Right touch actions -->
+          <!-- Right touch actions (visible ONLY on smartphone/tablet) -->
           <div class="voxel-actions">
             <button type="button" class="vx-act-btn vx-break" id="vx-break-btn">🔨<span>Casser</span></button>
             <button type="button" class="vx-act-btn vx-place" id="vx-place-btn">🧱<span>Poser</span></button>
@@ -1179,6 +1203,18 @@ window.Adilou.Voxel = {
     if (this.breakTimer) {
       clearInterval(this.breakTimer);
       this.breakTimer = null;
+    }
+    if (this.touchHoldTimeout) {
+      clearTimeout(this.touchHoldTimeout);
+      this.touchHoldTimeout = null;
+    }
+    if (this.touchRingTimeout) {
+      clearTimeout(this.touchRingTimeout);
+      this.touchRingTimeout = null;
+    }
+    if (this.touchBreakInterval) {
+      clearInterval(this.touchBreakInterval);
+      this.touchBreakInterval = null;
     }
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
@@ -1356,6 +1392,10 @@ window.Adilou.Voxel = {
     const state = {
       active: true,
       gl,
+      touchMode: this.isTouchDevice(),
+      touchSprint: false,
+      lastFwdTap: 0,
+      lastJumpTap: 0,
       seed: worldSeed,
       originData: originRegion.data,
       editsIndex,
@@ -1808,6 +1848,10 @@ window.Adilou.Voxel = {
     const hintEl = document.getElementById('vx-pc-hint');
     const underwaterEl = document.getElementById('vx-underwater');
     const invOverlay = document.getElementById('vx-inventory');
+    const worldEl = document.getElementById('voxel-world');
+    const breakRing = document.getElementById('vx-break-ring');
+    const ringFg = document.getElementById('vx-ring-fg');
+    const dpadEl = document.getElementById('vx-dpad');
 
     const updateHeldBlock = () => {
       const b = this.getBlock(state.selectedBlock);
@@ -1850,15 +1894,36 @@ window.Adilou.Voxel = {
     };
     state.selectHotbarIdx = selectHotbarIdx;
 
+    const setTouchMode = (on) => {
+      state.touchMode = !!on;
+      worldEl?.classList.toggle('touch-mode', state.touchMode);
+      updateHint();
+    };
+    state.setTouchMode = setTouchMode;
+
     const updateHint = () => {
       if (!hintEl) return;
       if (state.inventoryOpen) {
         hintEl.textContent = '🎒 Choisis un bloc à placer dans la case active • E ou Échap : fermer';
+      } else if (state.touchMode) {
+        hintEl.textContent = '👆 Tap : poser • Appui long : casser • Glisse : regarder • 2× Sauter : voler';
       } else if (state.pointerLocked) {
         hintEl.textContent = '🔒 Souris verrouillée • Clic G : casser • Clic D : poser • Molette / 1-9 • Échap : libérer';
       } else {
         hintEl.textContent = '🖱️ Clic : viser • G : casser • D : poser • E : blocs • F : voler • H : maison • N : nuit';
       }
+    };
+
+    const hideBreakRing = () => {
+      if (breakRing) breakRing.classList.add('hidden');
+      if (ringFg) ringFg.style.strokeDashoffset = '150.8';
+    };
+
+    const stopTouchHold = () => {
+      if (this.touchRingTimeout) { clearTimeout(this.touchRingTimeout); this.touchRingTimeout = null; }
+      if (this.touchHoldTimeout) { clearTimeout(this.touchHoldTimeout); this.touchHoldTimeout = null; }
+      if (this.touchBreakInterval) { clearInterval(this.touchBreakInterval); this.touchBreakInterval = null; }
+      hideBreakRing();
     };
 
     const clearHeldInputs = () => {
@@ -1868,10 +1933,12 @@ window.Adilou.Voxel = {
       state.move.left = false;
       state.move.right = false;
       state.move.down = false;
+      state.touchSprint = false;
       if (this.breakTimer) {
         clearInterval(this.breakTimer);
         this.breakTimer = null;
       }
+      stopTouchHold();
       document.querySelectorAll('.vx-pad-btn.pressed').forEach(b => b.classList.remove('pressed'));
     };
 
@@ -1929,10 +1996,30 @@ window.Adilou.Voxel = {
       ]);
     };
 
-    const raycast = () => {
-      const dirX = Math.cos(state.pitch) * Math.sin(state.yaw);
-      const dirY = Math.sin(state.pitch);
-      const dirZ = Math.cos(state.pitch) * Math.cos(state.yaw);
+    const raycast = (ndcX = 0, ndcY = 0) => {
+      let dirX = Math.cos(state.pitch) * Math.sin(state.yaw);
+      let dirY = Math.sin(state.pitch);
+      let dirZ = Math.cos(state.pitch) * Math.cos(state.yaw);
+
+      if (ndcX !== 0 || ndcY !== 0) {
+        // Build camera basis (right = F x (0,1,0), up = right x F) matching mat4LookAt
+        let sx = -dirZ, sy = 0, sz = dirX;
+        const sl = Math.hypot(sx, sz) || 1;
+        sx /= sl; sz /= sl;
+        const ux = sy * dirZ - sz * dirY;
+        const uy = sz * dirX - sx * dirZ;
+        const uz = sx * dirY - sy * dirX;
+        const tanHalf = Math.tan(state.fov / 2);
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const rx = ndcX * aspect * tanHalf;
+        const ry = ndcY * tanHalf;
+        dirX = dirX + sx * rx + ux * ry;
+        dirY = dirY + sy * rx + uy * ry;
+        dirZ = dirZ + sz * rx + uz * ry;
+        const dl = Math.hypot(dirX, dirY, dirZ) || 1;
+        dirX /= dl; dirY /= dl; dirZ /= dl;
+      }
+
       let x = state.px, y = state.py, z = state.pz;
       let lastX = Math.floor(x), lastY = Math.floor(y), lastZ = Math.floor(z);
       const step = 0.06;
@@ -1948,6 +2035,13 @@ window.Adilou.Voxel = {
         lastX = bx; lastY = by; lastZ = bz;
       }
       return null;
+    };
+
+    const raycastAtClient = (clientX, clientY) => {
+      const r = wrap.getBoundingClientRect();
+      const ndcX = ((clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+      const ndcY = 1 - ((clientY - r.top) / Math.max(1, r.height)) * 2;
+      return raycast(ndcX, ndcY);
     };
 
     const pushBoxVerts = (out, x0, y0, z0, x1, y1, z1, col) => {
@@ -2073,9 +2167,9 @@ window.Adilou.Voxel = {
 
     const triggerSwing = () => { state.swingT = 1.0; };
 
-    const doBreak = () => {
+    const doBreak = (customHit) => {
       if (state.inventoryOpen) return;
-      const hit = raycast();
+      const hit = customHit !== undefined ? customHit : raycast();
       if (!hit || hit.y === 0) return;
       const block = this.getBlock(hit.id);
       triggerSwing();
@@ -2122,9 +2216,9 @@ window.Adilou.Voxel = {
       checkMissions('break', hit.id, hit.y);
     };
 
-    const doPlace = () => {
+    const doPlace = (customHit) => {
       if (state.inventoryOpen) return;
-      const hit = raycast();
+      const hit = customHit !== undefined ? customHit : raycast();
       if (!hit) return;
       const { placeX: tx, placeY: ty, placeZ: tz } = hit;
       if (!this.inBounds(tx, ty, tz)) return;
@@ -2234,6 +2328,9 @@ window.Adilou.Voxel = {
       }
     };
 
+    let touchDownTime = 0;
+    let touchBroke = false;
+
     canvas.addEventListener('pointerdown', (e) => {
       if (state.inventoryOpen) return;
       e.preventDefault();
@@ -2260,7 +2357,11 @@ window.Adilou.Voxel = {
             if (p && typeof p.catch === 'function') p.catch(() => {});
           } catch (_) {}
         }
+      } else if (!state.touchMode) {
+        // Hybrid laptop/tablet: enable virtual touch UI on first real touch
+        setTouchMode(true);
       }
+
       if (state.dragId !== null) return;
       state.dragId = e.pointerId;
       state.dragPointerType = e.pointerType || 'touch';
@@ -2269,7 +2370,45 @@ window.Adilou.Voxel = {
       state.dragMoved = false;
       state.lastX = e.clientX;
       state.lastY = e.clientY;
+      touchDownTime = performance.now();
+      touchBroke = false;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      // Minecraft PE direct-touch gestures: hold to break with circular progress ring
+      if (state.dragPointerType !== 'mouse') {
+        stopTouchHold();
+        const downX = e.clientX, downY = e.clientY;
+        const r = wrap.getBoundingClientRect();
+        this.touchRingTimeout = setTimeout(() => {
+          if (!state.active || state.dragId !== e.pointerId || state.dragMoved) return;
+          if (breakRing) {
+            breakRing.style.left = `${downX - r.left}px`;
+            breakRing.style.top = `${downY - r.top}px`;
+            breakRing.classList.remove('hidden');
+          }
+          if (ringFg) {
+            ringFg.style.transition = 'none';
+            ringFg.style.strokeDashoffset = '150.8';
+            void ringFg.getBoundingClientRect();
+            ringFg.style.transition = 'stroke-dashoffset 0.18s linear';
+            ringFg.style.strokeDashoffset = '0';
+          }
+        }, 80);
+
+        this.touchHoldTimeout = setTimeout(() => {
+          if (!state.active || state.dragId !== e.pointerId || state.dragMoved) return;
+          touchBroke = true;
+          hideBreakRing();
+          doBreak(raycastAtClient(downX, downY));
+          this.touchBreakInterval = setInterval(() => {
+            if (!state.active || state.dragId !== e.pointerId || state.dragMoved) {
+              stopTouchHold();
+              return;
+            }
+            doBreak(raycastAtClient(state.lastX, state.lastY));
+          }, 300);
+        }, 260);
+      }
     }, { passive: false });
 
     canvas.addEventListener('pointermove', (e) => {
@@ -2280,8 +2419,11 @@ window.Adilou.Voxel = {
       const dy = e.clientY - state.lastY;
       state.lastX = e.clientX;
       state.lastY = e.clientY;
-      if (Math.hypot(e.clientX - state.dragDownX, e.clientY - state.dragDownY) > 6) {
-        state.dragMoved = true;
+      if (Math.hypot(e.clientX - state.dragDownX, e.clientY - state.dragDownY) > 10) {
+        if (!state.dragMoved) {
+          state.dragMoved = true;
+          if (state.dragPointerType !== 'mouse') stopTouchHold();
+        }
       }
       state.yaw -= dx * 0.0062;
       state.pitch = Math.max(-1.42, Math.min(1.42, state.pitch - dy * 0.0062));
@@ -2290,9 +2432,15 @@ window.Adilou.Voxel = {
     const endDrag = (e) => {
       if (e.button === 0) stopBreakHold();
       if (e.pointerId === state.dragId) {
-        // Fallback if pointer lock wasn't granted: crisp left click breaks block
         if (state.dragPointerType === 'mouse' && !state.pointerLocked && !state.dragMoved && e.button === 0) {
           doBreak();
+        } else if (state.dragPointerType !== 'mouse') {
+          const elapsed = performance.now() - touchDownTime;
+          stopTouchHold();
+          // Minecraft PE quick tap places block right on the tapped face!
+          if (!state.dragMoved && !touchBroke && elapsed < 260) {
+            doPlace(raycastAtClient(state.dragDownX, state.dragDownY));
+          }
         }
         state.dragId = null;
       }
@@ -2423,11 +2571,19 @@ window.Adilou.Voxel = {
       });
     });
 
-    // Touch action buttons
+    // Touch action buttons (double-tap Jump toggles Fly like Minecraft PE)
     document.getElementById('vx-break-btn')?.addEventListener('pointerdown', (e) => { e.preventDefault(); doBreak(); });
     document.getElementById('vx-place-btn')?.addEventListener('pointerdown', (e) => { e.preventDefault(); doPlace(); });
     document.getElementById('vx-jump-btn')?.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      const nowT = performance.now();
+      if (nowT - state.lastJumpTap < 300) {
+        state.lastJumpTap = 0;
+        window.Adilou.Audio.playClick();
+        setFlying(!state.flying);
+        return;
+      }
+      state.lastJumpTap = nowT;
       if (state.flying || state.inWater) state.keys.touchUp = true;
       else if (state.onGround) { state.vy = 7.4; state.onGround = false; }
     });
@@ -2437,14 +2593,66 @@ window.Adilou.Voxel = {
     document.getElementById('vx-down-btn')?.addEventListener('pointerup', () => { state.move.down = false; });
     document.getElementById('vx-down-btn')?.addEventListener('pointercancel', () => { state.move.down = false; });
 
-    document.querySelectorAll('[data-move]').forEach(btn => {
-      const dir = btn.dataset.move;
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.move[dir] = true; btn.classList.add('pressed'); });
-      const stopM = () => { state.move[dir] = false; btn.classList.remove('pressed'); };
-      btn.addEventListener('pointerup', stopM);
-      btn.addEventListener('pointercancel', stopM);
-      btn.addEventListener('pointerleave', stopM);
-    });
+    // Minecraft PE sliding 3x3 D-pad (supports diagonals + double-tap forward to sprint + center jump)
+    if (dpadEl) {
+      let padPointerId = null;
+      const updatePad = (clientX, clientY) => {
+        const r = dpadEl.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const dead = Math.max(12, r.width * 0.14);
+
+        const fwd = dy < -dead;
+        const back = dy > dead;
+        const left = dx < -dead;
+        const right = dx > dead;
+        state.move.fwd = fwd;
+        state.move.back = back;
+        state.move.left = left;
+        state.move.right = right;
+
+        dpadEl.querySelector('[data-move="fwd"]')?.classList.toggle('pressed', fwd);
+        dpadEl.querySelector('[data-move="back"]')?.classList.toggle('pressed', back);
+        dpadEl.querySelector('[data-move="left"]')?.classList.toggle('pressed', left);
+        dpadEl.querySelector('[data-move="right"]')?.classList.toggle('pressed', right);
+        dpadEl.querySelector('[data-pad="center"]')?.classList.toggle('pressed', !fwd && !back && !left && !right);
+      };
+      const releasePad = (e) => {
+        if (padPointerId !== null && e && e.pointerId !== padPointerId) return;
+        padPointerId = null;
+        state.move.fwd = false; state.move.back = false;
+        state.move.left = false; state.move.right = false;
+        state.touchSprint = false;
+        state.keys.touchUp = false;
+        dpadEl.querySelectorAll('.vx-pad-btn.pressed').forEach(b => b.classList.remove('pressed'));
+      };
+      dpadEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (padPointerId !== null) return;
+        padPointerId = e.pointerId;
+        try { dpadEl.setPointerCapture(e.pointerId); } catch (_) {}
+        updatePad(e.clientX, e.clientY);
+
+        if (state.move.fwd && !state.move.back) {
+          const nowT = performance.now();
+          if (nowT - state.lastFwdTap < 320) state.touchSprint = true;
+          state.lastFwdTap = nowT;
+        } else if (!state.move.fwd && !state.move.back && !state.move.left && !state.move.right) {
+          // Center button jump / ascend
+          if (state.flying || state.inWater) state.keys.touchUp = true;
+          else if (state.onGround) { state.vy = 7.4; state.onGround = false; }
+        }
+      }, { passive: false });
+      dpadEl.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== padPointerId) return;
+        e.preventDefault();
+        updatePad(e.clientX, e.clientY);
+      }, { passive: false });
+      dpadEl.addEventListener('pointerup', releasePad);
+      dpadEl.addEventListener('pointercancel', releasePad);
+    }
 
     this.keyUpHandler = (e) => {
       state.keys[e.code] = false;
@@ -2486,7 +2694,7 @@ window.Adilou.Voxel = {
         f /= len; s /= len;
       }
 
-      const sprinting = !state.inWater && moving && (state.keys.ControlLeft || state.keys.ControlRight || state.keys.KeyR);
+      const sprinting = !state.inWater && moving && (state.touchSprint || state.keys.ControlLeft || state.keys.ControlRight || state.keys.KeyR);
       const baseSpeed = state.flying ? (sprinting ? 12.0 : 8.2) : (state.inWater ? 3.2 : (sprinting ? 7.4 : 4.8));
       const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
       const dx = (sinY * f - cosY * s) * baseSpeed * dt;
