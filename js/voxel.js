@@ -13,6 +13,7 @@ window.Adilou.Voxel = {
   RENDER_RADIUS: 4,   // 9x9 = 81 active chunks around player
   UNLOAD_RADIUS: 6,   // unload chunks further than 6 chunks away
   MAX_WATER_FLOW: 7,  // horizontal spread distance in blocks
+  DAY_CYCLE_SECONDS: 180, // 3-minute automatic sunrise -> noon -> sunset -> night cycle
 
   // Block definitions (IDs 1..16 preserved for localStorage compatibility; 17..20 added)
   BLOCKS: [
@@ -1364,6 +1365,8 @@ window.Adilou.Voxel = {
       inventoryOpen: false,
       pointerLocked: false,
       night: false,
+      timeOfDay: 0.18, // 0=dawn, 0.25=noon, 0.5=sunset, 0.75=midnight
+      phaseTag: '',
       flying: false,
       px: 24.5, py: 10.0, pz: 15.5,
       vy: 0,
@@ -2326,16 +2329,35 @@ window.Adilou.Voxel = {
       });
     });
 
-    // Topbar toggles
-    const setDayNight = (isNight) => {
-      state.night = isNight;
+    // Topbar toggles & dynamic time-of-day indicator
+    const syncTimeButton = (t) => {
+      let tag = 'day';
+      let label = '☀️ Jour';
+      let cls = 'btn btn-sm btn-yellow';
+      if (t < 0.08 || t >= 0.94) {
+        tag = 'dawn'; label = '🌅 Aube'; cls = 'btn btn-sm btn-orange';
+      } else if (t >= 0.44 && t < 0.56) {
+        tag = 'sunset'; label = '🌇 Soir'; cls = 'btn btn-sm btn-orange';
+      } else if (t >= 0.56 && t < 0.94) {
+        tag = 'night'; label = '🌙 Nuit'; cls = 'btn btn-sm btn-purple';
+      }
+      if (state.phaseTag === tag) return;
+      state.phaseTag = tag;
       const btn = document.getElementById('vx-daynight');
       if (btn) {
-        btn.textContent = state.night ? '🌙 Nuit' : '☀️ Jour';
-        btn.className = `btn btn-sm ${state.night ? 'btn-purple' : 'btn-yellow'}`;
+        btn.textContent = label;
+        btn.className = cls;
       }
     };
+
+    const setDayNight = (isNight) => {
+      state.timeOfDay = isNight ? 0.75 : 0.22;
+      state.night = isNight;
+      state.phaseTag = '';
+      syncTimeButton(state.timeOfDay);
+    };
     state.setNight = setDayNight;
+    syncTimeButton(state.timeOfDay);
 
     const setFlying = (isFlying) => {
       state.flying = isFlying;
@@ -2625,8 +2647,35 @@ window.Adilou.Voxel = {
         }
       }
 
-      // Drifting 3D white clouds wrapping smoothly around the player
-      const clCol = state.night ? [0.24, 0.28, 0.42] : [0.98, 0.99, 1.0];
+      // Smooth automatic Day/Night cycle (3 minutes full orbit)
+      state.timeOfDay = (state.timeOfDay + dt / this.DAY_CYCLE_SECONDS) % 1;
+      const sunAngle = state.timeOfDay * Math.PI * 2;
+      const sunElev = Math.sin(sunAngle);
+      const sunHoriz = Math.cos(sunAngle);
+      state.night = sunElev < -0.05;
+      syncTimeButton(state.timeOfDay);
+
+      const dayK = Math.max(0, Math.min(1, (sunElev + 0.18) / 0.50));
+      const twilight = Math.max(0, 1 - Math.abs(sunElev) / 0.28);
+      const nightAlpha = Math.max(0, Math.min(1, (-sunElev + 0.05) / 0.35));
+
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const baseR = lerp(0.05, 0.46, dayK);
+      const baseG = lerp(0.08, 0.78, dayK);
+      const baseB = lerp(0.20, 0.98, dayK);
+      const sky = [
+        lerp(baseR, 0.95, twilight * 0.62),
+        lerp(baseG, 0.48, twilight * 0.62),
+        lerp(baseB, 0.28, twilight * 0.62)
+      ];
+      const ambient = 0.34 + 0.66 * dayK;
+
+      // Drifting 3D clouds tinted smoothly by time of day
+      const clCol = [
+        lerp(lerp(0.22, 0.98, dayK), 0.99, twilight * 0.58),
+        lerp(lerp(0.26, 0.99, dayK), 0.74, twilight * 0.58),
+        lerp(lerp(0.40, 1.00, dayK), 0.58, twilight * 0.58)
+      ];
       for (const cl of state.clouds) {
         cl.ox += cl.speed * dt;
         if (cl.ox > 62) cl.ox -= 124;
@@ -2635,21 +2684,37 @@ window.Adilou.Voxel = {
         pushBoxVerts(dynVerts, cx, cl.y, cz, cx + cl.w, cl.y + 0.95, cz + cl.d, clCol);
       }
 
-      // Twinkling stars at night (following player horizon)
-      if (state.night) {
+      // Twinkling stars fading in smoothly at dusk and out at dawn
+      if (nightAlpha > 0.02) {
         for (const st of state.stars) {
-          const tw = 0.72 + Math.sin(now * 0.003 + st.phase) * 0.28;
+          const tw = (0.72 + Math.sin(now * 0.003 + st.phase) * 0.28) * nightAlpha;
           const r = st.size;
           const sx = state.px + st.ox;
           const sz = state.pz + st.oz;
-          pushBoxVerts(dynVerts, sx - r, st.y - r, sz - r, sx + r, st.y + r, sz + r, [tw, tw, tw * 0.92]);
+          const sc = [
+            lerp(sky[0], 1.0, tw),
+            lerp(sky[1], 1.0, tw),
+            lerp(sky[2], 0.92, tw)
+          ];
+          pushBoxVerts(dynVerts, sx - r, st.y - r, sz - r, sx + r, st.y + r, sz + r, sc);
         }
       }
 
-      // Sun / Moon cube high in the sky (infinite horizon)
-      const sunCol = state.night ? [0.95, 0.96, 1.0] : [1.0, 0.92, 0.30];
-      const arcAng = Math.sin(now * 0.00008) * 14;
-      pushBoxVerts(dynVerts, state.px + arcAng - 4, 46, state.pz + 72, state.px + arcAng + 5, 55, state.pz + 81, sunCol);
+      // Orbiting 3D Sun & Moon cubes on opposite sides of the sky arc
+      const orbitR = 78;
+      const sunX = state.px + sunHoriz * orbitR;
+      const sunY = 12 + sunElev * orbitR;
+      const sunZ = state.pz + 18;
+      if (sunY > -6) {
+        const sCol = [1.0, lerp(0.55, 0.94, dayK), lerp(0.20, 0.34, dayK)];
+        pushBoxVerts(dynVerts, sunX - 4.5, sunY - 4.5, sunZ - 4.5, sunX + 4.5, sunY + 4.5, sunZ + 4.5, sCol);
+      }
+      const moonX = state.px - sunHoriz * orbitR;
+      const moonY = 12 - sunElev * orbitR;
+      const moonZ = state.pz + 18;
+      if (moonY > -6) {
+        pushBoxVerts(dynVerts, moonX - 4.0, moonY - 4.0, moonZ - 4.0, moonX + 4.0, moonY + 4.0, moonZ + 4.0, [0.92, 0.95, 1.0]);
+      }
 
       // Update & render 3D break/place debris particles
       for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -2668,7 +2733,6 @@ window.Adilou.Voxel = {
       }
 
       // Sky & fog
-      const sky = state.night ? [0.06, 0.09, 0.22] : [0.46, 0.78, 0.98];
       gl.clearColor(sky[0], sky[1], sky[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
@@ -2688,7 +2752,7 @@ window.Adilou.Voxel = {
       gl.uniformMatrix4fv(loc.uMVP, false, mvp);
       gl.uniform3f(loc.uCamPos, state.px, camY, state.pz);
       gl.uniform3f(loc.uFogColor, sky[0], sky[1], sky[2]);
-      gl.uniform1f(loc.uAmbient, state.night ? 0.36 : 1.0);
+      gl.uniform1f(loc.uAmbient, ambient);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(loc.uTex, 0);
