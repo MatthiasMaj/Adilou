@@ -45,7 +45,7 @@ window.Adilou.Village = {
     const dailyDone = window.Adilou.Storage.isDailyCompletedToday(level.id);
     const dailyEmoji = dailyDone ? '🏆' : '⚡';
     const dailySub = dailyDone ? 'Réussi aujourd’hui !' : `${dailySpec.total} exercices variés`;
-    const dailyPill = dailyDone ? '✅ Fait • Rejouer (+1–3 ⭐ • +10 ☀️)' : '🚀 +1–3 ⭐ • +25 ☀️ • +2 🎟️';
+    const dailyPill = dailyDone ? '✅ Fait • Rejouer (entraînement)' : '🚀 +1–3 ⭐ • +25 ☀️ • +2 🎟️';
 
     container.innerHTML = `
       <div class="village-world">

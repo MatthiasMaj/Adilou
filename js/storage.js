@@ -290,20 +290,22 @@ window.Adilou.Storage = {
   recordDailyChallenge({ level, stars, firstTryCount }) {
     const newlyUnlocked = [];
     let isFirstTime = false;
-    let coins = 10;
-    let tokens = 1;
+    let earnedStars = 0;
+    let coins = 0;
+    let tokens = 0;
 
     this.updateActive(p => {
       this.ensureMigrations(p);
       const dailyKey = `${this.todayISO()}_${level}`;
       isFirstTime = !p.dailyChallenges.includes(dailyKey);
-      coins = isFirstTime ? 25 : 10;
-      tokens = isFirstTime ? 2 : 1;
+      if (!isFirstTime) return;
 
-      if (isFirstTime) {
-        p.dailyChallenges.push(dailyKey);
-      }
-      p.stars += stars;
+      earnedStars = stars;
+      coins = 25;
+      tokens = 2;
+
+      p.dailyChallenges.push(dailyKey);
+      p.stars += earnedStars;
       p.coins += coins;
       p.tokens += tokens;
       p.totalSessions = (p.totalSessions || 0) + 1;
@@ -339,7 +341,7 @@ window.Adilou.Storage = {
 
       if (p.stickers.length >= 15) tryUnlock('collectionneur');
     });
-    return { newlyUnlocked, isFirstTime, coins, tokens };
+    return { newlyUnlocked, isFirstTime, earnedStars, coins, tokens };
   },
 
   getKingdom() {

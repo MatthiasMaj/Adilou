@@ -734,6 +734,7 @@ window.Adilou.Exercises = {
     const stars = ft >= total - 1 ? 3 : (ft >= Math.ceil(total / 2) ? 2 : 1);
     const isDaily = !!this.state.isDaily;
 
+    let earnedStars = stars;
     let coins = 12 + stars * 6;
     let tokens = 1;
     let newStickers = [];
@@ -746,6 +747,7 @@ window.Adilou.Exercises = {
         firstTryCount: ft
       });
       newStickers = res.newlyUnlocked;
+      earnedStars = res.earnedStars;
       coins = res.coins;
       tokens = res.tokens;
       isFirstDailyToday = res.isFirstTime;
@@ -761,9 +763,10 @@ window.Adilou.Exercises = {
       newStickers = res.newlyUnlocked;
     }
 
-    window.Adilou.App.updateHUD(true);
+    const gotRewards = !isDaily || isFirstDailyToday;
+    window.Adilou.App.updateHUD(gotRewards);
     window.Adilou.Audio.playFanfare();
-    window.Adilou.App.launchConfetti();
+    if (gotRewards) window.Adilou.App.launchConfetti();
 
     const profile = window.Adilou.Storage.getActiveProfile();
     const avatar = window.Adilou.Config.getAvatar(profile.avatar);
@@ -777,8 +780,8 @@ window.Adilou.Exercises = {
         <div class="new-sticker-banner" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;">
           <span style="font-size:2.1rem;">${isFirstDailyToday ? '⚡' : '✅'}</span>
           <div style="text-align:left;">
-            <div style="font-size:0.78rem;color:#b45309;text-transform:uppercase;">${isFirstDailyToday ? 'Bonus du jour gagné !' : 'Défi déjà validé aujourd’hui'}</div>
-            <div style="font-size:1.05rem;">Total : ${doneCount} défi${doneCount > 1 ? 's' : ''} du jour réussi${doneCount > 1 ? 's' : ''}</div>
+            <div style="font-size:0.78rem;color:#b45309;text-transform:uppercase;">${isFirstDailyToday ? 'Bonus du jour gagné !' : 'Défi déjà réussi aujourd’hui'}</div>
+            <div style="font-size:1.05rem;">${isFirstDailyToday ? `Total : ${doneCount} défi${doneCount > 1 ? 's' : ''} du jour réussi${doneCount > 1 ? 's' : ''}` : 'Récompense déjà obtenue — reviens demain !'}</div>
           </div>
         </div>`;
     }
@@ -798,11 +801,20 @@ window.Adilou.Exercises = {
       }
     }
 
-    const modalTitle = isDaily ? '⚡ Défi du Jour réussi !' : '🎁 Coffre aux Trésors !';
+    const modalTitle = isDaily ? (isFirstDailyToday ? '⚡ Défi du Jour réussi !' : '💪 Bel entraînement !') : '🎁 Coffre aux Trésors !';
     const modalSubtitle = isDaily
       ? `Bravo ${profile.name} ! Tu as terminé la suite de <strong>${total} exercices</strong> (${level.shortName}) !`
       : `Bravo ${profile.name} ! Tu as terminé <strong>${subj.name}</strong> !`;
     const replayLabel = isDaily ? '🔄 Refaire le Défi' : '🔄 Rejouer';
+    const rewardsRowHtml = gotRewards
+      ? `<div class="rewards-row">
+          <span class="reward-chip r-stars">+${earnedStars} étoile${earnedStars > 1 ? 's' : ''} ⭐</span>
+          <span class="reward-chip r-coins">+${coins} soleils ☀️</span>
+          <span class="reward-chip r-tokens">+${tokens} jeton${tokens > 1 ? 's' : ''} 🎟️</span>
+        </div>`
+      : `<div class="rewards-row">
+          <span class="reward-chip" style="background:#f1f5f9;color:#475569;border:2px solid #cbd5e1;">Mode entraînement • Aucune récompense supplémentaire aujourd’hui (reviens demain !)</span>
+        </div>`;
 
     window.Adilou.App.openModal(`
       <div style="display:flex;justify-content:center;">
@@ -815,11 +827,7 @@ window.Adilou.Exercises = {
       <div style="font-size:2.6rem;margin:12px 0;">
         ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}
       </div>
-      <div class="rewards-row">
-        <span class="reward-chip r-stars">+${stars} étoile${stars > 1 ? 's' : ''} ⭐</span>
-        <span class="reward-chip r-coins">+${coins} soleils ☀️</span>
-        <span class="reward-chip r-tokens">+${tokens} jeton${tokens > 1 ? 's' : ''} 🎟️</span>
-      </div>
+      ${rewardsRowHtml}
       ${dailyBannerHtml}
       ${stickerHtml}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
