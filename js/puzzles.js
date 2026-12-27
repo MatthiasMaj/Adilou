@@ -9,7 +9,6 @@ window.Adilou.Puzzles = {
     { id: '10x10', cols: 10, rows: 10, label: '100 pièces', name: 'Expert', tag: '👑 Expert', reward: 50, levels: ['CM2'], snapRatio: 0.44 }
   ],
 
-  PAGE_SIZE: 12,
   selectedCategory: 'all',
   state: null,
   rafId: null,
@@ -52,6 +51,7 @@ window.Adilou.Puzzles = {
     }
     if (this.state) {
       this.state.active = false;
+      this.state = null;
     }
   },
 
@@ -274,31 +274,29 @@ window.Adilou.Puzzles = {
 
     const total = diff.cols * diff.rows;
     container.innerHTML = `
-      <div class="minigames-world">
-        <div class="game-stage-card puzzle-stage-card">
-          <div class="game-stage-bar">
+      <div class="puzzle-play-world">
+        <div class="puzzle-topbar">
+          <div class="puzzle-topbar-left">
             <button type="button" class="btn btn-cream btn-sm" id="pz-to-gallery">⬅️ Puzzles</button>
-            <strong style="font-size:1.1rem;">${puzzle.emoji} ${puzzle.title} — ${diff.name} (${diff.label})</strong>
-            <div class="game-stat-pill">🧩 <span id="pz-progress">0</span> / ${total}</div>
+            <div class="puzzle-title-badge">
+              <span>${puzzle.emoji} ${puzzle.title} — ${diff.name} (${diff.label})</span>
+              <span class="game-stat-pill">🧩 <span id="pz-progress">0</span> / ${total}</span>
+            </div>
           </div>
-
-          <div class="puzzle-toolbar">
+          <div class="puzzle-topbar-actions">
             <button type="button" class="btn btn-sm ${diff.id === '4x3' || level.cycle === 'maternelle' ? 'btn-yellow' : 'btn-cream'}" id="pz-toggle-ghost">👁️ Modèle</button>
             <button type="button" class="btn btn-cream btn-sm" id="pz-toggle-borders">🖼️ Bords</button>
             <button type="button" class="btn btn-purple btn-sm" id="pz-hint-btn">💡 Indice</button>
             <button type="button" class="btn btn-cream btn-sm" id="pz-shuffle-btn">🔀 Mélanger</button>
-            <div class="puzzle-tray-pager" id="pz-pager">
-              <button type="button" class="btn btn-cream btn-sm" id="pz-prev-page" aria-label="Page précédente">◀</button>
-              <span id="pz-page-label" style="font-weight:800;font-size:0.9rem;min-width:74px;text-align:center;">1 / 1</span>
-              <button type="button" class="btn btn-cream btn-sm" id="pz-next-page" aria-label="Page suivante">▶</button>
-            </div>
           </div>
-
+        </div>
+        <div class="puzzle-canvas-wrap" id="puzzle-canvas-wrap">
           <canvas id="puzzle-canvas"></canvas>
         </div>
       </div>
     `;
 
+    const wrap = document.getElementById('puzzle-canvas-wrap');
     const canvas = document.getElementById('puzzle-canvas');
     const ctx = canvas.getContext('2d');
     const placedCanvas = document.createElement('canvas');
@@ -323,20 +321,19 @@ window.Adilou.Puzzles = {
           tabs,
           isBorder,
           placed: false,
-          freePos: false,
           x: 0, y: 0,
-          z: r * diff.cols + c
+          angle: 0,
+          z: r * diff.cols + c,
+          sprite: null,
+          spritePad: 0
         });
       }
     }
-    // Initial shuffle
-    for (let i = pieces.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
-    }
 
+    let topZ = pieces.length + 10;
     const state = {
       active: true,
+      initialized: false,
       puzzle,
       diff,
       art,
@@ -344,8 +341,8 @@ window.Adilou.Puzzles = {
       placedCount: 0,
       showGhost: diff.id === '4x3' || level.cycle === 'maternelle',
       bordersOnly: false,
-      page: 0,
       draggingId: null,
+      hoveredId: null,
       activePointerId: null,
       dragOffX: 0,
       dragOffY: 0,
@@ -358,83 +355,100 @@ window.Adilou.Puzzles = {
     };
     this.state = state;
 
-    const getTrayPool = () => state.pieces.filter(p => !p.placed && !p.freePos && (!state.bordersOnly || p.isBorder));
-    const getTotalPages = () => Math.max(1, Math.ceil(getTrayPool().length / this.PAGE_SIZE));
-    const getVisibleTrayPieces = () => {
-      const pool = getTrayPool();
-      const totalPages = Math.max(1, Math.ceil(pool.length / this.PAGE_SIZE));
-      if (state.page >= totalPages) state.page = totalPages - 1;
-      if (state.page < 0) state.page = 0;
-      const start = state.page * this.PAGE_SIZE;
-      return pool.slice(start, start + this.PAGE_SIZE);
+    const getVisibleUnplaced = () => state.pieces.filter(p => !p.placed && (!state.bordersOnly || p.isBorder));
+
+    // Pre-render each piece onto an offscreen sprite canvas with generous padding so tabs & strokes never clip
+    const buildPieceSprites = () => {
+      const { pw, ph, boardW, boardH } = state.layout;
+      const padPx = Math.ceil(Math.max(pw, ph) * 0.34);
+      const sw = Math.ceil(pw + padPx * 2);
+      const sh = Math.ceil(ph + padPx * 2);
+
+      for (const p of state.pieces) {
+        const sc = document.createElement('canvas');
+        sc.width = sw;
+        sc.height = sh;
+        const sCtx = sc.getContext('2d');
+
+        this.tracePiecePath(sCtx, padPx, padPx, pw, ph, p.tabs);
+        sCtx.save();
+        sCtx.clip();
+        sCtx.drawImage(art, padPx - p.c * pw, padPx - p.r * ph, boardW, boardH);
+        sCtx.restore();
+
+        // Crisp border & subtle inner highlight so overlapping pieces in a real pile stand out
+        sCtx.strokeStyle = 'rgba(255,255,255,0.92)';
+        sCtx.lineWidth = diff.cols >= 10 ? 1.6 : 2.2;
+        sCtx.stroke();
+
+        sCtx.strokeStyle = 'rgba(15,23,42,0.18)';
+        sCtx.lineWidth = 0.8;
+        sCtx.stroke();
+
+        p.sprite = sc;
+        p.spritePad = padPx;
+      }
     };
 
-    const syncPagerUI = () => {
-      const totalPages = getTotalPages();
-      const lbl = document.getElementById('pz-page-label');
-      const prev = document.getElementById('pz-prev-page');
-      const next = document.getElementById('pz-next-page');
-      const pager = document.getElementById('pz-pager');
-      if (lbl) lbl.textContent = `Page ${state.page + 1}/${totalPages}`;
-      if (prev) prev.disabled = state.page <= 0;
-      if (next) next.disabled = state.page >= totalPages - 1;
-      if (pager) pager.style.display = totalPages > 1 ? 'inline-flex' : 'none';
-    };
-
-    const layoutTraySlots = () => {
+    // Organic jittered scatter across the entire tabletop pile zone (no rigid column or pagination!)
+    const scatterPile = (onlyUnplaced = true, includeHidden = false) => {
       if (!state.layout) return;
-      const { trayX, trayY, trayW, trayH, pw, ph, sideBySide } = state.layout;
-      const trayPad = 14;
-      const innerTW = Math.max(80, trayW - trayPad * 2);
-      const innerTH = Math.max(80, trayH - trayPad * 2);
-      const unitW = pw * 1.56;
-      const unitH = ph * 1.56;
+      const { pileX, pileY, pileW, pileH, pw, ph } = state.layout;
+      const pool = state.pieces.filter(p => (!onlyUnplaced || !p.placed) && (includeHidden || !state.bordersOnly || p.isBorder));
+      if (pool.length === 0) return;
 
-      // Grid size tailored to at most PAGE_SIZE (12) pieces per page -> crisp, big, readable pieces!
-      const tCols = sideBySide ? 3 : 4;
-      const tRows = Math.ceil(this.PAGE_SIZE / tCols);
-      const sx = innerTW / (tCols * unitW);
-      const sy = innerTH / (tRows * unitH);
-      const trayScale = Math.min(1.35, Math.max(0.45, Math.min(sx, sy)));
-      const cellW = innerTW / tCols;
-      const cellH = innerTH / tRows;
+      // Shuffle order so z-stacking and cell placement are fresh
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
 
-      state.layout.trayPad = trayPad;
-      state.layout.trayScale = trayScale;
-      state.layout.tCols = tCols;
-      state.layout.cellW = cellW;
-      state.layout.cellH = cellH;
+      const marginX = Math.min(26, pw * 0.25);
+      const marginY = Math.min(26, ph * 0.25);
+      const bottomLabelGap = 24;
+      const usableW = Math.max(20, pileW - pw - marginX * 2);
+      const usableH = Math.max(20, pileH - ph - marginY * 2 - bottomLabelGap);
+      const minX = pileX + marginX;
+      const minY = pileY + marginY;
 
-      const visible = getVisibleTrayPieces();
-      visible.forEach((p, idx) => {
-        if (state.draggingId === p.id) return;
-        const gr = Math.floor(idx / tCols);
-        const gc = idx % tCols;
-        const spw = pw * trayScale;
-        const sph = ph * trayScale;
-        p.x = trayX + trayPad + (gc + 0.5) * cellW - spw / 2;
-        p.y = trayY + trayPad + (gr + 0.5) * cellH - sph / 2;
+      const aspect = Math.max(0.4, usableW / Math.max(1, usableH));
+      const gCols = Math.max(1, Math.ceil(Math.sqrt(pool.length * aspect)));
+      const gRows = Math.max(1, Math.ceil(pool.length / gCols));
+      const cellW = usableW / gCols;
+      const cellH = usableH / gRows;
+
+      pool.forEach((p, idx) => {
+        const gc = idx % gCols;
+        const gr = Math.floor(idx / gCols);
+        const jx = (Math.random() - 0.5) * cellW * 0.95;
+        const jy = (Math.random() - 0.5) * cellH * 0.95;
+        const rx = minX + (gc + 0.5) * cellW - pw * 0.08 + jx;
+        const ry = minY + (gr + 0.5) * cellH - ph * 0.08 + jy;
+
+        p.x = Math.min(minX + usableW, Math.max(minX, rx));
+        p.y = Math.min(minY + usableH, Math.max(minY, ry));
+        p.angle = (Math.random() - 0.5) * 0.22; // natural ±6° tabletop tilt
+        p.z = ++topZ;
       });
-      syncPagerUI();
     };
 
     const computeLayout = () => {
-      const rect = canvas.getBoundingClientRect();
+      const prev = state.layout;
+      const rect = wrap.getBoundingClientRect();
       const cw = Math.max(300, Math.floor(rect.width));
-      const ch = Math.max(390, Math.floor(rect.height || 520));
+      const ch = Math.max(320, Math.floor(rect.height || 560));
       canvas.width = cw;
       canvas.height = ch;
       placedCanvas.width = cw;
       placedCanvas.height = ch;
 
-      const pad = 16;
-      const sideBySide = cw >= 620;
-      let boardW, boardH, boardX, boardY, trayX, trayY, trayW, trayH;
+      const pad = 12;
+      const sideBySide = cw >= ch * 1.05;
+      let boardW, boardH, boardX, boardY, pileX, pileY, pileW, pileH;
 
       if (sideBySide) {
-        const availW = cw - pad * 3;
-        const maxBW = Math.floor(availW * 0.62);
-        const maxBH = ch - pad * 2;
+        const maxBW = Math.floor((cw - pad * 3) * 0.58);
+        const maxBH = Math.floor((ch - pad * 2) * 0.93);
         if (maxBW / maxBH > 4 / 3) {
           boardH = maxBH;
           boardW = Math.floor(boardH * (4 / 3));
@@ -444,12 +458,12 @@ window.Adilou.Puzzles = {
         }
         boardX = pad;
         boardY = Math.floor((ch - boardH) / 2);
-        trayX = boardX + boardW + pad;
-        trayY = pad;
-        trayW = cw - trayX - pad;
-        trayH = ch - pad * 2;
+        pileX = boardX + boardW + pad;
+        pileY = pad;
+        pileW = Math.max(120, cw - pileX - pad);
+        pileH = Math.max(120, ch - pad * 2);
       } else {
-        const maxBW = cw - pad * 2;
+        const maxBW = Math.floor((cw - pad * 2) * 0.96);
         const maxBH = Math.floor((ch - pad * 3) * 0.54);
         if (maxBW / maxBH > 4 / 3) {
           boardH = maxBH;
@@ -460,62 +474,98 @@ window.Adilou.Puzzles = {
         }
         boardX = Math.floor((cw - boardW) / 2);
         boardY = pad;
-        trayX = pad;
-        trayY = boardY + boardH + pad;
-        trayW = cw - pad * 2;
-        trayH = ch - trayY - pad;
+        pileX = pad;
+        pileY = boardY + boardH + pad;
+        pileW = Math.max(120, cw - pad * 2);
+        pileH = Math.max(120, ch - pileY - pad);
       }
 
       const pw = boardW / diff.cols;
       const ph = boardH / diff.rows;
-      state.layout = { cw, ch, boardX, boardY, boardW, boardH, trayX, trayY, trayW, trayH, pw, ph, sideBySide };
+      state.layout = { cw, ch, boardX, boardY, boardW, boardH, pileX, pileY, pileW, pileH, pw, ph, sideBySide };
 
-      for (const p of state.pieces) {
-        if (p.placed) {
-          p.x = boardX + p.c * pw;
-          p.y = boardY + p.r * ph;
+      buildPieceSprites();
+
+      if (!state.initialized) {
+        scatterPile(true, true);
+        state.initialized = true;
+      } else if (prev) {
+        if (prev.sideBySide !== sideBySide) {
+          for (const p of state.pieces) {
+            if (p.placed) {
+              p.x = boardX + p.c * pw;
+              p.y = boardY + p.r * ph;
+            }
+          }
+          scatterPile(true, true);
+        } else {
+          // Proportionally remap hand-sorted unplaced pieces into the new viewport
+          const sx = cw / Math.max(1, prev.cw);
+          const sy = ch / Math.max(1, prev.ch);
+          for (const p of state.pieces) {
+            if (p.placed) {
+              p.x = boardX + p.c * pw;
+              p.y = boardY + p.r * ph;
+            } else {
+              p.x = Math.min(cw - pw * 0.85, Math.max(-pw * 0.15, p.x * sx));
+              p.y = Math.min(ch - ph * 0.85, Math.max(-ph * 0.15, p.y * sy));
+            }
+          }
         }
       }
+
       state.placedDirty = true;
-      layoutTraySlots();
     };
 
-    const drawPieceOn = (targetCtx, p, scale, isDragged, isHint) => {
+    const drawPlacedPiece = (targetCtx, p) => {
       const { pw, ph, boardW, boardH } = state.layout;
-      const dpW = pw * scale;
-      const dpH = ph * scale;
+      targetCtx.save();
+      this.tracePiecePath(targetCtx, p.x, p.y, pw, ph, p.tabs);
+      targetCtx.save();
+      targetCtx.clip();
+      targetCtx.drawImage(art, p.x - p.c * pw, p.y - p.r * ph, boardW, boardH);
+      targetCtx.restore();
+      targetCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+      targetCtx.lineWidth = diff.cols >= 8 ? 0.8 : 1.3;
+      targetCtx.stroke();
+      targetCtx.restore();
+    };
+
+    const drawSpritePiece = (targetCtx, p, isDragged, isHovered, isHint) => {
+      if (!p.sprite) return;
+      const { pw, ph } = state.layout;
+      const cx = p.x + pw / 2;
+      const cy = p.y + ph / 2;
+      const scale = isDragged ? 1.04 : 1.0;
 
       targetCtx.save();
+      targetCtx.translate(cx, cy);
+      if (p.angle) targetCtx.rotate(p.angle);
+      if (scale !== 1.0) targetCtx.scale(scale, scale);
+
       if (isDragged) {
         targetCtx.shadowColor = 'rgba(15,23,42,0.42)';
         targetCtx.shadowBlur = 18;
-        targetCtx.shadowOffsetY = 8;
-      } else if (!p.placed) {
-        targetCtx.shadowColor = 'rgba(15,23,42,0.22)';
+        targetCtx.shadowOffsetY = 9;
+      } else if (isHovered) {
+        targetCtx.shadowColor = 'rgba(56,189,248,0.65)';
+        targetCtx.shadowBlur = 12;
+        targetCtx.shadowOffsetY = 4;
+      } else {
+        targetCtx.shadowColor = 'rgba(15,23,42,0.24)';
         targetCtx.shadowBlur = 6;
         targetCtx.shadowOffsetY = 3;
       }
-      this.tracePiecePath(targetCtx, p.x, p.y, dpW, dpH, p.tabs);
-      targetCtx.save();
-      targetCtx.clip();
 
-      const dx = p.x - p.c * dpW;
-      const dy = p.y - p.r * dpH;
-      targetCtx.drawImage(art, dx, dy, boardW * scale, boardH * scale);
-      targetCtx.restore();
+      targetCtx.drawImage(p.sprite, -pw / 2 - p.spritePad, -ph / 2 - p.spritePad);
 
-      targetCtx.shadowColor = 'transparent';
-      if (isHint) {
-        targetCtx.strokeStyle = '#fde047';
-        targetCtx.lineWidth = 5;
-      } else if (p.placed) {
-        targetCtx.strokeStyle = 'rgba(255,255,255,0.32)';
-        targetCtx.lineWidth = diff.cols >= 8 ? 0.9 : 1.4;
-      } else {
-        targetCtx.strokeStyle = '#ffffff';
-        targetCtx.lineWidth = 2.2;
+      if (isHint || isHovered) {
+        targetCtx.shadowColor = 'transparent';
+        this.tracePiecePath(targetCtx, -pw / 2, -ph / 2, pw, ph, p.tabs);
+        targetCtx.strokeStyle = isHint ? '#fde047' : '#38bdf8';
+        targetCtx.lineWidth = isHint ? 4.5 : 3;
+        targetCtx.stroke();
       }
-      targetCtx.stroke();
       targetCtx.restore();
     };
 
@@ -523,7 +573,7 @@ window.Adilou.Puzzles = {
       const { cw, ch } = state.layout;
       placedCtx.clearRect(0, 0, cw, ch);
       for (const p of state.pieces) {
-        if (p.placed) drawPieceOn(placedCtx, p, 1, false, false);
+        if (p.placed) drawPlacedPiece(placedCtx, p);
       }
       state.placedDirty = false;
     };
@@ -544,10 +594,25 @@ window.Adilou.Puzzles = {
     const renderFrame = () => {
       if (!state.active) return;
       const now = performance.now();
-      const { cw, ch, boardX, boardY, boardW, boardH, trayX, trayY, trayW, trayH, pw, ph, trayScale } = state.layout;
+      const { cw, ch, boardX, boardY, boardW, boardH, pileX, pileY, pileW, pileH, pw, ph } = state.layout;
       ctx.clearRect(0, 0, cw, ch);
 
       if (state.placedDirty) rebuildPlacedLayer();
+
+      // Tabletop pile mat
+      ctx.fillStyle = 'rgba(255,255,255,0.44)';
+      ctx.beginPath(); ctx.roundRect(pileX, pileY, pileW, pileH, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+
+      const visibleUnplaced = getVisibleUnplaced();
+      if (visibleUnplaced.length > 0 && !state.won) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(71,85,105,0.34)';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Tas de pièces — déplace et trie librement', pileX + pileW / 2, pileY + pileH - 12);
+        ctx.restore();
+      }
 
       // Framed puzzle board
       ctx.fillStyle = '#fffdf5';
@@ -575,24 +640,18 @@ window.Adilou.Puzzles = {
         ctx.restore();
       }
 
-      // Draw cached placed pieces in 1 blit!
+      // Cached placed pieces in 1 blit!
       ctx.drawImage(placedCanvas, 0, 0);
 
-      // Tray panel
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.beginPath(); ctx.roundRect(trayX, trayY, trayW, trayH, 18); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 3; ctx.stroke();
-
       // Empty borders-only helper notice
-      const trayVisible = getVisibleTrayPieces();
-      if (state.bordersOnly && trayVisible.length === 0 && !state.won) {
+      if (state.bordersOnly && visibleUnplaced.length === 0 && !state.won) {
         ctx.fillStyle = '#15803d';
-        ctx.font = 'bold 16px sans-serif';
+        ctx.font = 'bold 17px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Tous les bords sont posés ! 🎉', trayX + trayW / 2, trayY + trayH / 2 - 10);
+        ctx.fillText('Tous les bords sont posés ! 🎉', pileX + pileW / 2, pileY + pileH / 2 - 10);
         ctx.font = 'bold 13px sans-serif';
         ctx.fillStyle = '#475569';
-        ctx.fillText('Désactive « Bords » pour la suite.', trayX + trayW / 2, trayY + trayH / 2 + 16);
+        ctx.fillText('Désactive « Bords » pour continuer.', pileX + pileW / 2, pileY + pileH / 2 + 16);
       }
 
       // Hint pulse on target board slot
@@ -614,22 +673,18 @@ window.Adilou.Puzzles = {
         state.hintPieceId = null;
       }
 
-      // Visible tray pieces (max 12!)
-      for (const p of trayVisible) {
-        if (p.id === state.draggingId) continue;
-        drawPieceOn(ctx, p, trayScale, false, hintActive && p.id === state.hintPieceId);
+      // All unplaced visible pieces sorted bottom-to-top by z (real tabletop stacking!)
+      const ordered = visibleUnplaced
+        .filter(p => p.id !== state.draggingId)
+        .sort((a, b) => a.z - b.z);
+      for (const p of ordered) {
+        drawSpritePiece(ctx, p, false, p.id === state.hoveredId, hintActive && p.id === state.hintPieceId);
       }
 
-      // Free pieces sitting outside the tray (if user dropped one temporarily on the board)
-      const freePieces = state.pieces.filter(p => !p.placed && p.freePos && p.id !== state.draggingId).sort((a, b) => a.z - b.z);
-      for (const p of freePieces) {
-        drawPieceOn(ctx, p, 1, false, hintActive && p.id === state.hintPieceId);
-      }
-
-      // Dragged piece always on top at full 1.0 scale
+      // Dragged piece always on top
       if (state.draggingId) {
         const dp = state.pieces.find(p => p.id === state.draggingId);
-        if (dp) drawPieceOn(ctx, dp, 1, true, hintActive && dp.id === state.hintPieceId);
+        if (dp) drawSpritePiece(ctx, dp, true, false, hintActive && dp.id === state.hintPieceId);
       }
 
       if (state.won) {
@@ -660,22 +715,50 @@ window.Adilou.Puzzles = {
       };
     };
 
-    let topZ = 200;
+    // Exact top-to-bottom hit-testing with rotated silhouette + forgiving box fallback
     const hitPiece = (px, py) => {
-      const { pw, ph, trayScale } = state.layout;
-      const freePieces = state.pieces.filter(p => !p.placed && p.freePos).sort((a, b) => b.z - a.z);
-      for (const p of freePieces) {
-        if (px >= p.x - pw * 0.22 && px <= p.x + pw * 1.22 && py >= p.y - ph * 0.22 && py <= p.y + ph * 1.22) {
-          return { p, scale: 1 };
+      const { pw, ph } = state.layout;
+      const list = getVisibleUnplaced().sort((a, b) => b.z - a.z);
+
+      // Pass 1: exact rotated jigsaw silhouette
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const p of list) {
+        const cx = p.x + pw / 2;
+        const cy = p.y + ph / 2;
+        let lx = px, ly = py;
+        if (p.angle) {
+          const dx = px - cx;
+          const dy = py - cy;
+          const ca = Math.cos(-p.angle);
+          const sa = Math.sin(-p.angle);
+          lx = cx + dx * ca - dy * sa;
+          ly = cy + dx * sa + dy * ca;
+        }
+        this.tracePiecePath(ctx, p.x, p.y, pw, ph, p.tabs);
+        if (ctx.isPointInPath(lx, ly)) {
+          ctx.restore();
+          return p;
         }
       }
-      const vis = getVisibleTrayPieces();
-      for (let i = vis.length - 1; i >= 0; i--) {
-        const p = vis[i];
-        const dpW = pw * trayScale;
-        const dpH = ph * trayScale;
-        if (px >= p.x - dpW * 0.22 && px <= p.x + dpW * 1.22 && py >= p.y - dpH * 0.22 && py <= p.y + dpH * 1.22) {
-          return { p, scale: trayScale };
+      ctx.restore();
+
+      // Pass 2: forgiving expanded box (+8px) for easy tablet picking on 70/100-piece puzzles
+      const pad = 8;
+      for (const p of list) {
+        const cx = p.x + pw / 2;
+        const cy = p.y + ph / 2;
+        let lx = px, ly = py;
+        if (p.angle) {
+          const dx = px - cx;
+          const dy = py - cy;
+          const ca = Math.cos(-p.angle);
+          const sa = Math.sin(-p.angle);
+          lx = cx + dx * ca - dy * sa;
+          ly = cy + dx * sa + dy * ca;
+        }
+        if (lx >= p.x - pad && lx <= p.x + pw + pad && ly >= p.y - pad && ly <= p.y + ph + pad) {
+          return p;
         }
       }
       return null;
@@ -685,28 +768,33 @@ window.Adilou.Puzzles = {
       e.preventDefault();
       if (state.won || state.activePointerId !== null) return;
       const pos = getPos(e);
-      const hit = hitPiece(pos.x, pos.y);
-      if (!hit) return;
-      const { p, scale } = hit;
-      const { pw, ph } = state.layout;
-      const cx = p.x + (pw * scale) / 2;
-      const cy = p.y + (ph * scale) / 2;
+      const p = hitPiece(pos.x, pos.y);
+      if (!p) return;
+
       window.Adilou.Audio.playFlip();
       state.activePointerId = e.pointerId;
       state.draggingId = p.id;
-      p.freePos = true;
+      state.hoveredId = null;
       p.z = ++topZ;
-      p.x = cx - pw / 2;
-      p.y = cy - ph / 2;
-      state.dragOffX = pw / 2;
-      state.dragOffY = ph / 2;
+      p.angle = 0; // straighten piece smoothly when picked up
+      state.dragOffX = pos.x - p.x;
+      state.dragOffY = pos.y - p.y;
+      canvas.style.cursor = 'grabbing';
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     }, { passive: false });
 
     canvas.addEventListener('pointermove', (e) => {
-      if (!state.draggingId || e.pointerId !== state.activePointerId) return;
-      e.preventDefault();
       const pos = getPos(e);
+      if (!state.draggingId) {
+        if (e.pointerType === 'mouse' && !state.won) {
+          const over = hitPiece(pos.x, pos.y);
+          state.hoveredId = over ? over.id : null;
+          canvas.style.cursor = over ? 'grab' : 'default';
+        }
+        return;
+      }
+      if (e.pointerId !== state.activePointerId) return;
+      e.preventDefault();
       const p = state.pieces.find(it => it.id === state.draggingId);
       if (!p) return;
       const { cw, ch, pw, ph } = state.layout;
@@ -714,15 +802,23 @@ window.Adilou.Puzzles = {
       p.y = Math.min(ch - ph * 0.65, Math.max(-ph * 0.35, pos.y - state.dragOffY));
     }, { passive: false });
 
+    canvas.addEventListener('pointerleave', () => {
+      if (!state.draggingId) {
+        state.hoveredId = null;
+        canvas.style.cursor = 'default';
+      }
+    });
+
     const finishDrag = (e) => {
       if (!state.draggingId) return;
       if (e && state.activePointerId !== null && e.pointerId !== state.activePointerId) return;
       const p = state.pieces.find(it => it.id === state.draggingId);
       state.draggingId = null;
       state.activePointerId = null;
+      canvas.style.cursor = 'default';
       if (!p) return;
 
-      const { boardX, boardY, pw, ph, trayX, trayY, trayW, trayH } = state.layout;
+      const { boardX, boardY, pw, ph } = state.layout;
       const targetX = boardX + p.c * pw;
       const targetY = boardY + p.r * ph;
       const snapDist = Math.max(20, Math.min(pw, ph) * diff.snapRatio);
@@ -730,8 +826,8 @@ window.Adilou.Puzzles = {
       if (Math.hypot(p.x - targetX, p.y - targetY) <= snapDist) {
         p.x = targetX;
         p.y = targetY;
+        p.angle = 0;
         p.placed = true;
-        p.freePos = false;
         state.placedDirty = true;
         if (state.hintPieceId === p.id) state.hintPieceId = null;
         state.placedCount += 1;
@@ -739,19 +835,13 @@ window.Adilou.Puzzles = {
         addSparkles(p.x + pw / 2, p.y + ph / 2, 16);
         const progEl = document.getElementById('pz-progress');
         if (progEl) progEl.textContent = state.placedCount;
-        layoutTraySlots();
 
         if (state.placedCount === state.pieces.length) {
           state.won = true;
           this.onPuzzleWon(puzzle, diff);
         }
-      } else {
-        const insideTray = p.x + pw / 2 >= trayX && p.x + pw / 2 <= trayX + trayW && p.y + ph / 2 >= trayY && p.y + ph / 2 <= trayY + trayH;
-        if (insideTray) {
-          p.freePos = false;
-          layoutTraySlots();
-        }
       }
+      // Otherwise leave piece right where the user dropped it!
     };
 
     canvas.addEventListener('pointerup', finishDrag);
@@ -772,50 +862,30 @@ window.Adilou.Puzzles = {
     document.getElementById('pz-toggle-borders')?.addEventListener('click', (e) => {
       window.Adilou.Audio.playClick();
       state.bordersOnly = !state.bordersOnly;
-      state.page = 0;
       e.currentTarget.className = `btn btn-sm ${state.bordersOnly ? 'btn-green' : 'btn-cream'}`;
-      layoutTraySlots();
     });
 
     document.getElementById('pz-hint-btn')?.addEventListener('click', () => {
-      const next = state.pieces.find(p => !p.placed);
-      if (!next) return;
-      if (state.bordersOnly && !next.isBorder) {
-        state.bordersOnly = false;
-        const bBtn = document.getElementById('pz-toggle-borders');
-        if (bBtn) bBtn.className = 'btn btn-cream btn-sm';
+      let vis = getVisibleUnplaced();
+      if (vis.length === 0) {
+        if (state.bordersOnly) {
+          state.bordersOnly = false;
+          const bBtn = document.getElementById('pz-toggle-borders');
+          if (bBtn) bBtn.className = 'btn btn-cream btn-sm';
+          vis = getVisibleUnplaced();
+        }
       }
-      if (!next.freePos) {
-        const pool = getTrayPool();
-        const idx = pool.findIndex(p => p.id === next.id);
-        if (idx !== -1) state.page = Math.floor(idx / this.PAGE_SIZE);
-        layoutTraySlots();
-      }
+      if (vis.length === 0) return;
+      const next = vis[Math.floor(Math.random() * vis.length)];
       window.Adilou.Audio.playSuccess();
       state.hintPieceId = next.id;
-      state.hintUntil = performance.now() + 3000;
+      state.hintUntil = performance.now() + 3500;
       next.z = ++topZ;
     });
 
     document.getElementById('pz-shuffle-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playFlip();
-      state.pieces.forEach(p => { if (!p.placed) p.freePos = false; });
-      for (let i = state.pieces.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [state.pieces[i], state.pieces[j]] = [state.pieces[j], state.pieces[i]];
-      }
-      state.page = 0;
-      layoutTraySlots();
-    });
-
-    document.getElementById('pz-prev-page')?.addEventListener('click', () => {
-      window.Adilou.Audio.playClick();
-      if (state.page > 0) { state.page -= 1; layoutTraySlots(); }
-    });
-
-    document.getElementById('pz-next-page')?.addEventListener('click', () => {
-      window.Adilou.Audio.playClick();
-      if (state.page < getTotalPages() - 1) { state.page += 1; layoutTraySlots(); }
+      scatterPile(true);
     });
 
     renderFrame();
