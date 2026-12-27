@@ -100,7 +100,7 @@ window.Adilou.Village = {
             <span class="building-badge" style="background:#f59e0b;">${kTotals.totalLevels}/${kTotals.maxLevels} • 👥 ${kNpcs}</span>
             <div class="building-art" style="background:#fef3c7;">🏰</div>
             <h2 class="building-title">Mon Royaume Voxel</h2>
-            <p class="building-sub">Construis ton village 3D et accueille des habitants !</p>
+            <p class="building-sub">Village Minecraft 3D, styles, saisons et habitants !</p>
             <div class="building-rewards">
               <span class="br-chip br-spend">Dépense ☀️</span>
               <span class="br-chip br-star">Débloque avec ⭐</span>

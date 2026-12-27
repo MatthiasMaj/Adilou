@@ -153,123 +153,182 @@ window.Adilou.Config = {
   ],
 
   KINGDOM_RANKS: [
-    { min: 0, max: 3, name: 'Campement d’Adilou', emoji: '⛺' },
-    { min: 4, max: 9, name: 'Petit Hameau', emoji: '🏡' },
-    { min: 10, max: 17, name: 'Bourg Animé', emoji: '🏘️' },
-    { min: 18, max: 26, name: 'Belle Cité', emoji: '🏰' },
-    { min: 27, max: 35, name: 'Grand Royaume', emoji: '👑' },
-    { min: 36, max: 40, name: 'Empire Légendaire', emoji: '🌟' }
+    { min: 0, max: 4, name: 'Campement d’Adilou', emoji: '⛺' },
+    { min: 5, max: 12, name: 'Petit Hameau', emoji: '🏡' },
+    { min: 13, max: 22, name: 'Village Animé', emoji: '🏘️' },
+    { min: 23, max: 34, name: 'Bourg Florissant', emoji: '🏛️' },
+    { min: 35, max: 46, name: 'Grand Royaume', emoji: '🏰' },
+    { min: 47, max: 56, name: 'Royaume Légendaire', emoji: '👑' }
+  ],
+
+  KINGDOM_STYLES: [
+    { id: 'plaines', name: 'Village des Plaines', emoji: '🌿', price: 0, desc: 'Chêne clair, pavés gris, crépi crème et tuiles chaudes.' },
+    { id: 'taiga', name: 'Village de la Taïga', emoji: '🌲', price: 35, desc: 'Sapin sombre, pierre moussue et grands conifères.' },
+    { id: 'neige', name: 'Village Alpin', emoji: '❄️', price: 45, desc: 'Chalets sombres, toits enneigés et lanternes chaleureuses.' },
+    { id: 'desert', name: 'Village Oasis', emoji: '🏜️', price: 50, desc: 'Grès sculpté, toits-terrasses à voiles et palmiers.' },
+    { id: 'cerisiers', name: 'Village Cerisiers', emoji: '🌸', price: 65, desc: 'Bois de cerisier, murs blancs, toits sombres et sakuras.' }
+  ],
+
+  KINGDOM_SEASONS: [
+    { id: 'printemps', name: 'Printemps', emoji: '🌸', desc: 'Prairies vertes & pétales' },
+    { id: 'ete', name: 'Été', emoji: '☀️', desc: 'Grand soleil & papillons' },
+    { id: 'automne', name: 'Automne', emoji: '🍂', desc: 'Feuilles rousses & dorées' },
+    { id: 'hiver', name: 'Hiver', emoji: '❄️', desc: 'Neige, glace & flocons' }
   ],
 
   KINGDOM_BUILDINGS: [
     {
-      id: 'chateau', name: 'Château Royal', emoji: '🏰', category: 'Coeur du village',
-      cx: 20, cz: 11, baseY: 4, radius: 3,
-      desc: 'Le cœur battant du Royaume d’Adilou.',
+      id: 'chateau', name: 'Hôtel de Ville', emoji: '🏛️', category: 'Cœur du village',
+      cx: 0, cz: -17, baseY: 5, w: 11, d: 9, radius: 5,
+      desc: 'La maison du maire et le cœur du village.',
       levels: [
         { name: 'Campement d’Adilou', cost: 0, minStars: 0, unlocksNpc: 'Adilou le Renard & Maire Lucas' },
-        { name: 'Mairie en bois', cost: 25, minStars: 0, unlocksNpc: 'Bannière dorée & lanternes' },
-        { name: 'Manoir de pierre', cost: 50, minStars: 6, unlocksNpc: 'Garde Royal Arthur' },
-        { name: 'Citadelle Royale', cost: 90, minStars: 15, unlocksNpc: 'Donjon & tours en diamant' }
+        { name: 'Maison du Maire', cost: 25, minStars: 0, unlocksNpc: 'Porche en bois & bannières' },
+        { name: 'Hôtel de Ville', cost: 50, minStars: 6, unlocksNpc: 'Garde Royal Arthur & clocher' },
+        { name: 'Grand Manoir Royal', cost: 90, minStars: 15, unlocksNpc: 'Ailes & tour d’horloge' }
       ]
     },
     {
-      id: 'place', name: 'Place Centrale', emoji: '⛲', category: 'Coeur du village',
-      cx: 20, cz: 20, baseY: 4, radius: 2,
-      desc: 'Le carrefour joyeux où tous les habitants se retrouvent.',
+      id: 'place', name: 'Place & Puits', emoji: '⛲', category: 'Cœur du village',
+      cx: 0, cz: 0, baseY: 3, w: 9, d: 9, radius: 4, producesCoins: true,
+      desc: 'Le puits, la cloche et le marché où tout le monde se retrouve.',
       levels: [
-        { name: 'Puits du Village', cost: 15, minStars: 0, unlocksNpc: 'Zoé la Fleuriste' },
-        { name: 'Fontaine Fleurie', cost: 30, minStars: 2, unlocksNpc: 'Chiot Filou' },
-        { name: 'Place du Marché', cost: 55, minStars: 8, unlocksNpc: 'Étal coloré & lanternes' },
-        { name: 'Monument des Champions', cost: 95, minStars: 16, unlocksNpc: 'Statue dorée & jet d’eau' }
+        { name: 'Puits en pierre', cost: 15, minStars: 0, unlocksNpc: 'Zoé la Fleuriste' },
+        { name: 'Puits & Cloche', cost: 30, minStars: 2, unlocksNpc: 'Chiot Filou' },
+        { name: 'Place du Marché', cost: 55, minStars: 8, unlocksNpc: 'Étals en toile & lanternes' },
+        { name: 'Grande Fontaine', cost: 95, minStars: 16, unlocksNpc: 'Halles & fontaine à étages' }
       ]
     },
     {
-      id: 'maison_nord', name: 'Maison du Nord', emoji: '🏡', category: 'Habitations',
-      cx: 10, cz: 13, baseY: 4, radius: 2,
-      desc: 'Une maison chaleureuse pour accueillir tes habitants.',
+      id: 'maison_nord', name: 'Chaumière du Nord', emoji: '🏡', category: 'Habitations',
+      cx: -14, cz: -13, baseY: 3, w: 9, d: 7, radius: 4,
+      desc: 'Une maison à colombages avec jardinières fleuries.',
       levels: [
-        { name: 'Cabane en Bois', cost: 15, minStars: 0, unlocksNpc: 'Maya l’Exploratrice' },
-        { name: 'Maison à Colombages', cost: 30, minStars: 3, unlocksNpc: 'Chaton Moustache' },
-        { name: 'Villa en Briques', cost: 55, minStars: 8, unlocksNpc: 'Cheminée fumante & jardin' },
-        { name: 'Manoir Fleuri', cost: 85, minStars: 14, unlocksNpc: 'Terrasse dorée & véranda' }
+        { name: 'Petite Cabane', cost: 15, minStars: 0, unlocksNpc: 'Maya l’Exploratrice' },
+        { name: 'Maison Colombages', cost: 30, minStars: 3, unlocksNpc: 'Chaton Moustache' },
+        { name: 'Maison & Potager', cost: 55, minStars: 8, unlocksNpc: 'Clôture, potager & cheminée' },
+        { name: 'Demeure à Étage', cost: 85, minStars: 14, unlocksNpc: 'Lucarnes & grand balcon' }
       ]
     },
     {
-      id: 'maison_sud', name: 'Maison du Sud', emoji: '🥖', category: 'Artisanat',
-      cx: 20, cz: 30, baseY: 4, radius: 2,
-      desc: 'L’atelier où naissent de bons gâteaux et de belles idées.',
+      id: 'maison_sud', name: 'Boulangerie', emoji: '🥖', category: 'Artisanat',
+      cx: -2, cz: 16, baseY: 3, w: 9, d: 7, radius: 4, producesCoins: true,
+      desc: 'Son four en briques fume tout au long de la journée !',
       levels: [
-        { name: 'Atelier Charpentier', cost: 15, minStars: 0, unlocksNpc: 'Léo le Boulanger' },
-        { name: 'Boulangerie Fumante', cost: 30, minStars: 3, unlocksNpc: 'Four en briques & fumée' },
-        { name: 'Grande Auberge', cost: 55, minStars: 8, unlocksNpc: 'Balcon & enseignes lumineuses' },
-        { name: 'Palais des Artistes', cost: 85, minStars: 14, unlocksNpc: 'Dôme festif & mosaïques' }
+        { name: 'Four à Pain', cost: 15, minStars: 0, unlocksNpc: 'Léo le Boulanger' },
+        { name: 'Boulangerie', cost: 30, minStars: 3, unlocksNpc: 'Auvent & cheminée fumante' },
+        { name: 'Grande Boulangerie', cost: 55, minStars: 8, unlocksNpc: 'Étage & réserve de farine' },
+        { name: 'Maison Gourmande', cost: 85, minStars: 14, unlocksNpc: 'Terrasse & enseigne dorée' }
       ]
     },
     {
       id: 'bibliotheque', name: 'Bibliothèque', emoji: '📚', category: 'Français',
-      cx: 9, cz: 21, baseY: 4, radius: 2,
-      desc: 'Le repaire des histoires, des lettres et des poèmes.',
+      cx: 16, cz: -4, baseY: 3, w: 9, d: 9, radius: 4,
+      desc: 'Des étagères remplies d’histoires, de contes et de cartes.',
       levels: [
-        { name: 'Kiosque à Livres', cost: 20, minStars: 0, unlocksNpc: 'Clara la Lectrice' },
-        { name: 'Bibliothèque Briques', cost: 40, minStars: 4, unlocksNpc: 'Étagères pleines de livres' },
-        { name: 'Tour des Contes', cost: 65, minStars: 10, unlocksNpc: 'Hibou Sage' },
-        { name: 'Académie Magique', cost: 100, minStars: 18, unlocksNpc: 'Toit céleste & flèche d’or' }
+        { name: 'Échoppe de Livres', cost: 20, minStars: 0, unlocksNpc: 'Clara la Lectrice' },
+        { name: 'Bibliothèque Bois', cost: 40, minStars: 4, unlocksNpc: 'Pignons & grandes vitres' },
+        { name: 'Grande Bibliothèque', cost: 65, minStars: 10, unlocksNpc: 'Hibou Sage' },
+        { name: 'Académie des Lettres', cost: 100, minStars: 18, unlocksNpc: 'Dôme vitré & clocheton' }
       ]
     },
     {
       id: 'observatoire', name: 'Observatoire', emoji: '🔭', category: 'Maths',
-      cx: 31, cz: 13, baseY: 4, radius: 2,
-      desc: 'Ici on calcule les distances jusqu’aux étoiles !',
+      cx: 16, cz: -18, baseY: 5, w: 9, d: 9, radius: 4,
+      desc: 'Une tour de pierre pour lire l’heure et observer les étoiles.',
       levels: [
-        { name: 'Tour de Pierre', cost: 20, minStars: 0, unlocksNpc: 'Théo l’Astronome' },
-        { name: 'Tour Horloge', cost: 40, minStars: 4, unlocksNpc: 'Cadran doré lumineux' },
-        { name: 'Observatoire Vitré', cost: 65, minStars: 10, unlocksNpc: 'Coupole de verre bleue' },
-        { name: 'Grande Flèche Céleste', cost: 100, minStars: 18, unlocksNpc: 'Astrolabe d’or en rotation' }
+        { name: 'Tour de Guet Bois', cost: 20, minStars: 0, unlocksNpc: 'Théo l’Astronome' },
+        { name: 'Tour de Pierre', cost: 40, minStars: 4, unlocksNpc: 'Remparts & fanal' },
+        { name: 'Tour Horloge', cost: 65, minStars: 10, unlocksNpc: 'Cadran doré lumineux' },
+        { name: 'Grand Observatoire', cost: 100, minStars: 18, unlocksNpc: 'Coupole vitrée & lunette 3D' }
       ]
     },
     {
       id: 'moulin', name: 'Moulin à Vent', emoji: '🌾', category: 'Logique',
-      cx: 11, cz: 29, baseY: 4, radius: 2,
-      desc: 'Ses grandes ailes tournent avec la brise du village.',
+      cx: -20, cz: 6, baseY: 3, w: 9, d: 9, radius: 4, producesCoins: true,
+      desc: 'Ses grandes ailes en bois tournent au vent pour moudre le blé.',
       levels: [
-        { name: 'Petite Grange', cost: 18, minStars: 0, unlocksNpc: 'Noé le Meunier & Mouton' },
-        { name: 'Moulin à Vent Animé', cost: 35, minStars: 3, unlocksNpc: 'Mouton Coton & ailes 3D' },
-        { name: 'Grand Moulin Pierre', cost: 60, minStars: 9, unlocksNpc: 'Haute tour & double étage' },
-        { name: 'Moulin Doré Géant', cost: 90, minStars: 16, unlocksNpc: 'Ailes géantes dorées' }
+        { name: 'Grange en Bois', cost: 18, minStars: 0, unlocksNpc: 'Noé le Meunier & Mouton' },
+        { name: 'Moulin à Ailes', cost: 35, minStars: 3, unlocksNpc: 'Ailes 3D & Mouton Coton' },
+        { name: 'Grand Moulin Pierre', cost: 60, minStars: 9, unlocksNpc: 'Tour conique & sacs de blé' },
+        { name: 'Moulin & Grenier', cost: 90, minStars: 16, unlocksNpc: 'Annexe & charrette' }
       ]
     },
     {
-      id: 'serre', name: 'Serre Royale', emoji: '🌿', category: 'Découverte',
-      cx: 29, cz: 21, baseY: 4, radius: 2,
-      desc: 'Un écrin de nature, d’arbres rares et de cascades.',
+      id: 'serre', name: 'Serre & Herboriste', emoji: '🌿', category: 'Découverte',
+      cx: 18, cz: 10, baseY: 3, w: 9, d: 7, radius: 4,
+      desc: 'Un abri vitré rempli de plantes rares et de fleurs.',
       levels: [
-        { name: 'Jardin de Bouleau', cost: 18, minStars: 0, unlocksNpc: 'Jade la Botaniste' },
-        { name: 'Serre Vitrée', cost: 35, minStars: 3, unlocksNpc: 'Verrière & fleurs rares' },
-        { name: 'Jardin à Cascade', cost: 60, minStars: 9, unlocksNpc: 'Source d’eau & arches' },
-        { name: 'Palais de Cristal', cost: 90, minStars: 16, unlocksNpc: 'Dôme diamant & lanternes' }
+        { name: 'Potager Clôturé', cost: 18, minStars: 0, unlocksNpc: 'Jade la Botaniste' },
+        { name: 'Serre Vitrée', cost: 35, minStars: 3, unlocksNpc: 'Verrière & bacs fleuris' },
+        { name: 'Grande Serre', cost: 60, minStars: 9, unlocksNpc: 'Arches & bassin intérieur' },
+        { name: 'Pavillon Botanique', cost: 90, minStars: 16, unlocksNpc: 'Toit cathédrale vitré' }
       ]
     },
     {
       id: 'port', name: 'Port & Phare', emoji: '⛵', category: 'Aventure',
-      cx: 30, cz: 30, baseY: 3, radius: 3,
-      desc: 'Le départ des bateaux vers les océans lointains.',
+      cx: 23, cz: 23, baseY: 2, w: 11, d: 11, radius: 5, producesCoins: true,
+      desc: 'Le quai des bateaux explorateurs et son grand phare rayé.',
       levels: [
         { name: 'Ponton & Barque', cost: 25, minStars: 2, unlocksNpc: 'Capitaine Sam' },
-        { name: 'Port & Voilier', cost: 45, minStars: 5, unlocksNpc: 'Mouette Éclair & voilier' },
-        { name: 'Phare Lumineux', cost: 75, minStars: 12, unlocksNpc: 'Phare rayé & faisceau 3D' },
-        { name: 'Grand Port Explorateur', cost: 110, minStars: 20, unlocksNpc: 'Quai d’or & phare géant' }
+        { name: 'Quai & Voilier', cost: 45, minStars: 5, unlocksNpc: 'Mouette Éclair & voilier' },
+        { name: 'Phare Rayé', cost: 75, minStars: 12, unlocksNpc: 'Phare & faisceau tournant' },
+        { name: 'Grand Port', cost: 110, minStars: 20, unlocksNpc: 'Hangar naval & double quai' }
       ]
     },
     {
       id: 'tour_guet', name: 'Belvédère Colline', emoji: '🎈', category: 'Merveille',
-      cx: 20, cz: 4, baseY: 6, radius: 2,
-      desc: 'Perché tout en haut de la colline pour voir tout le Royaume !',
+      cx: -16, cz: -26, baseY: 6, w: 9, d: 9, radius: 4,
+      desc: 'Posté tout en haut de la colline boisée pour surveiller la vallée.',
       levels: [
-        { name: 'Belvédère Colline', cost: 30, minStars: 4, unlocksNpc: 'Inès la Vigie' },
-        { name: 'Tour de Guet', cost: 55, minStars: 8, unlocksNpc: 'Flamme & toit fortifié' },
+        { name: 'Feu & Vigie', cost: 30, minStars: 4, unlocksNpc: 'Inès la Vigie' },
+        { name: 'Tour Fortifiée', cost: 55, minStars: 8, unlocksNpc: 'Créneaux & étendard' },
         { name: 'Quai Montgolfière', cost: 85, minStars: 14, unlocksNpc: 'Montgolfière 3D flottante' },
-        { name: 'Citadelle Céleste', cost: 130, minStars: 22, unlocksNpc: 'Petit Dragon Ignis' }
+        { name: 'Bastion des Nuages', cost: 130, minStars: 22, unlocksNpc: 'Petit Dragon Ignis' }
+      ]
+    },
+    {
+      id: 'forge', name: 'Forge du Village', emoji: '⚒️', category: 'Artisanat',
+      cx: -14, cz: 18, baseY: 3, w: 9, d: 7, radius: 4, producesCoins: true,
+      desc: 'L’enclume résonne et le foyer rouge éclaire la rue.',
+      levels: [
+        { name: 'Enclume & Auvent', cost: 20, minStars: 0, unlocksNpc: 'Hector le Forgeron' },
+        { name: 'Forge en Pierre', cost: 40, minStars: 3, unlocksNpc: 'Cheminée & foyer chaud' },
+        { name: 'Grande Forge', cost: 65, minStars: 9, unlocksNpc: 'Soufflet & charrette' },
+        { name: 'Maître Forgeron', cost: 95, minStars: 15, unlocksNpc: 'Atelier à étage & clocheton' }
+      ]
+    },
+    {
+      id: 'ferme', name: 'Ferme & Blé', emoji: '🌻', category: 'Campagne',
+      cx: -24, cz: -6, baseY: 3, w: 11, d: 9, radius: 5, producesCoins: true,
+      desc: 'Des rangées de blé irriguées, du foin et des poules en liberté.',
+      levels: [
+        { name: 'Champ & Enclos', cost: 18, minStars: 0, unlocksNpc: 'Bastien & Poule Cocotte' },
+        { name: 'Ferme Irriguée', cost: 35, minStars: 2, unlocksNpc: 'Canal d’eau & Poule Plume' },
+        { name: 'Grande Grange', cost: 60, minStars: 8, unlocksNpc: 'Silo & bottes de foin' },
+        { name: 'Domaine Agricole', cost: 90, minStars: 14, unlocksNpc: 'Verger & grand enclos' }
+      ]
+    },
+    {
+      id: 'auberge', name: 'Auberge du Pont', emoji: '🏠', category: 'Rencontres',
+      cx: 9, cz: 20, baseY: 3, w: 9, d: 7, radius: 4, producesCoins: true,
+      desc: 'Tout près du pont en pierre, elle accueille les voyageurs.',
+      levels: [
+        { name: 'Taverne en Bois', cost: 22, minStars: 1, unlocksNpc: 'Lina l’Aubergiste' },
+        { name: 'Auberge Colombages', cost: 42, minStars: 4, unlocksNpc: 'Terrasse & lanternes' },
+        { name: 'Grande Auberge', cost: 68, minStars: 10, unlocksNpc: 'Étage & balcon fleuri' },
+        { name: 'Relais des Voyageurs', cost: 98, minStars: 16, unlocksNpc: 'Pavillon & auvent rayé' }
+      ]
+    },
+    {
+      id: 'maison_est', name: 'Chaumière du Verger', emoji: '🍎', category: 'Habitations',
+      cx: 27, cz: -10, baseY: 3, w: 9, d: 7, radius: 4,
+      desc: 'Une coquette maison nichée parmi les arbres fruitiers.',
+      levels: [
+        { name: 'Cottage en Bois', cost: 18, minStars: 0, unlocksNpc: 'Sacha le Jardinier' },
+        { name: 'Maison du Verger', cost: 34, minStars: 3, unlocksNpc: 'Petit banc & barrière' },
+        { name: 'Villa & Pergola', cost: 58, minStars: 8, unlocksNpc: 'Tonnelle & jardin fleuri' },
+        { name: 'Bastide des Collines', cost: 88, minStars: 14, unlocksNpc: 'Double toiture & cheminée' }
       ]
     }
   ],
@@ -355,5 +414,13 @@ window.Adilou.Config = {
 
   getKingdomRank(totalLevels) {
     return this.KINGDOM_RANKS.find(r => totalLevels >= r.min && totalLevels <= r.max) || this.KINGDOM_RANKS[this.KINGDOM_RANKS.length - 1];
+  },
+
+  getKingdomStyle(id) {
+    return this.KINGDOM_STYLES.find(s => s.id === id) || this.KINGDOM_STYLES[0];
+  },
+
+  getKingdomSeason(id) {
+    return this.KINGDOM_SEASONS.find(s => s.id === id) || this.KINGDOM_SEASONS[0];
   }
 };

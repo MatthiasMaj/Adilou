@@ -24,7 +24,15 @@ window.Adilou.Storage = {
     if (!p.voxelWorld.edits || typeof p.voxelWorld.edits !== 'object') p.voxelWorld.edits = {};
     if (!Array.isArray(p.voxelWorld.missionsDone)) p.voxelWorld.missionsDone = [];
     if (!p.kingdom || typeof p.kingdom !== 'object') {
-      p.kingdom = { buildings: { chateau: 1 }, timeMode: 'day' };
+      p.kingdom = {
+        buildings: { chateau: 1 },
+        timeMode: 'day',
+        style: 'plaines',
+        unlockedStyles: ['plaines'],
+        season: 'printemps',
+        harvestAt: {},
+        claimedQuests: []
+      };
       if (Array.isArray(p.garden) && p.garden.length > 0 && !p.kingdom.migratedFromGarden) {
         p.coins = (p.coins || 0) + p.garden.length * 15;
         p.kingdom.migratedFromGarden = true;
@@ -38,6 +46,22 @@ window.Adilou.Storage = {
     }
     if (!['day', 'sunset', 'night'].includes(p.kingdom.timeMode)) {
       p.kingdom.timeMode = 'day';
+    }
+    if (!Array.isArray(p.kingdom.unlockedStyles) || p.kingdom.unlockedStyles.length === 0) {
+      p.kingdom.unlockedStyles = ['plaines'];
+    }
+    if (!p.kingdom.unlockedStyles.includes('plaines')) p.kingdom.unlockedStyles.unshift('plaines');
+    if (!p.kingdom.style || !p.kingdom.unlockedStyles.includes(p.kingdom.style)) {
+      p.kingdom.style = 'plaines';
+    }
+    if (!['printemps', 'ete', 'automne', 'hiver'].includes(p.kingdom.season)) {
+      p.kingdom.season = 'printemps';
+    }
+    if (!p.kingdom.harvestAt || typeof p.kingdom.harvestAt !== 'object') {
+      p.kingdom.harvestAt = {};
+    }
+    if (!Array.isArray(p.kingdom.claimedQuests)) {
+      p.kingdom.claimedQuests = [];
     }
     return p;
   },
@@ -95,7 +119,15 @@ window.Adilou.Storage = {
       totalSessions: 0,
       puzzlesDone: {},
       voxelWorld: { seed: 42, edits: {}, missionsDone: [] },
-      kingdom: { buildings: { chateau: 1 }, timeMode: 'day' },
+      kingdom: {
+        buildings: { chateau: 1 },
+        timeMode: 'day',
+        style: 'plaines',
+        unlockedStyles: ['plaines'],
+        season: 'printemps',
+        harvestAt: {},
+        claimedQuests: []
+      },
       highScores: { balloons: 0 },
       createdAt: Date.now(),
       lastPlayed: Date.now()
@@ -312,9 +344,62 @@ window.Adilou.Storage = {
 
   getKingdom() {
     const p = this.getActiveProfile();
-    if (!p) return { buildings: { chateau: 1 }, timeMode: 'day' };
+    if (!p) return { buildings: { chateau: 1 }, timeMode: 'day', style: 'plaines', unlockedStyles: ['plaines'], season: 'printemps', harvestAt: {}, claimedQuests: [] };
     this.ensureMigrations(p);
     return p.kingdom;
+  },
+
+  unlockAndSelectKingdomStyle(styleId, cost) {
+    let unlockedNow = false;
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      if (!p.kingdom.unlockedStyles.includes(styleId)) {
+        if ((p.coins || 0) < cost) return;
+        p.coins -= cost;
+        p.kingdom.unlockedStyles.push(styleId);
+        unlockedNow = true;
+      }
+      p.kingdom.style = styleId;
+    });
+    return { unlockedNow };
+  },
+
+  setKingdomSeason(seasonId) {
+    if (!['printemps', 'ete', 'automne', 'hiver'].includes(seasonId)) return;
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.kingdom.season = seasonId;
+    });
+  },
+
+  collectKingdomHarvest(plotId, amount) {
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.coins = (p.coins || 0) + amount;
+      p.kingdom.harvestAt[plotId] = Date.now();
+      if (p.coins >= 100 && !p.stickers.includes('collection_soleils_100')) {
+        p.stickers.push('collection_soleils_100');
+      }
+      if (p.stickers.length >= 15 && !p.stickers.includes('collectionneur')) {
+        p.stickers.push('collectionneur');
+      }
+    });
+  },
+
+  claimKingdomQuest(questId, reward) {
+    let claimed = false;
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      if (!p.kingdom.claimedQuests.includes(questId)) {
+        p.kingdom.claimedQuests.push(questId);
+        p.coins = (p.coins || 0) + reward;
+        claimed = true;
+      }
+      if (p.coins >= 100 && !p.stickers.includes('collection_soleils_100')) {
+        p.stickers.push('collection_soleils_100');
+      }
+    });
+    return claimed;
   },
 
   setKingdomTimeMode(mode) {
