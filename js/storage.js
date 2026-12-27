@@ -263,6 +263,7 @@ window.Adilou.Storage = {
       tryUnlock('premier_puzzle');
       const distinctPuzzles = new Set(Object.keys(p.puzzlesDone).map(k => k.replace(/_[^_]+$/, '')));
       if (distinctPuzzles.size >= 5) tryUnlock('maitre_puzzle');
+      if (diffId === '10x7' || diffId === '10x10') tryUnlock('champion_puzzle');
       if (p.coins >= 100) tryUnlock('collection_soleils_100');
       if (p.stickers.length >= 15) tryUnlock('collectionneur');
     });

@@ -95,8 +95,8 @@ window.Adilou.Minigames = {
           <div class="arcade-card">
             <div class="arcade-icon" style="background:#ede9fe;">🧩</div>
             <h2>L’Atelier des Puzzles</h2>
-            <p>Assemble 20 jolis puzzles illustrés ! Choisis de 4 pièces (PS) jusqu’à 20 pièces (CM2).</p>
-            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • 20 puzzles</span>
+            <p>Assemble 40 jolis puzzles illustrés ! Choisis pour chaque puzzle : 12, 30, 70 ou 100 pièces.</p>
+            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • 40 puzzles</span>
             <button type="button" class="btn btn-purple btn-lg" id="play-puzzles-btn">Faire un puzzle</button>
           </div>
 
