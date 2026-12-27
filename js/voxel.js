@@ -1,9 +1,14 @@
 window.Adilou = window.Adilou || {};
 
 window.Adilou.Voxel = {
-  WX: 48,
+  X_MIN: -24,
+  X_MAX: 72,
+  WX: 96,
   WY: 28,
-  WZ: 48,
+  Z_MIN: -24,
+  Z_MAX: 72,
+  WZ: 96,
+  CHUNK_SIZE: 16,
   WATER_LEVEL: 6,
 
   // Block definitions (IDs 1..16 preserved for localStorage compatibility; 17..20 added)
@@ -461,14 +466,18 @@ window.Adilou.Voxel = {
   },
 
   // --------------------------------------------------------------------------
-  // WORLD GENERATION (48x28x48 with biomes, cabin, cave+ores, mixed trees)
+  // WORLD GENERATION (96x28x96: preserves core [0..47]x[0..47] + 4 outer biomes)
   // --------------------------------------------------------------------------
   idx(x, y, z) {
-    return x + this.WX * (z + this.WZ * y);
+    return (x - this.X_MIN) + this.WX * ((z - this.Z_MIN) + this.WZ * y);
+  },
+
+  hmIdx(x, z) {
+    return (x - this.X_MIN) + (z - this.Z_MIN) * this.WX;
   },
 
   inBounds(x, y, z) {
-    return x >= 0 && x < this.WX && y >= 0 && y < this.WY && z >= 0 && z < this.WZ;
+    return x >= this.X_MIN && x < this.X_MAX && y >= 0 && y < this.WY && z >= this.Z_MIN && z < this.Z_MAX;
   },
 
   generateWorld(seed, edits) {
@@ -483,9 +492,13 @@ window.Adilou.Voxel = {
 
     const WATER = this.WATER_LEVEL;
     const heightMap = new Int16Array(this.WX * this.WZ);
+    const CORE = 48;
 
-    for (let z = 0; z < this.WZ; z++) {
-      for (let x = 0; x < this.WX; x++) {
+    // ------------------------------------------------------------------
+    // PASS 1: CORE [0..47] x [0..47] — EXACT SAME PRNG & FEATURES!
+    // ------------------------------------------------------------------
+    for (let z = 0; z < CORE; z++) {
+      for (let x = 0; x < CORE; x++) {
         // Multi-octave smooth rolling terrain
         const o1 = Math.sin((x + seed * 1.1) * 0.14) * 1.8 + Math.cos((z + seed * 0.7) * 0.13) * 1.7;
         const o2 = Math.sin((x * 0.29 - z * 0.21 + seed)) * 0.9;
@@ -511,7 +524,7 @@ window.Adilou.Voxel = {
         }
 
         h = Math.max(3, Math.min(16, h));
-        heightMap[x + z * this.WX] = h;
+        heightMap[this.hmIdx(x, z)] = h;
 
         for (let y = 0; y <= h; y++) {
           if (y === 0) set(x, y, z, 3); // bedrock-like stone base
@@ -532,9 +545,9 @@ window.Adilou.Voxel = {
     }
 
     // Small frozen pond glint high on the snow peak
-    if (get(5, heightMap[5 + 5 * this.WX], 5) === 11) {
-      set(5, heightMap[5 + 5 * this.WX], 5, 19);
-      set(6, heightMap[6 + 5 * this.WX], 5, 19);
+    if (get(5, heightMap[this.hmIdx(5, 5)], 5) === 11) {
+      set(5, heightMap[this.hmIdx(5, 5)], 5, 19);
+      set(6, heightMap[this.hmIdx(6, 5)], 5, 19);
     }
 
     // Carve an explorable natural cave inside the hillside (near x=10..16, z=10..16)
@@ -560,10 +573,10 @@ window.Adilou.Voxel = {
     set(11, 4, 12, 14);
     set(9, 4, 11, 12); set(9, 5, 12, 12); set(10, 3, 13, 12);
     set(10, 4, 10, 13); set(11, 3, 10, 13); set(12, 5, 9, 13);
-    // Scattered underground ores in stone layer
+    // Scattered underground ores in stone layer (exact core range)
     for (let i = 0; i < 18; i++) {
-      const ox = 2 + Math.floor(rnd() * (this.WX - 4));
-      const oz = 2 + Math.floor(rnd() * (this.WZ - 4));
+      const ox = 2 + Math.floor(rnd() * (CORE - 4));
+      const oz = 2 + Math.floor(rnd() * (CORE - 4));
       const oy = 1 + Math.floor(rnd() * 4);
       if (get(ox, oy, oz) === 3) set(ox, oy, oz, rnd() < 0.42 ? 13 : 12);
     }
@@ -635,19 +648,10 @@ window.Adilou.Voxel = {
     set(26, fy + 7, 24, 6);
     set(26, fy + 8, 24, 6);
 
-    // Mixed Oak (4) and Birch (18) trees
-    const treeSpots = [
-      [14, 24, 4], [12, 32, 18], [18, 34, 4], [22, 39, 18],
-      [33, 15, 4], [38, 12, 18], [41, 20, 4], [38, 41, 18],
-      [21, 7, 18], [29, 7, 4], [16, 42, 4], [42, 36, 4],
-      [8, 20, 18], [15, 29, 18]
-    ];
-    for (const [tx, tz, trunkId] of treeSpots) {
-      if (tx < 3 || tx > this.WX - 4 || tz < 3 || tz > this.WZ - 4) continue;
-      // Avoid cabin & spawn sightline
-      if (tx >= 19 && tx <= 29 && tz >= 13 && tz <= 28) continue;
-      const th = heightMap[tx + tz * this.WX];
-      if (th <= WATER + 1 || th >= 11) continue;
+    // Mixed Oak (4) and Birch (18) trees inside core
+    const plantTree = (tx, tz, trunkId) => {
+      const th = heightMap[this.hmIdx(tx, tz)];
+      if (th <= WATER + 1 || th >= 11) return;
       const trunkH = trunkId === 18 ? 5 : 4;
       for (let y = 1; y <= trunkH; y++) set(tx, th + y, tz, trunkId);
       for (let lx = -2; lx <= 2; lx++) {
@@ -662,9 +666,217 @@ window.Adilou.Voxel = {
           }
         }
       }
+    };
+
+    const treeSpots = [
+      [14, 24, 4], [12, 32, 18], [18, 34, 4], [22, 39, 18],
+      [33, 15, 4], [38, 12, 18], [41, 20, 4], [38, 41, 18],
+      [21, 7, 18], [29, 7, 4], [16, 42, 4], [42, 36, 4],
+      [8, 20, 18], [15, 29, 18]
+    ];
+    for (const [tx, tz, trunkId] of treeSpots) {
+      if (tx < 3 || tx > CORE - 4 || tz < 3 || tz > CORE - 4) continue;
+      if (tx >= 19 && tx <= 29 && tz >= 13 && tz <= 28) continue;
+      plantTree(tx, tz, trunkId);
     }
 
-    // Apply child's saved edits (backwards compatible)
+    // ------------------------------------------------------------------
+    // PASS 2: OUTER RING ([-24..71] \ [0..47]) — SEAMLESS 4 BIOMES
+    // Separate PRNG so core [0..47]x[0..47] stays 100% unchanged!
+    // ------------------------------------------------------------------
+    let s2 = Math.max(1, (seed + 7919) | 0);
+    const rnd2 = () => { s2 = (s2 * 16807) % 2147483647; return (s2 - 1) / 2147483646; };
+
+    for (let z = this.Z_MIN; z < this.Z_MAX; z++) {
+      for (let x = this.X_MIN; x < this.X_MAX; x++) {
+        if (x >= 0 && x < CORE && z >= 0 && z < CORE) continue;
+
+        const dxOut = x < 0 ? -x : (x >= CORE ? x - (CORE - 1) : 0);
+        const dzOut = z < 0 ? -z : (z >= CORE ? z - (CORE - 1) : 0);
+        const distOut = Math.hypot(dxOut, dzOut);
+        const blend = Math.min(1, distOut / 8);
+
+        // Same smooth base rolling wave as core
+        const o1 = Math.sin((x + seed * 1.1) * 0.14) * 1.8 + Math.cos((z + seed * 0.7) * 0.13) * 1.7;
+        const o2 = Math.sin((x * 0.29 - z * 0.21 + seed)) * 0.9;
+        let h = 8 + Math.round(o1 + o2);
+
+        const isWest = x < 0;
+        const isEast = x >= CORE;
+        const isNorth = z < 0;
+        const isSouth = z >= CORE;
+
+        let biome = 'forest';
+        if (isWest && dxOut >= dzOut) biome = 'snow';
+        else if (isSouth && dzOut >= dxOut) biome = 'desert';
+        else if (isEast && dxOut >= dzOut) biome = 'coast';
+        else if (isNorth) biome = 'forest';
+
+        if (biome === 'snow') {
+          const ridge = Math.max(0, Math.sin((z + seed) * 0.11) * 4.5 + Math.cos(x * 0.19) * 3.0 + 4.5);
+          h = Math.round(h + ridge * blend);
+          // Flat alpine ice lake around (-14, 20)
+          const fl = Math.hypot(x + 14, z - 20);
+          if (fl < 5.2) h = 8;
+        } else if (biome === 'desert') {
+          const dune = Math.sin((x * 0.16 + z * 0.08 + seed)) * 2.2 + 0.6;
+          h = Math.round(h * (1 - blend) + (7.5 + dune) * blend);
+          // Small oasis pond around (11, 58)
+          const oasis = Math.hypot(x - 11, z - 58);
+          if (oasis < 4.5) h = 4;
+          else if (oasis < 6.0) h = 6;
+        } else if (biome === 'coast') {
+          // Coastal lagoon & lighthouse island at (58, 22)
+          const island = Math.hypot(x - 58, z - 22);
+          if (island < 6.8) h = Math.max(7, Math.round(7 + (6.8 - island) * 0.25));
+          else if (distOut > 5) h = Math.round(h * (1 - blend) + 4.2 * blend);
+        }
+
+        // Flatten landmarks softly
+        if (x >= -17 && x <= -11 && z >= 29 && z <= 35) h = 11; // igloo pad
+        if (x >= 19 && x <= 29 && z >= 53 && z <= 63) h = 7;    // pyramid pad
+        if (x >= 19 && x <= 27 && z >= -19 && z <= -11) h = 8;  // watchtower pad
+
+        h = Math.max(3, Math.min(19, h));
+        heightMap[this.hmIdx(x, z)] = h;
+
+        for (let y = 0; y <= h; y++) {
+          if (y === 0) set(x, y, z, 3);
+          else if (biome === 'snow') {
+            if (Math.hypot(x + 14, z - 20) < 5.2 && y === h) set(x, y, z, 19); // frozen pond
+            else if (y === h && blend > 0.35) set(x, y, z, (x + z) % 11 === 0 ? 19 : 11);
+            else if (y >= h - 1) set(x, y, z, h >= 12 ? 3 : 2);
+            else set(x, y, z, 3);
+          } else if (biome === 'desert') {
+            if (y >= h - 2 && blend > 0.25) set(x, y, z, 7);
+            else set(x, y, z, 3);
+          } else if (biome === 'coast') {
+            if (h <= WATER + 1 && y === h) set(x, y, z, 7);
+            else if (y === h) set(x, y, z, rnd2() < 0.08 ? 15 : 1);
+            else if (y >= h - 2) set(x, y, z, 2);
+            else set(x, y, z, 3);
+          } else {
+            if (h >= 13 && y === h) set(x, y, z, 11);
+            else if (y === h) set(x, y, z, rnd2() < 0.12 ? 15 : 1);
+            else if (y >= h - 2) set(x, y, z, 2);
+            else set(x, y, z, 3);
+          }
+        }
+        // Water fill
+        for (let y = h + 1; y <= WATER; y++) {
+          set(x, y, z, 10);
+        }
+      }
+    }
+
+    // 1. WEST BIOME LANDMARK: Cozy Snow Igloo (-16..-12, z=30..34, base y=11)
+    const igY = 11;
+    for (let y = igY + 1; y <= igY + 4; y++) {
+      for (let z = 30; z <= 34; z++) {
+        for (let x = -16; x <= -12; x++) {
+          const isWall = (x === -16 || x === -12 || z === 30 || z === 34);
+          if (y === igY + 4) {
+            if (x > -16 && x < -12 && z > 30 && z < 34) set(x, y, z, 11);
+          } else if (y === igY + 3) {
+            if (isWall && !(Math.abs(x + 14) === 2 && Math.abs(z - 32) === 2)) set(x, y, z, 11);
+            else set(x, y, z, 0);
+          } else {
+            set(x, y, z, isWall ? 11 : 0);
+          }
+        }
+      }
+    }
+    set(-12, igY + 1, 32, 0); set(-12, igY + 2, 32, 0); // entrance facing core
+    set(-14, igY + 1, 32, 14); // warm lantern inside
+    set(-15, igY + 1, 31, 13); // sparkling diamond surprise
+
+    // 2. SOUTH BIOME LANDMARK: Desert Mini Pyramid (x=20..28, z=54..62, base y=7)
+    const pyY = 7;
+    for (let lvl = 0; lvl <= 4; lvl++) {
+      for (let z = 54 + lvl; z <= 62 - lvl; z++) {
+        for (let x = 20 + lvl; x <= 28 - lvl; x++) {
+          const edge = (x === 20 + lvl || x === 28 - lvl || z === 54 + lvl || z === 62 - lvl);
+          if (edge || lvl === 4) set(x, pyY + 1 + lvl, z, lvl === 4 ? 12 : 7); // gold capstone!
+          else set(x, pyY + 1 + lvl, z, 0);
+        }
+      }
+    }
+    set(24, pyY + 1, 54, 0); set(24, pyY + 2, 54, 0); // entrance facing north/core
+    set(23, pyY + 1, 53, 14); set(25, pyY + 1, 53, 14); // lanterns
+    set(24, pyY + 1, 58, 12); set(24, pyY + 2, 58, 14); // treasure pedestal
+
+    // 3. EAST BIOME LANDMARK: Coastal Striped Lighthouse (center x=58, z=22)
+    const lhY = heightMap[this.hmIdx(58, 22)];
+    for (let z = 20; z <= 24; z++) {
+      for (let x = 56; x <= 60; x++) set(x, lhY, z, 17); // cobble base
+    }
+    for (let y = 1; y <= 11; y++) {
+      const stripe = (y % 2 === 0) ? 6 : 11; // red brick & white snow stripes
+      for (let z = 21; z <= 23; z++) {
+        for (let x = 57; x <= 59; x++) {
+          const corner = (x === 57 || x === 59) && (z === 21 || z === 23);
+          const coreIn = (x === 58 && z === 22);
+          if (!coreIn && (!corner || y <= 3)) set(x, lhY + y, z, stripe);
+        }
+      }
+    }
+    set(57, lhY + 1, 22, 0); set(57, lhY + 2, 22, 0); // doorway
+    // Glowing glass lantern beacon on top
+    for (let z = 21; z <= 23; z++) {
+      for (let x = 57; x <= 59; x++) {
+        set(x, lhY + 12, z, (x === 58 && z === 22) ? 14 : 8);
+        set(x, lhY + 13, z, 6);
+      }
+    }
+    set(58, lhY + 14, 22, 14);
+
+    // 4. NORTH BIOME LANDMARK: Forest Wooden Watchtower (x=21..25, z=-17..-13, base y=8)
+    const wtY = 8;
+    for (let z = -17; z <= -13; z++) {
+      for (let x = 21; x <= 25; x++) set(x, wtY, z, 17);
+    }
+    for (let y = 1; y <= 7; y++) {
+      set(21, wtY + y, -17, 4); set(25, wtY + y, -17, 4);
+      set(21, wtY + y, -13, 4); set(25, wtY + y, -13, 4);
+      if (y === 4 || y === 7) {
+        for (let z = -17; z <= -13; z++) {
+          for (let x = 21; x <= 25; x++) set(x, wtY + y, z, 5);
+        }
+      }
+    }
+    // Railings & lanterns at top deck
+    for (let x = 21; x <= 25; x++) {
+      set(x, wtY + 8, -17, 5); set(x, wtY + 8, -13, 5);
+    }
+    set(21, wtY + 8, -15, 5); set(25, wtY + 8, -15, 5);
+    set(21, wtY + 9, -17, 14); set(25, wtY + 9, -17, 14);
+    set(21, wtY + 9, -13, 14); set(25, wtY + 9, -13, 14);
+
+    // Extra mixed oak/birch trees across outer forest & oasis edges
+    const outerTrees = [
+      [-10, -10, 18], [4, -8, 4], [12, -14, 18], [16, -9, 4], [31, -10, 18], [38, -14, 4], [44, -8, 18],
+      [6, -18, 4], [34, -18, 18], [48, -12, 4], [56, -8, 18],
+      [15, 56, 4], [8, 63, 4], [40, 56, 18], [52, 54, 4], [60, 44, 18], [62, 10, 4],
+      [-6, 40, 18], [-8, 6, 18], [-16, -4, 4]
+    ];
+    for (const [tx, tz, trunkId] of outerTrees) {
+      if (this.inBounds(tx, 1, tz) && get(tx, heightMap[this.hmIdx(tx, tz)], tz) === 1) {
+        plantTree(tx, tz, trunkId);
+      }
+    }
+
+    // Scattered underground ores in the outer ring
+    for (let i = 0; i < 42; i++) {
+      const ox = this.X_MIN + 2 + Math.floor(rnd2() * (this.WX - 4));
+      const oz = this.Z_MIN + 2 + Math.floor(rnd2() * (this.WZ - 4));
+      if (ox >= 0 && ox < CORE && oz >= 0 && oz < CORE) continue;
+      const oy = 1 + Math.floor(rnd2() * 5);
+      if (get(ox, oy, oz) === 3) set(ox, oy, oz, rnd2() < 0.42 ? 13 : 12);
+    }
+
+    // ------------------------------------------------------------------
+    // PASS 3: APPLY ALL SAVED EDITS (old core + new outer coordinates!)
+    // ------------------------------------------------------------------
     if (edits && typeof edits === 'object') {
       for (const [k, val] of Object.entries(edits)) {
         const [ex, ey, ez] = k.split(',').map(Number);
@@ -796,6 +1008,12 @@ window.Adilou.Voxel = {
     }
     if (this.state) {
       this.state.active = false;
+      if (this.state.gl && Array.isArray(this.state.chunks)) {
+        for (const ch of this.state.chunks) {
+          if (ch.opaqueBuf) this.state.gl.deleteBuffer(ch.opaqueBuf);
+          if (ch.transBuf) this.state.gl.deleteBuffer(ch.transBuf);
+        }
+      }
       this.state = null;
     }
   },
@@ -848,7 +1066,7 @@ window.Adilou.Voxel = {
         if (c.a < 0.08) discard;
         float light = mix(vShade * uAmbient, 1.0, vGlow);
         vec3 lit = c.rgb * light;
-        float fog = clamp((vDist - 24.0) / 34.0, 0.0, 1.0);
+        float fog = clamp((vDist - 36.0) / 42.0, 0.0, 1.0);
         gl_FragColor = vec4(mix(lit, uFogColor, fog), c.a);
       }
     `;
@@ -902,37 +1120,38 @@ window.Adilou.Voxel = {
     const vxData = profile.voxelWorld || { seed: 42, edits: {}, missionsDone: [] };
     const world = this.generateWorld(vxData.seed || 42, vxData.edits || {});
 
-    // Generate 10 drifting 3D clouds
+    // Generate 22 drifting 3D clouds spanning the 96x96 world
     const clouds = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 22; i++) {
       clouds.push({
-        x: (i * 5.2 + 3) % (this.WX + 12) - 6,
-        y: 23.5 + (i % 3) * 1.3,
-        z: ((i * 11 + 5) % (this.WZ + 6)) - 3,
-        w: 4 + (i % 3) * 1.6,
-        d: 3 + ((i + 1) % 2) * 1.5,
-        speed: 0.45 + (i % 3) * 0.14
+        x: this.X_MIN + ((i * 8.7 + 4) % (this.WX + 16)) - 8,
+        y: 23.5 + (i % 3) * 1.4,
+        z: this.Z_MIN + ((i * 15.3 + 7) % (this.WZ + 10)) - 5,
+        w: 4.5 + (i % 3) * 2.0,
+        d: 3.2 + ((i + 1) % 2) * 1.8,
+        speed: 0.42 + (i % 3) * 0.14
       });
     }
 
-    // Generate 36 twinkling night stars
+    // Generate 60 twinkling night stars
     const stars = [];
     let ss = 12345;
     const srnd = () => { ss = (ss * 16807) % 2147483647; return (ss - 1) / 2147483646; };
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 60; i++) {
       const ang = srnd() * Math.PI * 2;
-      const rad = 28 + srnd() * 32;
+      const rad = 42 + srnd() * 52;
       stars.push({
         x: 24 + Math.cos(ang) * rad,
-        y: 26 + srnd() * 20,
+        y: 28 + srnd() * 24,
         z: 24 + Math.sin(ang) * rad,
-        size: 0.25 + srnd() * 0.22,
+        size: 0.28 + srnd() * 0.24,
         phase: srnd() * Math.PI * 2
       });
     }
 
     const state = {
       active: true,
+      gl,
       worldData: world.data,
       heightMap: world.heightMap,
       hotbar: this.DEFAULT_HOTBAR.slice(),
@@ -955,8 +1174,7 @@ window.Adilou.Voxel = {
       lastSpaceTap: 0,
       keys: {},
       move: { fwd: false, back: false, left: false, right: false, down: false },
-      opaqueBuf: gl.createBuffer(), opaqueCount: 0,
-      transBuf: gl.createBuffer(), transCount: 0,
+      chunks: [],
       lineBuf: gl.createBuffer(),
       dynBuf: gl.createBuffer(),
       target: null,
@@ -965,12 +1183,20 @@ window.Adilou.Voxel = {
       stars,
       missionProgress: { placed: 0, broken: 0, byBlock: {} },
       mobs: [
+        // Core meadow mobs
         { x: 19, z: 18, ang: 0.4, speed: 0.85, kind: 'sheep', legPhase: 0 },
         { x: 29, z: 19, ang: 2.3, speed: 0.78, kind: 'pig', legPhase: 1.2 },
         { x: 20, z: 29, ang: 4.1, speed: 1.15, kind: 'fox', legPhase: 2.4 },
         { x: 30, z: 24, ang: 1.5, speed: 0.7, kind: 'cow', legPhase: 0.7 },
         { x: 26, z: 14, ang: 3.1, speed: 1.05, kind: 'chicken', legPhase: 3.0 },
-        { x: 16, z: 22, ang: 0.9, speed: 0.72, kind: 'sheep', legPhase: 1.9 }
+        { x: 16, z: 22, ang: 0.9, speed: 0.72, kind: 'sheep', legPhase: 1.9 },
+        // Outer biome mobs
+        { x: -10, z: 28, ang: 1.1, speed: 0.8, kind: 'fox', legPhase: 0.5 },
+        { x: -8, z: 12, ang: 3.7, speed: 0.68, kind: 'sheep', legPhase: 2.1 },
+        { x: 24, z: 51, ang: 2.5, speed: 0.75, kind: 'chicken', legPhase: 1.4 },
+        { x: 32, z: 56, ang: 0.2, speed: 0.82, kind: 'pig', legPhase: 2.8 },
+        { x: 22, z: -9, ang: 4.6, speed: 0.72, kind: 'cow', legPhase: 0.3 },
+        { x: 54, z: 18, ang: 2.0, speed: 0.76, kind: 'sheep', legPhase: 1.7 }
       ],
       dragId: null,
       dragPointerType: '',
@@ -996,8 +1222,8 @@ window.Adilou.Voxel = {
     };
 
     const getLiveGroundY = (x, z) => {
-      const bx = Math.max(0, Math.min(this.WX - 1, Math.floor(x)));
-      const bz = Math.max(0, Math.min(this.WZ - 1, Math.floor(z)));
+      const bx = Math.max(this.X_MIN, Math.min(this.X_MAX - 1, Math.floor(x)));
+      const bz = Math.max(this.Z_MIN, Math.min(this.Z_MAX - 1, Math.floor(z)));
       for (let y = this.WY - 1; y >= 0; y--) {
         const id = state.worldData[this.idx(bx, y, bz)];
         if (id && id !== 10) {
@@ -1009,16 +1235,17 @@ window.Adilou.Voxel = {
     };
 
     // Place player cleanly above spawn facing the starter cabin
-    state.py = getLiveGroundY(state.px, state.pz) + 1.56;
+    state.py = getLiveGroundY(state.px, state.pz) + 1.52;
+    state.onGround = true;
 
-    // 3-axis AABB collision check (smooth wall sliding + ceiling check)
+    // Separate horizontal / floor / ceiling checks to eliminate vertical jitter
     const R = 0.28;
     const FEET = 1.52;
     const HEAD = 0.14;
-    const collidesAt = (px, py, pz) => {
+    const collidesHorizontal = (px, py, pz) => {
       const xs = [px - R, px + R];
       const zs = [pz - R, pz + R];
-      const ys = [py - FEET + 0.06, py - FEET * 0.5, py + HEAD];
+      const ys = [py - FEET + 0.10, py - FEET * 0.5, py + HEAD - 0.02];
       for (let yi = 0; yi < ys.length; yi++) {
         for (let zi = 0; zi < zs.length; zi++) {
           for (let xi = 0; xi < xs.length; xi++) {
@@ -1028,8 +1255,18 @@ window.Adilou.Voxel = {
       }
       return false;
     };
+    const collidesFloor = (px, py, pz) => {
+      const fy = py - FEET - 0.001;
+      return isSolidAt(px - R, fy, pz - R) || isSolidAt(px + R, fy, pz - R) ||
+             isSolidAt(px - R, fy, pz + R) || isSolidAt(px + R, fy, pz + R);
+    };
+    const collidesCeiling = (px, py, pz) => {
+      const cy = py + HEAD;
+      return isSolidAt(px - R, cy, pz - R) || isSolidAt(px + R, cy, pz - R) ||
+             isSolidAt(px - R, cy, pz + R) || isSolidAt(px + R, cy, pz + R);
+    };
 
-    // Face-culled mesh builder
+    // Face-culled chunked mesh builder (6 x 6 = 36 chunks of 16x28x16)
     const FACES = [
       { dir: [0, 1, 0], shade: 1.0, face: 'top', verts: [[0,1,0],[0,1,1],[1,1,1],[1,1,0]] },
       { dir: [0, -1, 0], shade: 0.58, face: 'bot', verts: [[0,0,1],[0,0,0],[1,0,0],[1,0,1]] },
@@ -1040,21 +1277,45 @@ window.Adilou.Voxel = {
     ];
     const UVS = [[0, 0], [0, 1], [1, 1], [1, 0]];
     const QUAD_IDX = [0, 1, 2, 0, 2, 3];
+    const CS = this.CHUNK_SIZE;
+    const CH_COUNT_X = Math.floor(this.WX / CS);
+    const CH_COUNT_Z = Math.floor(this.WZ / CS);
 
-    const rebuildMesh = () => {
+    for (let cz = 0; cz < CH_COUNT_Z; cz++) {
+      for (let cx = 0; cx < CH_COUNT_X; cx++) {
+        state.chunks.push({
+          cx, cz,
+          centerX: this.X_MIN + (cx + 0.5) * CS,
+          centerZ: this.Z_MIN + (cz + 0.5) * CS,
+          opaqueBuf: gl.createBuffer(),
+          opaqueCount: 0,
+          transBuf: gl.createBuffer(),
+          transCount: 0
+        });
+      }
+    }
+
+    const rebuildChunk = (cx, cz) => {
+      if (cx < 0 || cx >= CH_COUNT_X || cz < 0 || cz >= CH_COUNT_Z) return;
+      const chunk = state.chunks[cx + cz * CH_COUNT_X];
       const op = [];
       const tr = [];
       const UV_UNIT = 1 / 16;
       const EPS = 0.002;
+      const X_MIN = this.X_MIN, X_MAX = this.X_MAX;
+      const Z_MIN = this.Z_MIN, Z_MAX = this.Z_MAX;
       const WX = this.WX, WY = this.WY, WZ = this.WZ;
       const data = state.worldData;
       const blocks = this.BLOCKS;
+      const xStart = X_MIN + cx * CS, xEnd = xStart + CS;
+      const zStart = Z_MIN + cz * CS, zEnd = zStart + CS;
+
       for (let y = 0; y < WY; y++) {
         const yOff = WZ * y;
-        for (let z = 0; z < WZ; z++) {
-          const baseIdx = WX * (z + yOff);
-          for (let x = 0; x < WX; x++) {
-            const id = data[x + baseIdx];
+        for (let z = zStart; z < zEnd; z++) {
+          const baseIdx = WX * ((z - Z_MIN) + yOff);
+          for (let x = xStart; x < xEnd; x++) {
+            const id = data[(x - X_MIN) + baseIdx];
             if (!id) continue;
             const b = blocks[id - 1];
             if (!b) continue;
@@ -1064,8 +1325,8 @@ window.Adilou.Voxel = {
             for (let fi = 0; fi < 6; fi++) {
               const f = FACES[fi];
               const nx = x + f.dir[0], ny = y + f.dir[1], nz = z + f.dir[2];
-              const nid = (nx >= 0 && nx < WX && ny >= 0 && ny < WY && nz >= 0 && nz < WZ)
-                ? data[nx + WX * (nz + WZ * ny)]
+              const nid = (nx >= X_MIN && nx < X_MAX && ny >= 0 && ny < WY && nz >= Z_MIN && nz < Z_MAX)
+                ? data[(nx - X_MIN) + WX * ((nz - Z_MIN) + WZ * ny)]
                 : 0;
               if (nid) {
                 const nb = blocks[nid - 1];
@@ -1091,16 +1352,37 @@ window.Adilou.Voxel = {
           }
         }
       }
-      gl.bindBuffer(gl.ARRAY_BUFFER, state.opaqueBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(op), gl.STATIC_DRAW);
-      state.opaqueCount = op.length / 7;
 
-      gl.bindBuffer(gl.ARRAY_BUFFER, state.transBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, chunk.opaqueBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(op), gl.STATIC_DRAW);
+      chunk.opaqueCount = op.length / 7;
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, chunk.transBuf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tr), gl.STATIC_DRAW);
-      state.transCount = tr.length / 7;
+      chunk.transCount = tr.length / 7;
     };
-    state.rebuildMesh = rebuildMesh;
-    rebuildMesh();
+
+    const rebuildAround = (x, z, radius = 0) => {
+      const cx0 = Math.floor((x - radius - 1 - this.X_MIN) / CS);
+      const cx1 = Math.floor((x + radius + 1 - this.X_MIN) / CS);
+      const cz0 = Math.floor((z - radius - 1 - this.Z_MIN) / CS);
+      const cz1 = Math.floor((z + radius + 1 - this.Z_MIN) / CS);
+      for (let cz = cz0; cz <= cz1; cz++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+          rebuildChunk(cx, cz);
+        }
+      }
+    };
+
+    const rebuildAllChunks = () => {
+      for (let cz = 0; cz < CH_COUNT_Z; cz++) {
+        for (let cx = 0; cx < CH_COUNT_X; cx++) {
+          rebuildChunk(cx, cz);
+        }
+      }
+    };
+    state.rebuildMesh = rebuildAllChunks;
+    rebuildAllChunks();
 
     // Hotbar & Held Block UI sync
     const heldCanvas = document.getElementById('vx-held-canvas');
@@ -1403,12 +1685,13 @@ window.Adilou.Voxel = {
         spawnParticles(hit.x, hit.y, hit.z, block, 28, true);
         this.playBlockSound('tnt', true);
         window.Adilou.App.launchConfetti();
+        rebuildAround(hit.x, hit.z, 1);
       } else {
         spawnParticles(hit.x, hit.y, hit.z, block, 13, false);
         this.playBlockSound(block ? block.mat : 'dirt', true);
+        rebuildAround(hit.x, hit.z, 0);
       }
 
-      rebuildMesh();
       state.missionProgress.broken += 1;
       checkMissions('break', hit.id, hit.y);
     };
@@ -1432,7 +1715,7 @@ window.Adilou.Voxel = {
       state.worldData[this.idx(tx, ty, tz)] = state.selectedBlock;
       window.Adilou.Storage.saveVoxelEdit(tx, ty, tz, state.selectedBlock);
       window.Adilou.Storage.unlockSticker('petit_batisseur');
-      rebuildMesh();
+      rebuildAround(tx, tz, 0);
 
       if (state.selectedBlock === 16) {
         spawnParticles(tx, ty, tz, b, 24, true);
@@ -1489,8 +1772,8 @@ window.Adilou.Voxel = {
     // Mouse look while Pointer Lock is engaged
     this.mouseMoveHandler = (e) => {
       if (!state.active || !state.pointerLocked || state.inventoryOpen) return;
-      const mx = Math.abs(e.movementX) < 200 ? e.movementX : 0;
-      const my = Math.abs(e.movementY) < 200 ? e.movementY : 0;
+      const mx = Math.abs(e.movementX) < 180 ? e.movementX : 0;
+      const my = Math.abs(e.movementY) < 180 ? e.movementY : 0;
       state.yaw -= mx * 0.0024;
       state.pitch = Math.max(-1.42, Math.min(1.42, state.pitch - my * 0.0024));
     };
@@ -1672,9 +1955,11 @@ window.Adilou.Voxel = {
         state.heightMap = w.heightMap;
         state.px = 24.5; state.pz = 15.5;
         state.yaw = 0.04; state.pitch = -0.10;
-        state.py = getLiveGroundY(state.px, state.pz) + 1.56;
+        state.py = getLiveGroundY(state.px, state.pz) + 1.52;
+        state.vy = 0;
+        state.onGround = true;
         state.particles = [];
-        rebuildMesh();
+        rebuildAllChunks();
         window.Adilou.App.toast('🌍 Nouvelle île créée !');
       });
     });
@@ -1752,38 +2037,42 @@ window.Adilou.Voxel = {
       const targetFov = sprinting ? 1.13 : 1.05;
       state.fov += (targetFov - state.fov) * Math.min(1, dt * 10);
 
-      // 3-axis AABB wall sliding
+      // 3-axis AABB wall sliding across [-24..72]
       const nx = state.px + dx;
-      if (nx > 1.0 && nx < this.WX - 1.0 && (state.flying || !collidesAt(nx, state.py, state.pz))) {
+      if (nx > this.X_MIN + 1.0 && nx < this.X_MAX - 1.0 && (state.flying || !collidesHorizontal(nx, state.py, state.pz))) {
         state.px = nx;
       }
       const nz = state.pz + dz;
-      if (nz > 1.0 && nz < this.WZ - 1.0 && (state.flying || !collidesAt(state.px, state.py, nz))) {
+      if (nz > this.Z_MIN + 1.0 && nz < this.Z_MAX - 1.0 && (state.flying || !collidesHorizontal(state.px, state.py, nz))) {
         state.pz = nz;
       }
 
-      // Vertical physics (Fly / Swim / Gravity + Ceiling)
+      // Vertical physics (Fly / Swim / Zero-tremble Grounded Gravity + Ceiling)
       const jumpHeld = !state.inventoryOpen && (state.keys.Space || state.keys.touchUp);
       const downHeld = !state.inventoryOpen && (state.move.down || state.keys.ShiftLeft || state.keys.ShiftRight);
 
       if (state.flying) {
-        if (jumpHeld) state.py = Math.min(this.WY + 6, state.py + 6.2 * dt);
-        if (downHeld) state.py = Math.max(2.2, state.py - 6.2 * dt);
+        if (jumpHeld) state.py = Math.min(this.WY + 8, state.py + 6.4 * dt);
+        if (downHeld) state.py = Math.max(2.2, state.py - 6.4 * dt);
+        state.vy = 0;
         state.onGround = false;
       } else if (state.inWater) {
         if (jumpHeld) state.vy = Math.min(3.8, state.vy + 14 * dt);
         else state.vy = Math.max(-2.2, state.vy - 5.5 * dt);
         const ny = state.py + state.vy * dt;
-        if (state.vy > 0 && collidesAt(state.px, ny, state.pz)) {
+        if (state.vy > 0 && collidesCeiling(state.px, ny, state.pz)) {
           state.vy = 0;
-        } else if (state.vy <= 0 && collidesAt(state.px, ny, state.pz)) {
-          state.py = Math.floor(ny - FEET) + 1 + FEET;
+        } else if (state.vy <= 0 && collidesFloor(state.px, ny, state.pz)) {
+          state.py = Math.floor(ny - FEET - 0.001) + 1 + FEET;
           state.vy = 0;
           state.onGround = true;
         } else {
           state.py = Math.max(2.2, ny);
           state.onGround = false;
         }
+      } else if (state.onGround && !jumpHeld && collidesFloor(state.px, state.py - 0.02, state.pz)) {
+        // Rock-solid resting state: zero micro-fall / zero snapback camera tremble!
+        state.vy = 0;
       } else {
         if (jumpHeld && state.onGround) {
           state.vy = 7.6;
@@ -1791,11 +2080,11 @@ window.Adilou.Voxel = {
         }
         state.vy -= 19.5 * dt;
         const ny = state.py + state.vy * dt;
-        if (state.vy > 0 && collidesAt(state.px, ny, state.pz)) {
+        if (state.vy > 0 && collidesCeiling(state.px, ny, state.pz)) {
           state.py = Math.floor(ny + HEAD) - HEAD - 0.002;
           state.vy = 0;
-        } else if (state.vy <= 0 && collidesAt(state.px, ny, state.pz)) {
-          state.py = Math.floor(ny - FEET) + 1 + FEET;
+        } else if (state.vy <= 0 && collidesFloor(state.px, ny, state.pz)) {
+          state.py = Math.floor(ny - FEET - 0.001) + 1 + FEET;
           state.vy = 0;
           state.onGround = true;
         } else if (ny < 2.2) {
@@ -1808,14 +2097,14 @@ window.Adilou.Voxel = {
         }
       }
 
-      // Head bobbing & held block swing animation
+      // Gentle head bobbing & held block swing animation
       if (moving && state.onGround && !state.flying) {
-        state.bobPhase += dt * (sprinting ? 14 : 9.5);
-        state.bobAmt += (1 - state.bobAmt) * Math.min(1, dt * 10);
+        state.bobPhase += dt * (sprinting ? 13 : 9.0);
+        state.bobAmt += (1 - state.bobAmt) * Math.min(1, dt * 8);
       } else {
         state.bobAmt *= Math.max(0, 1 - dt * 10);
       }
-      const bobY = Math.sin(state.bobPhase) * 0.055 * state.bobAmt;
+      const bobY = Math.sin(state.bobPhase) * 0.032 * state.bobAmt;
 
       if (state.swingT > 0) state.swingT = Math.max(0, state.swingT - dt * 5.2);
       if (heldWrap) {
@@ -1834,10 +2123,10 @@ window.Adilou.Voxel = {
         m.x += Math.cos(m.ang) * m.speed * dt;
         m.z += Math.sin(m.ang) * m.speed * dt;
         m.legPhase += dt * m.speed * 8.5;
-        if (m.x < 4 || m.x > this.WX - 5 || m.z < 4 || m.z > this.WZ - 5 || Math.random() < 0.007) {
+        if (m.x < this.X_MIN + 4 || m.x > this.X_MAX - 5 || m.z < this.Z_MIN + 4 || m.z > this.Z_MAX - 5 || Math.random() < 0.007) {
           m.ang += (Math.random() - 0.5) * 2.2;
-          m.x = Math.max(4, Math.min(this.WX - 5, m.x));
-          m.z = Math.max(4, Math.min(this.WZ - 5, m.z));
+          m.x = Math.max(this.X_MIN + 4, Math.min(this.X_MAX - 5, m.x));
+          m.z = Math.max(this.Z_MIN + 4, Math.min(this.Z_MAX - 5, m.z));
         }
         const my = getLiveGroundY(m.x, m.z);
         const legSw = Math.sin(m.legPhase) * 0.14;
@@ -1892,7 +2181,7 @@ window.Adilou.Voxel = {
       const clCol = state.night ? [0.24, 0.28, 0.42] : [0.98, 0.99, 1.0];
       for (const cl of state.clouds) {
         cl.x += cl.speed * dt;
-        if (cl.x > this.WX + 10) cl.x = -cl.w - 6;
+        if (cl.x > this.X_MAX + 12) cl.x = this.X_MIN - cl.w - 8;
         pushBoxVerts(dynVerts, cl.x, cl.y, cl.z, cl.x + cl.w, cl.y + 0.95, cl.z + cl.d, clCol);
       }
 
@@ -1907,8 +2196,8 @@ window.Adilou.Voxel = {
 
       // Sun / Moon cube high in the sky
       const sunCol = state.night ? [0.95, 0.96, 1.0] : [1.0, 0.92, 0.30];
-      const arcAng = Math.sin(now * 0.00008) * 10;
-      pushBoxVerts(dynVerts, 20 + arcAng, 34, 58, 27 + arcAng, 41, 65, sunCol);
+      const arcAng = Math.sin(now * 0.00008) * 14;
+      pushBoxVerts(dynVerts, 20 + arcAng, 44, 92, 29 + arcAng, 53, 101, sunCol);
 
       // Update & render 3D break/place debris particles
       for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -1935,14 +2224,14 @@ window.Adilou.Voxel = {
 
       const camY = state.py + bobY;
       const aspect = canvas.width / Math.max(1, canvas.height);
-      const proj = mat4Perspective(state.fov, aspect, 0.12, 110);
+      const proj = mat4Perspective(state.fov, aspect, 0.12, 145);
       const lookX = state.px + Math.cos(state.pitch) * Math.sin(state.yaw);
       const lookY = camY + Math.sin(state.pitch);
       const lookZ = state.pz + Math.cos(state.pitch) * Math.cos(state.yaw);
       const view = mat4LookAt(state.px, camY, state.pz, lookX, lookY, lookZ);
       const mvp = mat4Mul(proj, view);
 
-      // Draw voxel world
+      // Draw chunked voxel world (distance culled)
       gl.useProgram(prog);
       gl.uniformMatrix4fv(loc.uMVP, false, mvp);
       gl.uniform3f(loc.uCamPos, state.px, camY, state.pz);
@@ -1952,14 +2241,26 @@ window.Adilou.Voxel = {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(loc.uTex, 0);
 
-      // Opaque blocks
+      const visibleChunks = [];
+      for (let i = 0; i < state.chunks.length; i++) {
+        const ch = state.chunks[i];
+        if (Math.hypot(ch.centerX - state.px, ch.centerZ - state.pz) < 88) {
+          visibleChunks.push(ch);
+        }
+      }
+
+      // Opaque blocks per chunk
       gl.disable(gl.BLEND);
-      gl.bindBuffer(gl.ARRAY_BUFFER, state.opaqueBuf);
-      bindAttrib(loc.aPos, 3, 7, 0);
-      bindAttrib(loc.aUV, 2, 7, 3);
-      bindAttrib(loc.aShade, 1, 7, 5);
-      bindAttrib(loc.aGlow, 1, 7, 6);
-      gl.drawArrays(gl.TRIANGLES, 0, state.opaqueCount);
+      for (let i = 0; i < visibleChunks.length; i++) {
+        const ch = visibleChunks[i];
+        if (ch.opaqueCount <= 0) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, ch.opaqueBuf);
+        bindAttrib(loc.aPos, 3, 7, 0);
+        bindAttrib(loc.aUV, 2, 7, 3);
+        bindAttrib(loc.aShade, 1, 7, 5);
+        bindAttrib(loc.aGlow, 1, 7, 6);
+        gl.drawArrays(gl.TRIANGLES, 0, ch.opaqueCount);
+      }
 
       // Dynamic solid-color geometry (mobs, clouds, stars, sun/moon, particles)
       if (dynVerts.length > 0) {
@@ -2001,21 +2302,23 @@ window.Adilou.Voxel = {
         gl.drawArrays(gl.LINES, 0, lineData.length / 6);
       }
 
-      // Translucent water, glass & ice
-      if (state.transCount > 0) {
-        gl.useProgram(prog);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.depthMask(false);
-        gl.bindBuffer(gl.ARRAY_BUFFER, state.transBuf);
+      // Translucent water, glass & ice per chunk
+      gl.useProgram(prog);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      for (let i = 0; i < visibleChunks.length; i++) {
+        const ch = visibleChunks[i];
+        if (ch.transCount <= 0) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, ch.transBuf);
         bindAttrib(loc.aPos, 3, 7, 0);
         bindAttrib(loc.aUV, 2, 7, 3);
         bindAttrib(loc.aShade, 1, 7, 5);
         bindAttrib(loc.aGlow, 1, 7, 6);
-        gl.drawArrays(gl.TRIANGLES, 0, state.transCount);
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
+        gl.drawArrays(gl.TRIANGLES, 0, ch.transCount);
       }
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
 
       this.rafId = requestAnimationFrame(tick);
     };
