@@ -1891,16 +1891,6 @@ input, textarea, select {
   opacity: 0.92;
 }
 
-.puzzle-tray-pager {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  border: 2px solid #cbd5e1;
-}
-
 .puzzle-gallery-grid {
   max-width: 1060px;
   margin: 0 auto;
@@ -1974,31 +1964,69 @@ input, textarea, select {
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
 }
 
-.puzzle-stage-card {
-  max-width: 1060px;
+.puzzle-play-world {
+  height: calc(100vh - 68px - env(safe-area-inset-top));
+  height: calc(100dvh - 68px - env(safe-area-inset-top));
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 45%, #c4b5fd 100%);
 }
 
-.puzzle-toolbar {
+.puzzle-topbar {
+  padding: 6px 10px;
+  background: rgba(255, 253, 245, 0.95);
+  border-radius: 16px;
+  border: 3px solid #fff;
+  box-shadow: var(--shadow-soft);
+  flex-shrink: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.puzzle-topbar-left,
+.puzzle-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.puzzle-title-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--ink);
+  flex-wrap: wrap;
+}
+
+.puzzle-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: var(--shadow-card);
 }
 
 #puzzle-canvas {
   display: block;
   width: 100%;
-  height: clamp(390px, 62vh, 560px);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 100%);
-  border: 3px solid #fff;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+  background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 55%, #fef3c7 100%);
   touch-action: none;
-  cursor: grab;
-}
-
-#puzzle-canvas:active {
-  cursor: grabbing;
+  cursor: default;
 }
 
 .arcade-card {
