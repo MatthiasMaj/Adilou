@@ -34,15 +34,11 @@ window.Adilou.Village = {
         </button>`;
     }).join('');
 
-    const doneDays = (profile.holidayDays || []).length;
-    const todayCount = window.Adilou.Storage.getTodayCount();
-    const curDayNum = doneDays >= 14
-      ? 14
-      : (todayCount >= 2 ? Math.max(1, doneDays) : doneDays + 1);
-    const curDayDef = window.Adilou.Config.HOLIDAY_DAYS[curDayNum - 1];
-    const dayStatusText = doneDays >= 14
-      ? '🏆 Parcours 14 jours terminé !'
-      : (todayCount >= 2 ? `✅ Objectif du jour réussi !` : `Défis du jour : ${todayCount} / 2`);
+    const dailySpec = window.Adilou.Exercises.getDailySpec(level.id);
+    const dailyDone = window.Adilou.Storage.isDailyCompletedToday(level.id);
+    const dailyEmoji = dailyDone ? '🏆' : '⚡';
+    const dailySub = dailyDone ? 'Réussi aujourd’hui !' : `${dailySpec.total} exercices variés`;
+    const dailyPill = dailyDone ? '✅ Fait • Rejouer' : '🚀 Jouer ! (+25 ☀️)';
 
     container.innerHTML = `
       <div class="village-world">
@@ -77,10 +73,10 @@ window.Adilou.Village = {
             <span>${level.emoji}</span>
             <span>Niveau : ${level.name} (${level.age})</span>
           </div>
-          <button type="button" class="holiday-banner" id="open-calendar-btn" title="Voir le Parcours 14 Jours">
-            <span class="hb-emoji">${curDayDef.emoji}</span>
-            <span class="hb-text"><strong>Jour ${curDayNum}/14</strong> • ${curDayDef.title}</span>
-            <span class="hb-pill">${dayStatusText}</span>
+          <button type="button" class="holiday-banner" id="open-daily-btn" title="Lancer le Défi du Jour">
+            <span class="hb-emoji">${dailyEmoji}</span>
+            <span class="hb-text"><strong>Défi du Jour (${level.shortName})</strong> • ${dailySub}</span>
+            <span class="hb-pill">${dailyPill}</span>
           </button>
         </div>
 
@@ -130,9 +126,9 @@ window.Adilou.Village = {
       window.Adilou.Minigames.open();
     });
 
-    document.getElementById('open-calendar-btn')?.addEventListener('click', () => {
+    document.getElementById('open-daily-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
-      window.Adilou.Notebook.open('calendar');
+      window.Adilou.Exercises.startDaily();
     });
 
     const speakGreeting = () => {

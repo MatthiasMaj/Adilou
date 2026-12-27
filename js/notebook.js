@@ -42,38 +42,17 @@ window.Adilou.Notebook = {
 
       const totalSess = profile.totalSessions || 0;
       const totalUnique = Object.values(profile.seenKeys || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+      const dailyCount = window.Adilou.Storage.getDailyCompletedCount();
       bodyHtml = `
         <h2 style="margin:0 0 6px;font-size:1.5rem;font-weight:900;">📊 Mes progrès en ${level.name}</h2>
         <p style="margin:0 0 12px;font-weight:700;color:#64748b;">
           Total : <strong>${totalSess}</strong> aventure${totalSess > 1 ? 's' : ''} terminée${totalSess > 1 ? 's' : ''} •
+          ⚡ <strong>${dailyCount}</strong> défi${dailyCount > 1 ? 's' : ''} du jour réussi${dailyCount > 1 ? 's' : ''} •
           <strong>${totalUnique}</strong> défi${totalUnique > 1 ? 's' : ''} maîtrisé${totalUnique > 1 ? 's' : ''} •
           <strong>${profile.stars}</strong> étoile${profile.stars > 1 ? 's' : ''} ⭐ •
           <strong>${profile.stickers.length} / ${window.Adilou.Config.STICKERS.length}</strong> autocollants
         </p>
         <div class="progress-grid">${cards}</div>
-      `;
-    } else if (this.tab === 'calendar') {
-      const done = profile.holidayDays || [];
-      const todayCount = window.Adilou.Storage.getTodayCount();
-      const nextDay = todayCount >= 2 ? null : Math.min(14, done.length + 1);
-      const dayCards = window.Adilou.Config.HOLIDAY_DAYS.map(d => {
-        const isDone = done.includes(d.day);
-        const isCurrent = nextDay !== null && !isDone && d.day === nextDay;
-        return `
-          <div class="cal-day ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}">
-            <div class="cal-num">Jour ${d.day}</div>
-            <div class="cal-emoji">${isDone ? '🏅' : d.emoji}</div>
-            <div class="cal-title">${d.title}</div>
-            <div class="cal-desc">${isDone ? 'Tampon gagné !' : (isCurrent ? `Aujourd’hui (${todayCount}/2)` : d.desc)}</div>
-          </div>`;
-      }).join('');
-      bodyHtml = `
-        <h2 style="margin:0 0 6px;font-size:1.5rem;font-weight:900;">📅 Mon Parcours Défi (14 Jours)</h2>
-        <p style="margin:0 0 12px;font-weight:700;color:#64748b;">
-          Termine <strong>2 aventures par jour</strong> pour tamponner le jour et gagner un <strong>Cadeau du Jour (+20 ☀️ et +1 🎟️)</strong> !<br>
-          Progression : <strong>${done.length} / 14 jours</strong> validés.
-        </p>
-        <div class="calendar-grid">${dayCards}</div>
       `;
     } else if (this.tab === 'stickers') {
       const stickersHtml = window.Adilou.Config.STICKERS.map(st => {
@@ -130,7 +109,6 @@ window.Adilou.Notebook = {
 
           <div class="notebook-tabs">
             <button type="button" class="btn ${this.tab === 'progress' ? 'btn-purple' : 'btn-cream'}" data-nb-tab="progress">📊 Mes progrès</button>
-            <button type="button" class="btn ${this.tab === 'calendar' ? 'btn-green' : 'btn-cream'}" data-nb-tab="calendar">📅 14 Jours (${(profile.holidayDays || []).length})</button>
             <button type="button" class="btn ${this.tab === 'stickers' ? 'btn-pink' : 'btn-cream'}" data-nb-tab="stickers">🌈 Autocollants (${profile.stickers.length})</button>
             <button type="button" class="btn ${this.tab === 'diploma' ? 'btn-orange' : 'btn-cream'}" data-nb-tab="diploma">🎓 Mon diplôme</button>
           </div>

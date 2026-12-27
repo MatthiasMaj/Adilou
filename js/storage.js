@@ -13,10 +13,7 @@ window.Adilou.Storage = {
 
   ensureMigrations(p) {
     if (!p.seenKeys || typeof p.seenKeys !== 'object') p.seenKeys = {};
-    if (!Array.isArray(p.holidayDays)) p.holidayDays = [];
-    if (!p.todayProgress || typeof p.todayProgress !== 'object') {
-      p.todayProgress = { date: this.todayISO(), count: 0 };
-    }
+    if (!Array.isArray(p.dailyChallenges)) p.dailyChallenges = [];
     if (!p.stats || typeof p.stats !== 'object') p.stats = {};
     if (!Array.isArray(p.stickers)) p.stickers = [];
     if (!Array.isArray(p.garden)) p.garden = [];
@@ -78,8 +75,7 @@ window.Adilou.Storage = {
       stickers: [],
       stats: {}, // key: `${level}_${subject}` -> { sessions, bestStars, totalCorrect }
       seenKeys: {}, // anti-repetition per `${level}_${subject}`
-      holidayDays: [], // completed day numbers 1..14
-      todayProgress: { date: this.todayISO(), count: 0 },
+      dailyChallenges: [], // completed daily keys `${YYYY-MM-DD}_${level}`
       totalSessions: 0,
       puzzlesDone: {},
       voxelWorld: { seed: 42, edits: {}, missionsDone: [] },
@@ -153,11 +149,18 @@ window.Adilou.Storage = {
     });
   },
 
-  getTodayCount() {
+  isDailyCompletedToday(level) {
+    const p = this.getActiveProfile();
+    if (!p) return false;
+    this.ensureMigrations(p);
+    return p.dailyChallenges.includes(`${this.todayISO()}_${level}`);
+  },
+
+  getDailyCompletedCount() {
     const p = this.getActiveProfile();
     if (!p) return 0;
     this.ensureMigrations(p);
-    return p.todayProgress.date === this.todayISO() ? p.todayProgress.count : 0;
+    return p.dailyChallenges.length;
   },
 
   unlockSticker(stickerId) {
@@ -174,7 +177,6 @@ window.Adilou.Storage = {
 
   recordSession({ level, subject, stars, coins, tokens, firstTryCount }) {
     const newlyUnlocked = [];
-    let holidayDayCompleted = null;
 
     this.updateActive(p => {
       this.ensureMigrations(p);
@@ -190,22 +192,6 @@ window.Adilou.Storage = {
       p.stats[key].sessions += 1;
       p.stats[key].bestStars = Math.max(p.stats[key].bestStars, stars);
       p.stats[key].totalCorrect += firstTryCount;
-
-      // 14-day Holiday Journey tracking (2 sessions = 1 stamped day)
-      const today = this.todayISO();
-      if (p.todayProgress.date !== today) {
-        p.todayProgress = { date: today, count: 0 };
-      }
-      p.todayProgress.count += 1;
-      if (p.todayProgress.count === 2 && p.holidayDays.length < 14) {
-        const nextDay = p.holidayDays.length + 1;
-        if (!p.holidayDays.includes(nextDay)) {
-          p.holidayDays.push(nextDay);
-          holidayDayCompleted = nextDay;
-          p.coins += 20; // Cadeau du jour
-          p.tokens += 1;
-        }
-      }
 
       const tryUnlock = id => {
         if (!p.stickers.includes(id)) {
@@ -229,9 +215,6 @@ window.Adilou.Storage = {
       if (p.stars >= 50) tryUnlock('etoiles_50');
       if (p.stars >= 100) tryUnlock('etoiles_100');
       if (p.coins >= 100) tryUnlock('collection_soleils_100');
-      if (p.holidayDays.length >= 3) tryUnlock('vacances_3j');
-      if (p.holidayDays.length >= 7) tryUnlock('vacances_7j');
-      if (p.holidayDays.length >= 14) tryUnlock('vacances_14j');
       if (p.garden.length >= 4) tryUnlock('grand_jardinier');
 
       const subjTotal = (sId) => Object.entries(p.stats)
@@ -251,7 +234,61 @@ window.Adilou.Storage = {
       if (playedSubjects.size >= 4) tryUnlock('multi_monde');
       if (p.stickers.length >= 15) tryUnlock('collectionneur');
     });
-    return { newlyUnlocked, holidayDayCompleted };
+    return { newlyUnlocked };
+  },
+
+  recordDailyChallenge({ level, stars, firstTryCount }) {
+    const newlyUnlocked = [];
+    let isFirstTime = false;
+    let coins = 10;
+    let tokens = 1;
+
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      const dailyKey = `${this.todayISO()}_${level}`;
+      isFirstTime = !p.dailyChallenges.includes(dailyKey);
+      coins = isFirstTime ? 25 : 10;
+      tokens = isFirstTime ? 2 : 1;
+
+      if (isFirstTime) {
+        p.dailyChallenges.push(dailyKey);
+      }
+      p.stars += stars;
+      p.coins += coins;
+      p.tokens += tokens;
+      p.totalSessions = (p.totalSessions || 0) + 1;
+
+      const tryUnlock = id => {
+        if (!p.stickers.includes(id)) {
+          p.stickers.push(id);
+          newlyUnlocked.push(id);
+        }
+      };
+
+      tryUnlock('premier_pas');
+      if (stars === 3) tryUnlock('score_parfait');
+      if (p.dailyChallenges.length >= 3) tryUnlock('vacances_3j');
+      if (p.dailyChallenges.length >= 7) tryUnlock('vacances_7j');
+      if (p.dailyChallenges.length >= 14) tryUnlock('vacances_14j');
+      if (p.totalSessions >= 3) tryUnlock('trois_aventures');
+      if (p.totalSessions >= 5) tryUnlock('cinq_aventures');
+      if (p.totalSessions >= 10) tryUnlock('dix_aventures');
+      if (p.totalSessions >= 20) tryUnlock('vingt_aventures');
+      if (p.stars >= 10) tryUnlock('collection_etoiles_10');
+      if (p.stars >= 25) tryUnlock('collection_etoiles_25');
+      if (p.stars >= 50) tryUnlock('etoiles_50');
+      if (p.stars >= 100) tryUnlock('etoiles_100');
+      if (p.coins >= 100) tryUnlock('collection_soleils_100');
+      if (p.garden.length >= 4) tryUnlock('grand_jardinier');
+
+      const cycle = window.Adilou.Config.getLevel(level).cycle;
+      if (cycle === 'maternelle') tryUnlock('maternelle_star');
+      if (cycle === 'cycle2') tryUnlock('cycle2_star');
+      if (cycle === 'cycle3') tryUnlock('cycle3_star');
+
+      if (p.stickers.length >= 15) tryUnlock('collectionneur');
+    });
+    return { newlyUnlocked, isFirstTime, coins, tokens };
   },
 
   recordPuzzleComplete(puzzleId, diffId, rewardCoins) {

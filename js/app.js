@@ -25,7 +25,10 @@ window.Adilou.App = {
         const lv = window.Adilou.Config.getLevel(e.target.value);
         this.toast(`Niveau changé : ${lv.name} !`);
         if (this.currentScreen === 'village') window.Adilou.Village.render();
-        else if (this.currentScreen === 'exercise') window.Adilou.Exercises.start(window.Adilou.Exercises.state.subject);
+        else if (this.currentScreen === 'exercise') {
+          if (window.Adilou.Exercises.state?.isDaily) window.Adilou.Exercises.startDaily();
+          else window.Adilou.Exercises.start(window.Adilou.Exercises.state.subject);
+        }
         else if (this.currentScreen === 'notebook') window.Adilou.Notebook.render();
       });
     }

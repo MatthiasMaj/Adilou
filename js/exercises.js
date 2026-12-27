@@ -93,6 +93,106 @@ window.Adilou.Exercises = {
     return chosen;
   },
 
+  getDailySpec(levelId) {
+    const cycle = window.Adilou.Config.getLevel(levelId).cycle;
+    if (cycle === 'maternelle') {
+      return { total: 4, counts: { francais: 1, maths: 1, decouverte: 1, logique: 1 } };
+    }
+    if (cycle === 'cycle2') {
+      return { total: 6, counts: { francais: 2, maths: 2, decouverte: 1, logique: 1 } };
+    }
+    return { total: 8, counts: { francais: 2, maths: 2, decouverte: 2, logique: 2 } };
+  },
+
+  makeSeededRng(seedStr) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let state = h >>> 0;
+    return () => {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  },
+
+  getDailyQuestions(levelId) {
+    const spec = this.getDailySpec(levelId);
+    const rng = this.makeSeededRng(`${window.Adilou.Storage.todayISO()}_${levelId}`);
+
+    const seededShuffle = (arr) => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    const order = ['francais', 'maths', 'decouverte', 'logique'];
+    const bySubj = {};
+    const origRandom = Math.random;
+    Math.random = rng;
+    try {
+      for (const subjId of order) {
+        const need = spec.counts[subjId] || 0;
+        if (need <= 0) { bySubj[subjId] = []; continue; }
+
+        const pool = this.getFullPool(levelId, subjId);
+        const memoryAll = seededShuffle(pool.filter(q => q.type === 'memory'));
+        const othersAll = seededShuffle(pool.filter(q => q.type !== 'memory'));
+
+        const allowMemoryLast = (subjId === 'logique' && memoryAll.length > 0);
+        const limitOthers = allowMemoryLast ? need - 1 : need;
+        const picked = [];
+        const usedTags = new Set();
+
+        for (const q of othersAll) {
+          if (picked.length >= limitOthers) break;
+          if (!usedTags.has(q.tag)) {
+            picked.push(q);
+            usedTags.add(q.tag);
+          }
+        }
+        for (const q of othersAll) {
+          if (picked.length >= limitOthers) break;
+          if (!picked.includes(q)) picked.push(q);
+        }
+        if (allowMemoryLast && picked.length < need) {
+          picked.push(memoryAll[0]);
+        } else if (picked.length < need) {
+          for (const m of memoryAll) {
+            if (picked.length >= need) break;
+            if (!picked.includes(m)) picked.push(m);
+          }
+        }
+
+        bySubj[subjId] = picked.map(q => Object.assign({}, q, { _subject: subjId }));
+      }
+    } finally {
+      Math.random = origRandom;
+    }
+
+    // Interleave across subjects for a lively multi-subject sequence
+    const result = [];
+    let round = 0;
+    while (result.length < spec.total) {
+      let added = false;
+      for (const subjId of order) {
+        if (bySubj[subjId][round]) {
+          result.push(bySubj[subjId][round]);
+          added = true;
+        }
+      }
+      if (!added) break;
+      round += 1;
+    }
+    return result;
+  },
+
   start(subjectId) {
     const profile = window.Adilou.Storage.getActiveProfile();
     if (!profile) return;
@@ -102,6 +202,39 @@ window.Adilou.Exercises = {
     this.state = {
       level: levelId,
       subject: subjectId,
+      isDaily: false,
+      questions,
+      index: 0,
+      firstTryCorrect: 0,
+      wrongOnCurrent: false,
+      answeredCurrent: false,
+      showHint: false,
+      countTaps: 0,
+      countedSet: new Set(),
+      builtParts: [],
+      usedTileIndices: new Set(),
+      inputBuffer: '',
+      memCards: [],
+      memFlipped: [],
+      memLocked: false,
+      memMatched: 0,
+      memTries: 0
+    };
+
+    window.Adilou.App.showScreen('exercise');
+    this.render();
+  },
+
+  startDaily() {
+    const profile = window.Adilou.Storage.getActiveProfile();
+    if (!profile) return;
+    const levelId = profile.level;
+    const questions = this.getDailyQuestions(levelId);
+
+    this.state = {
+      level: levelId,
+      subject: 'daily',
+      isDaily: true,
       questions,
       index: 0,
       firstTryCorrect: 0,
@@ -136,8 +269,28 @@ window.Adilou.Exercises = {
 
     const profile = window.Adilou.Storage.getActiveProfile();
     const avatar = window.Adilou.Config.getAvatar(profile.avatar);
-    const subj = window.Adilou.Config.getSubject(this.state.subject);
+    const isDaily = !!this.state.isDaily;
+    const subj = isDaily ? null : window.Adilou.Config.getSubject(this.state.subject);
     const level = window.Adilou.Config.getLevel(this.state.level);
+    const dailyMeta = {
+      francais: { icon: '📚', label: 'Français' },
+      maths: { icon: '🔢', label: 'Maths' },
+      decouverte: { icon: '🌿', label: 'Découverte' },
+      logique: { icon: '🧩', label: 'Logique' }
+    };
+    const qSubjMeta = isDaily ? dailyMeta[q._subject] : null;
+    const tagText = qSubjMeta ? `${qSubjMeta.icon} ${qSubjMeta.label} • ${q.tag}` : q.tag;
+    const topPillHtml = isDaily
+      ? `<div class="exercise-subject-pill" style="background:linear-gradient(135deg,#f59e0b,#ef4444);">
+            <span>⚡</span>
+            <span>Défi du Jour</span>
+            <span style="opacity:0.9;">• ${level.shortName}</span>
+          </div>`
+      : `<div class="exercise-subject-pill" style="background:${subj.color};">
+            <span>${subj.icon}</span>
+            <span>${subj.name}</span>
+            <span style="opacity:0.85;">• ${level.shortName}</span>
+          </div>`;
 
     // Prepare memory deck once per question
     if (q.type === 'memory' && this.state.memCards.length === 0) {
@@ -286,11 +439,7 @@ window.Adilou.Exercises = {
       <div class="exercise-wrap">
         <div class="exercise-topbar">
           <button type="button" class="btn btn-cream btn-sm" id="btn-ex-back">⬅️ Village</button>
-          <div class="exercise-subject-pill" style="background:${subj.color};">
-            <span>${subj.icon}</span>
-            <span>${subj.name}</span>
-            <span style="opacity:0.85;">• ${level.shortName}</span>
-          </div>
+          ${topPillHtml}
           <div class="exercise-progress" aria-label="Progression">
             ${dotsHtml}
           </div>
@@ -301,7 +450,7 @@ window.Adilou.Exercises = {
             <div class="exercise-mascot-block">
               ${window.Adilou.Mascot.render(mood, avatar.hat, 'exercise-mascot-svg')}
               <div>
-                <span class="exercise-tag">${q.tag}</span>
+                <span class="exercise-tag">${tagText}</span>
                 <h2 class="exercise-prompt">${q.prompt}</h2>
               </div>
             </div>
@@ -530,7 +679,7 @@ window.Adilou.Exercises = {
     }
     const q = this.current();
     if (q && q.key) {
-      window.Adilou.Storage.markQuestionSeen(this.state.level, this.state.subject, q.key);
+      window.Adilou.Storage.markQuestionSeen(this.state.level, q._subject || this.state.subject, q.key);
     }
     this.state.answeredCurrent = true;
     this.state.showHint = false;
@@ -583,17 +732,34 @@ window.Adilou.Exercises = {
     const total = this.state.questions.length;
     const ft = this.state.firstTryCorrect;
     const stars = ft >= total - 1 ? 3 : (ft >= Math.ceil(total / 2) ? 2 : 1);
-    const coins = 12 + stars * 6;
-    const tokens = 1;
+    const isDaily = !!this.state.isDaily;
 
-    const { newlyUnlocked: newStickers, holidayDayCompleted } = window.Adilou.Storage.recordSession({
-      level: this.state.level,
-      subject: this.state.subject,
-      stars,
-      coins,
-      tokens,
-      firstTryCount: ft
-    });
+    let coins = 12 + stars * 6;
+    let tokens = 1;
+    let newStickers = [];
+    let isFirstDailyToday = false;
+
+    if (isDaily) {
+      const res = window.Adilou.Storage.recordDailyChallenge({
+        level: this.state.level,
+        stars,
+        firstTryCount: ft
+      });
+      newStickers = res.newlyUnlocked;
+      coins = res.coins;
+      tokens = res.tokens;
+      isFirstDailyToday = res.isFirstTime;
+    } else {
+      const res = window.Adilou.Storage.recordSession({
+        level: this.state.level,
+        subject: this.state.subject,
+        stars,
+        coins,
+        tokens,
+        firstTryCount: ft
+      });
+      newStickers = res.newlyUnlocked;
+    }
 
     window.Adilou.App.updateHUD(true);
     window.Adilou.Audio.playFanfare();
@@ -601,17 +767,18 @@ window.Adilou.Exercises = {
 
     const profile = window.Adilou.Storage.getActiveProfile();
     const avatar = window.Adilou.Config.getAvatar(profile.avatar);
-    const subj = window.Adilou.Config.getSubject(this.state.subject);
+    const level = window.Adilou.Config.getLevel(this.state.level);
+    const subj = isDaily ? null : window.Adilou.Config.getSubject(this.state.subject);
 
-    let dayBannerHtml = '';
-    if (holidayDayCompleted) {
-      const dayDef = window.Adilou.Config.HOLIDAY_DAYS.find(d => d.day === holidayDayCompleted);
-      dayBannerHtml = `
-        <div class="new-sticker-banner" style="background:linear-gradient(135deg,#dbeafe,#bfdbfe);border-color:#3b82f6;">
-          <span style="font-size:2.1rem;">${dayDef ? dayDef.emoji : '📅'}</span>
+    let dailyBannerHtml = '';
+    if (isDaily) {
+      const doneCount = window.Adilou.Storage.getDailyCompletedCount();
+      dailyBannerHtml = `
+        <div class="new-sticker-banner" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;">
+          <span style="font-size:2.1rem;">${isFirstDailyToday ? '⚡' : '✅'}</span>
           <div style="text-align:left;">
-            <div style="font-size:0.78rem;color:#1d4ed8;text-transform:uppercase;">Jour ${holidayDayCompleted} / 14 validé !</div>
-            <div style="font-size:1.05rem;">Cadeau du jour : +20 ☀️ & +1 🎟️</div>
+            <div style="font-size:0.78rem;color:#b45309;text-transform:uppercase;">${isFirstDailyToday ? 'Bonus du jour gagné !' : 'Défi déjà validé aujourd’hui'}</div>
+            <div style="font-size:1.05rem;">Total : ${doneCount} défi${doneCount > 1 ? 's' : ''} du jour réussi${doneCount > 1 ? 's' : ''}</div>
           </div>
         </div>`;
     }
@@ -631,13 +798,19 @@ window.Adilou.Exercises = {
       }
     }
 
+    const modalTitle = isDaily ? '⚡ Défi du Jour réussi !' : '🎁 Coffre aux Trésors !';
+    const modalSubtitle = isDaily
+      ? `Bravo ${profile.name} ! Tu as terminé la suite de <strong>${total} exercices</strong> (${level.shortName}) !`
+      : `Bravo ${profile.name} ! Tu as terminé <strong>${subj.name}</strong> !`;
+    const replayLabel = isDaily ? '🔄 Refaire le Défi' : '🔄 Rejouer';
+
     window.Adilou.App.openModal(`
       <div style="display:flex;justify-content:center;">
         ${window.Adilou.Mascot.render('celebrating', avatar.hat, 'profiles-mascot')}
       </div>
-      <h2 style="margin:6px 0 4px;font-size:2rem;font-weight:900;color:#b45309;">🎁 Coffre aux Trésors !</h2>
+      <h2 style="margin:6px 0 4px;font-size:2rem;font-weight:900;color:#b45309;">${modalTitle}</h2>
       <p style="margin:0;font-size:1.1rem;font-weight:700;color:#475569;">
-        Bravo ${profile.name} ! Tu as terminé <strong>${subj.name}</strong> !
+        ${modalSubtitle}
       </p>
       <div style="font-size:2.6rem;margin:12px 0;">
         ${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}
@@ -645,19 +818,20 @@ window.Adilou.Exercises = {
       <div class="rewards-row">
         <span class="reward-chip r-stars">+${stars} étoile${stars > 1 ? 's' : ''} ⭐</span>
         <span class="reward-chip r-coins">+${coins} soleils ☀️</span>
-        <span class="reward-chip r-tokens">+${tokens} jeton 🎟️</span>
+        <span class="reward-chip r-tokens">+${tokens} jeton${tokens > 1 ? 's' : ''} 🎟️</span>
       </div>
-      ${dayBannerHtml}
+      ${dailyBannerHtml}
       ${stickerHtml}
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
-        <button type="button" class="btn btn-orange btn-lg" id="modal-replay">🔄 Rejouer</button>
+        <button type="button" class="btn btn-orange btn-lg" id="modal-replay">${replayLabel}</button>
         <button type="button" class="btn btn-green btn-lg" id="modal-village">🏡 Retour au Village</button>
       </div>
     `);
 
     document.getElementById('modal-replay')?.addEventListener('click', () => {
       window.Adilou.App.closeModal();
-      this.start(this.state.subject);
+      if (isDaily) this.startDaily();
+      else this.start(this.state.subject);
     });
     document.getElementById('modal-village')?.addEventListener('click', () => {
       window.Adilou.App.closeModal();

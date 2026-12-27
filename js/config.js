@@ -188,23 +188,6 @@ window.Adilou.Config = {
     ]
   },
 
-  HOLIDAY_DAYS: [
-    { day: 1, emoji: '🎒', title: 'Départ à l’aventure', desc: 'C’est parti !' },
-    { day: 2, emoji: '🏖️', title: 'Cap sur la plage', desc: 'Châteaux de sable' },
-    { day: 3, emoji: '🌲', title: 'Balade en forêt', desc: 'Petits explorateurs' },
-    { day: 4, emoji: '🍦', title: 'Pause gourmande', desc: 'Glace aux fraises' },
-    { day: 5, emoji: '⛵', title: 'Sortie en bateau', desc: 'Cap vers le large' },
-    { day: 6, emoji: '🦋', title: 'Chasse aux insectes', desc: 'Dans le grand pré' },
-    { day: 7, emoji: '🎉', title: 'Mi-parcours !', desc: 'Déjà 1 semaine !' },
-    { day: 8, emoji: '🏔️', title: 'Escapade montagne', desc: 'Air pur et sommets' },
-    { day: 9, emoji: '🔭', title: 'Nuit des étoiles', desc: 'Tête dans la galaxie' },
-    { day: 10, emoji: '🎨', title: 'Journée des artistes', desc: 'Couleurs et pinceaux' },
-    { day: 11, emoji: '🏰', title: 'Château mystère', desc: 'Chevaliers et dragons' },
-    { day: 12, emoji: '🍉', title: 'Grand pique-nique', desc: 'Rires sous le soleil' },
-    { day: 13, emoji: '🎪', title: 'Grande kermesse', desc: 'Jeux et ballons' },
-    { day: 14, emoji: '👑', title: 'Grand Champion !', desc: '2 semaines réussies !' }
-  ],
-
   STICKERS: [
     { id: 'premier_pas', name: 'Premier Pas', emoji: '🎉', desc: 'Termine ta 1re aventure' },
     { id: 'amateur_mots', name: 'Ami des Mots', emoji: '📚', desc: 'Termine 1 session Français' },
@@ -230,9 +213,9 @@ window.Adilou.Config = {
     { id: 'maternelle_star', name: 'Bébé Génie', emoji: '🐣', desc: 'Termine une session PS, MS ou GS' },
     { id: 'cycle2_star', name: 'Champion Lecteur', emoji: '🐬', desc: 'Termine une session CP, CE1 ou CE2' },
     { id: 'cycle3_star', name: 'Grand Savant', emoji: '🦉', desc: 'Termine une session CM1 ou CM2' },
-    { id: 'vacances_3j', name: '3 Jours de Soleil', emoji: '🏕️', desc: 'Complète 3 jours du parcours' },
-    { id: 'vacances_7j', name: '1 Semaine Top !', emoji: '🏖️', desc: 'Complète 7 jours du parcours' },
-    { id: 'vacances_14j', name: 'Grand Champion 14 Jours', emoji: '🏅', desc: 'Complète les 14 jours !' },
+    { id: 'vacances_3j', name: '3 Défis du Jour', emoji: '⚡', desc: 'Réussis 3 Défis du Jour' },
+    { id: 'vacances_7j', name: '7 Défis du Jour', emoji: '🔥', desc: 'Réussis 7 Défis du Jour' },
+    { id: 'vacances_14j', name: 'Maître des Défis', emoji: '🏅', desc: 'Réussis 14 Défis du Jour' },
     { id: 'etoiles_50', name: 'Super Galaxie', emoji: '🌠', desc: 'Gagne 50 étoiles au total' },
     { id: 'etoiles_100', name: 'Légende d’Adilou', emoji: '🏆', desc: 'Gagne 100 étoiles au total' },
     { id: 'super_lecteur', name: 'Super Lecteur', emoji: '📖', desc: '5 sessions en Français' },
