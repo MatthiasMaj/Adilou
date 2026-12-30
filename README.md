@@ -1,5 +1,9 @@
 # 🦊 Adilou — Soutien scolaire ludique (de la PS au CM2)
 
+
+
+🌐 Site en ligne : https://matthiasmaj.github.io/Adilou/
+
 Une plateforme de soutien scolaire ludique pour petits et grands inspirée d’ADI / Adibou, de la **Petite Section (3–4 ans)** jusqu’au **CM2 (10–11 ans)**.
 
 ## Lancer la plateforme
