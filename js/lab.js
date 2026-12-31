@@ -369,7 +369,7 @@ window.Adilou.Lab = {
     const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, '');
     container.querySelector('#lab-speak-btn')?.addEventListener('click', () => {
       window.Adilou.Audio?.playPop();
-      window.Adilou.Audio?.speak(stripTags(story));
+      window.Adilou.Audio?.speak(stripTags(story), true);
     });
     container.querySelector('#lab-hint-btn')?.addEventListener('click', () => {
       const prev = this.hintLevels[missionId] || 0;

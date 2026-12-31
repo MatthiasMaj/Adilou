@@ -168,7 +168,7 @@ window.Adilou.Audio = {
     if (!this.voiceEnabled && !force) return;
     try {
       if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        this.playClick();
+        if (force) window.Adilou.App?.toast('La lecture vocale n’est pas disponible sur ce navigateur.');
         return;
       }
       const ss = window.speechSynthesis;
@@ -179,30 +179,32 @@ window.Adilou.Audio = {
         .trim();
       if (!clean) return;
 
-      const doSpeak = () => {
-        try {
-          if (ss.paused && typeof ss.resume === 'function') ss.resume();
-          const utter = new SpeechSynthesisUtterance(clean);
-          utter.lang = 'fr-FR';
-          const v = this.frVoice || this.pickFrenchVoice();
-          if (v) utter.voice = v;
-          utter.rate = 0.96;
-          utter.pitch = 1.04;
-          utter.volume = 1;
-          ss.speak(utter);
-        } catch (_) {
-          // ignore mobile speech errors
+      // Cancel stale speech cleanly; keep speak() synchronous on explicit taps (force=true) for iOS Safari!
+      if (ss.speaking || ss.pending) {
+        try { ss.cancel(); } catch (_) {}
+      }
+      if (typeof ss.resume === 'function') {
+        try { ss.resume(); } catch (_) {}
+      }
+
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = 'fr-FR';
+      const v = this.frVoice || this.pickFrenchVoice();
+      if (v) utter.voice = v;
+      utter.rate = 0.96;
+      utter.pitch = 1.04;
+      utter.volume = 1;
+      utter.onerror = (ev) => {
+        if (force && ev && ev.error !== 'canceled' && ev.error !== 'interrupted') {
+          window.Adilou.App?.toast('Voix indisponible — vérifie que le téléphone n’est pas en mode silencieux.');
         }
       };
-
-      if (ss.speaking || ss.pending) {
-        ss.cancel();
-        setTimeout(doSpeak, 45);
-      } else {
-        doSpeak();
-      }
+      // Prevent Chrome Android / Safari GC from cutting off speech mid-sentence
+      window._adilouLastUtter = utter;
+      utter.onend = () => { if (window._adilouLastUtter === utter) window._adilouLastUtter = null; };
+      ss.speak(utter);
     } catch (_) {
-      // SpeechSynthesis can fail on headless/unsupported browsers; never block gameplay
+      if (force) window.Adilou.App?.toast('Voix indisponible sur ce téléphone.');
     }
   },
 
