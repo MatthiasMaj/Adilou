@@ -40,10 +40,13 @@ window.Adilou.LabRover = {
   buildCandidate(tier, num, seedStr, id, numLbl) {
     const rng = window.Adilou.Lab.makeRng(seedStr);
     const biome = rng.pick(this.BIOMES);
-    const start = { x: 70, y: rng.int(120, 260), angle: 0, battery: 100 };
-    const goal = { x: 560, y: rng.int(110, 270), r: 27 };
+    const numMod = num % 5;
+    let start = { x: 70, y: rng.int(120, 260), angle: 0, battery: 100 };
+    let goal = { x: 560, y: rng.int(110, 270), r: 27 };
     const obstacles = [];
     const solar = [];
+    const crystals = [];
+    let nightMode = false;
     let line = null;
     let maxTime = 24;
     let subtitle = 'Cap sur la Balise';
@@ -52,31 +55,45 @@ window.Adilou.LabRover = {
     let exampleWaypoints = [];
     let defaultCode = `return { vitesse: 0.9, virage: Math.max(-0.8, Math.min(0.8, c.angleBalise / 40)) };`;
 
+    // Vary course direction in chapters 2 & 3 so missions don't always run left->right
+    if (num >= 11 && numMod === 3) {
+      start = { x: 565, y: rng.int(110, 260), angle: Math.PI, battery: 100 };
+      goal = { x: 75, y: rng.int(110, 270), r: 27 };
+    } else if (num >= 11 && numMod === 4) {
+      start = { x: rng.int(80, 150), y: 315, angle: -0.5, battery: 100 };
+      goal = { x: rng.int(490, 565), y: 75, r: 27 };
+    }
+
+    if (num >= 21 && num % 2 === 0) nightMode = true;
+
     if (tier === 'gs_cp') {
-      goal.y = start.y;
-      if (num % 2 === 0) {
-        subtitle = 'Évite le cratère';
-        const ox = rng.int(250, 380);
-        obstacles.push({ x: ox, y: start.y, r: 28 });
-        exampleWaypoints = [{ x: ox, y: Math.max(60, start.y - 78) }];
-        exampleProgram = [{ type: 'goto_beacons' }];
-        exampleReflexes = ['avoid_left'];
-        defaultCode = `if (c.distDevant < 78) return { vitesse: 0.65, virage: -0.9 };\nreturn { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBalise / 40)) };`;
-      } else {
+      if (numMod === 1) {
+        goal.y = start.y;
+        subtitle = 'Ligne droite vers 🏁';
         exampleProgram = [{ type: 'forward', steps: 8 }];
         defaultCode = `return { vitesse: 0.95, virage: 0 };`;
+      } else if (numMod === 2) {
+        goal.y = start.y;
+        subtitle = 'Évite le cratère';
+        const ox = Math.round((start.x + goal.x) / 2);
+        obstacles.push({ x: ox, y: start.y, r: 28 });
+        exampleWaypoints = [{ x: ox, y: Math.max(60, start.y - 78) }];
+        exampleReflexes = ['avoid_left'];
+        defaultCode = `if (c.distDevant < 78) return { vitesse: 0.65, virage: -0.9 };\nreturn { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBalise / 40)) };`;
+      } else if (numMod === 3) {
+        subtitle = 'Récolte le cristal 💎';
+        crystals.push({ x: rng.int(240, 390), y: rng.int(100, 270) });
+      } else if (numMod === 4) {
+        subtitle = 'Montée diagonale';
+        obstacles.push({ x: 320, y: 195, r: 26 });
+        exampleReflexes = ['avoid_left'];
+      } else {
+        subtitle = 'Exploration nocturne 🔦';
+        nightMode = true;
+        obstacles.push({ x: 310, y: 190, r: 25 });
+        exampleReflexes = ['avoid_left'];
       }
-    } else if (tier === 'ce1_ce2') {
-      subtitle = 'Slalom des cratères';
-      const count = rng.int(2, 3);
-      for (let i = 0; i < count; i++) {
-        obstacles.push({ x: 205 + i * 115, y: rng.int(105, 275), r: rng.int(24, 30) });
-      }
-      exampleProgram = [{ type: 'goto_beacons' }];
-      exampleReflexes = ['avoid_left'];
-      defaultCode = `if (c.distDevant < 75) return { vitesse: 0.6, virage: -0.95 };\nif (c.distDroite < 48) return { vitesse: 0.7, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.7, virage: 0.7 };\nreturn { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBalise / 40)) };`;
-      maxTime = 26;
-    } else if (tier === 'cm1_cm2' && num % 2 === 0) {
+    } else if (numMod === 0 && (tier === 'cm1_cm2' || tier === '6e_5e' || tier === '4e_3e')) {
       subtitle = 'Suiveur de ligne dorée';
       line = [
         { x: start.x, y: start.y },
@@ -85,30 +102,46 @@ window.Adilou.LabRover = {
         { x: 455, y: rng.int(100, 160) },
         { x: goal.x, y: goal.y }
       ];
-      exampleProgram = [{ type: 'goto_beacons' }];
       exampleReflexes = ['follow_line'];
       defaultCode = `if (c.surLigne === -1) return { vitesse: 0.75, virage: -0.75 };\nif (c.surLigne === 1) return { vitesse: 0.75, virage: 0.75 };\nreturn { vitesse: 0.9, virage: Math.max(-0.5, Math.min(0.5, c.angleBalise / 48)) };`;
       maxTime = 28;
+    } else if (numMod === 1) {
+      subtitle = 'Mission Solaire & Cratères';
+      start.battery = rng.int(38, 48);
+      solar.push({ x: rng.int(180, 250), y: start.y, r: 46 });
+      const ox = 345;
+      obstacles.push({ x: ox, y: rng.int(100, 280), r: 26 });
+      obstacles.push({ x: 445, y: rng.int(100, 280), r: 24 });
+      exampleProgram = [{ type: 'recharge' }, { type: 'goto_beacons' }];
+      exampleReflexes = ['auto_solar', 'avoid_left'];
+      maxTime = 28;
+      defaultCode = `if (c.dansSoleil && c.batterie < 80) return { vitesse: 0, virage: 0 };\nif (c.distDevant < 78) return { vitesse: 0.65, virage: -1 };\nreturn { vitesse: 0.95, virage: Math.max(-1, Math.min(1, c.angleBalise / 35)) };`;
+    } else if (numMod === 2) {
+      subtitle = 'Expédition Cristaux 💎';
+      crystals.push({ x: 240, y: rng.int(90, 175) });
+      if (num >= 12) crystals.push({ x: 400, y: rng.int(205, 290) });
+      obstacles.push({ x: 320, y: 190, r: 26 });
+      exampleReflexes = ['avoid_left'];
+      maxTime = 28;
+    } else if (numMod === 3) {
+      subtitle = num >= 11 ? 'Mission Retour ⬅️' : 'Slalom des cratères';
+      obstacles.push({ x: 230, y: rng.int(105, 275), r: 26 });
+      obstacles.push({ x: 360, y: rng.int(105, 275), r: 26 });
+      exampleReflexes = ['avoid_left'];
+      maxTime = 26;
     } else {
-      const hasSolar = (num % 2 === 1);
-      if (hasSolar) {
-        start.battery = rng.int(36, 48);
-        solar.push({ x: rng.int(180, 250), y: start.y, r: 46 });
-        subtitle = 'Mission Solaire & Obstacles';
-      } else {
-        subtitle = tier === '4e_3e' ? 'Slalom PID Express' : 'Canyon Planétaire';
-      }
+      subtitle = tier === '4e_3e' ? 'Pilotage Auto Express' : (nightMode ? 'Tempête Nocturne 🔦' : 'Canyon Planétaire');
       const cCount = tier === '4e_3e' ? 3 : 2;
       for (let i = 0; i < cCount; i++) {
-        const ox = (hasSolar ? 320 : 210) + i * 95;
+        const ox = 210 + i * 95;
         let oy = rng.int(90, 290);
         if (Math.hypot(ox - goal.x, oy - goal.y) < 75) oy = oy > 190 ? 105 : 275;
+        if (Math.hypot(ox - start.x, oy - start.y) < 75) oy = oy > 190 ? 105 : 275;
         obstacles.push({ x: ox, y: oy, r: rng.int(24, 30) });
       }
-      maxTime = tier === '4e_3e' ? 22 : 28;
-      exampleProgram = hasSolar ? [{ type: 'recharge' }, { type: 'goto_beacons' }] : [{ type: 'goto_beacons' }];
-      exampleReflexes = hasSolar ? ['auto_solar', 'avoid_left'] : ['avoid_left'];
-      defaultCode = `${hasSolar ? "if (c.dansSoleil && c.batterie < 80) return { vitesse: 0, virage: 0 };\n" : ''}if (c.distDevant < 78) return { vitesse: 0.65, virage: -1 };\nif (c.distDroite < 48) return { vitesse: 0.8, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.8, virage: 0.7 };\nreturn { vitesse: 0.98, virage: Math.max(-1, Math.min(1, c.angleBalise / 35)) };`;
+      exampleReflexes = ['avoid_left'];
+      maxTime = tier === '4e_3e' ? 24 : 28;
+      defaultCode = `if (c.distDevant < 78) return { vitesse: 0.65, virage: -1 };\nif (c.distDroite < 48) return { vitesse: 0.8, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.8, virage: 0.7 };\nreturn { vitesse: 0.98, virage: Math.max(-1, Math.min(1, c.angleBalise / 35)) };`;
     }
 
     const story = solar.length
@@ -142,7 +175,7 @@ window.Adilou.LabRover = {
       id, tier, num, biome, title: `${numLbl} · ${biome.emoji} ${subtitle}`,
       desc: `${biome.name} : programme ton rover avec des blocs et des balises 📍 pour atteindre 🏁.`,
       story, steps, hints,
-      start, goal, obstacles, solar, line, maxTime,
+      start, goal, obstacles, solar, crystals, nightMode, line, maxTime,
       exampleProgram, exampleReflexes, exampleWaypoints, defaultCode
     };
   },
@@ -529,7 +562,7 @@ window.Adilou.LabRover = {
     const elRun = c.querySelector('#rov-run-btn'); if (elRun) elRun.textContent = st.running ? '⏸️ Pause' : '▶️ Lancer';
     const elSt = c.querySelector('#rov-status'); if (elSt) elSt.textContent = st.statusMsg;
     const elTel = c.querySelector('#rov-telemetry');
-    if (elTel) elTel.innerHTML = `<span>📏 <strong>${s.distDevant}</strong></span><span>↖️ <strong>${s.distGauche}</strong></span><span>↗️ <strong>${s.distDroite}</strong></span><span>📍 <strong>${st.waypoints.filter(w => !w.reached).length}</strong></span><span>🔋 <strong>${s.batterie}%</strong></span><span>⏱️ <strong>${st.time.toFixed(1)}s</strong></span>`;
+    if (elTel) elTel.innerHTML = `<span>📏 Devant : <strong>${s.distDevant}</strong></span><span>↖️ Gauche : <strong>${s.distGauche}</strong></span><span>↗️ Droite : <strong>${s.distDroite}</strong></span><span>📍 Balises : <strong>${st.waypoints.filter(w => !w.reached).length}</strong></span><span>🔋 Batterie : <strong>${s.batterie}%</strong></span><span>⏱️ Temps : <strong>${st.time.toFixed(1)}s</strong></span>`;
     c.querySelectorAll('.rov-block.action').forEach((el, idx) => {
       el.classList.toggle('active', st.running && st.mode === 'blocks' && idx === st.execIndex);
     });
@@ -627,6 +660,28 @@ window.Adilou.LabRover = {
         ctx.fillText('✕', bx, by + 3.5);
       }
     });
+
+    // Collectible crystals
+    (m.crystals || []).forEach(cr => {
+      const pulse = 1 + Math.sin(this.animTime * 5) * 0.12;
+      ctx.save(); ctx.translate(cr.x, cr.y); ctx.scale(pulse, pulse);
+      ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('💎', 0, 7);
+      ctx.restore();
+    });
+
+    // Night/storm headlamp overlay
+    if (m.nightMode) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(2,6,23,0.46)';
+      ctx.fillRect(0, 0, this.W, this.H);
+      const rg = ctx.createRadialGradient(st.x, st.y, 18, st.x, st.y, 150);
+      rg.addColorStop(0, 'rgba(254,240,138,0.38)');
+      rg.addColorStop(1, 'rgba(254,240,138,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(st.x, st.y, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
     // Goal beacon
     const rPulse = (this.animTime * 28) % 24;
@@ -754,7 +809,7 @@ window.Adilou.LabRover = {
           <div class="lab-side-col">
             <div class="lab-subtabs">
               <button type="button" class="lab-subtab ${st.mode === 'blocks' ? 'active' : ''}" data-rmode="blocks">🧩 Blocs à empiler</button>
-              <button type="button" class="lab-subtab ${st.mode === 'js' ? 'active' : ''}" data-rmode="js">💻 Code JS / PID</button>
+              <button type="button" class="lab-subtab ${st.mode === 'js' ? 'active' : ''}" data-rmode="js">💻 Pilotage Auto (JS)</button>
             </div>
             ${st.mode === 'blocks' ? `
               <div class="lab-code-panel">

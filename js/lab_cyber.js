@@ -15,7 +15,7 @@ window.Adilou.LabCyber = {
     R3: { x: 325, y: 150, label: 'R3' },
     R4: { x: 445, y: 65, label: 'R4' },
     R5: { x: 445, y: 235, label: 'R5' },
-    SRV: { x: 580, y: 150, label: '🌐 SRV' }
+    SRV: { x: 580, y: 150, label: '🌐 Serveur' }
   },
 
   bugState: { tier: null, missionNum: 1, customSeed: null, mission: null, step: 0, solved: false, msg: 'Clique ⏭️ Pas-à-pas pour repérer le bug !' },
@@ -47,7 +47,7 @@ window.Adilou.LabCyber = {
       const expected = (n * (n + 1)) / 2;
       const got = expected - n;
       return {
-        id, tier, num, scene: '🚀', title: `${numLbl} · Décollage (Off-by-one)`,
+        id, tier, num, scene: '🚀', title: `${numLbl} · 1 nombre en trop / en moins`,
         desc: `La fusée doit compter de 1 à ${n} inclus (somme ${expected}), mais s’arrête à ${n - 1} (${got}) !`,
         story: `La fusée rate son compte à rebours car la boucle oublie le dernier nombre ${n} !`,
         steps: ['Avance en ⏭️ Pas-à-pas', 'Repère le signe < à la ligne 2', 'Choisis le bon correctif à droite !'],
@@ -404,6 +404,7 @@ window.Adilou.LabCyber = {
             <button type="button" class="btn btn-cream" id="bug-reset-btn">🔄 Début</button>
           </div>
           <div class="lab-inspector-box"><strong>🔍 Variables :</strong> <code>${curTrace.vars}</code></div>
+          <div class="cyb-bug-explain">💡 <strong>En français :</strong> ${b.lines[curTrace.line]?.includes('<=') ? 'On compare si c’est plus petit ou égal.' : b.lines[curTrace.line]?.includes('for ') ? 'Boucle qui répète les lignes suivantes plusieurs fois.' : b.lines[curTrace.line]?.includes('total = 0') ? 'Attention : on remet le compteur à 0 !' : b.lines[curTrace.line]?.includes('||') ? 'Ici "||" veut dire OU (un seul suffit).' : b.lines[curTrace.line]?.includes('% 2') ? '"% 2" regarde le reste quand on divise par 2.' : 'On regarde le résultat calculé par le programme.'}</div>
         </div>
         <div class="lab-side-col">
           <div class="bug-scene-box ${st.solved ? 'launched' : 'shaking'}">
@@ -500,7 +501,7 @@ window.Adilou.LabCyber = {
               <div class="lab-muted">Décalage : <strong id="cyb-c-shift-val">+${st.caesarShift}</strong></div>
               <input type="range" id="cyb-c-shift" min="0" max="25" value="${st.caesarShift}" style="width:100%;">
               <div class="lab-muted">Chiffré : <code id="cyb-c-enc">${cEnc}</code></div>
-              <button type="button" class="lab-mini-btn" id="cyb-brute-btn" style="margin-top:4px;">⚡ Force Brute</button>
+              <button type="button" class="lab-mini-btn" id="cyb-brute-btn" style="margin-top:4px;">⚡ Tester toutes les clés</button>
               <div id="cyb-brute-wrap">${st.bruteShow ? `<div class="cyb-brute-box">${Array.from({ length: 12 }, (_, i) => `-${i + 1}:${this.caesar(cEnc, -(i + 1))}`).join(' · ')}…</div>` : ''}</div>
             </div>
           </div>
@@ -521,6 +522,7 @@ window.Adilou.LabCyber = {
               <button type="button" class="btn btn-green" id="cyb-check">OK</button>
             </div>
             <div class="lab-muted" style="margin-top:6px;">💡 ${m.hint}</div>
+            ${m.kind === 'xor' ? `<div class="lab-analogy-box">🔑 <strong>Comment marche XOR (^) :</strong><br>Si on mélange <code>Message ^ Clé</code> on obtient un nombre brouillé. Si on refait <code>Brouillé ^ même Clé</code>, on retrouve le message de départ !</div>` : ''}
           </div>
         </div>
       </div>
@@ -607,12 +609,12 @@ window.Adilou.LabCyber = {
           <div class="lab-toolbar">
             <select id="net-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="net-rand-btn">🎲 Aléatoire</button>
-            <button type="button" class="lab-tool-btn ${st.tls ? 'active' : ''}" id="net-tls-btn">${st.tls ? '🔒 TLS ON' : '🔓 TLS OFF'}</button>
+            <button type="button" class="lab-tool-btn ${st.tls ? 'active' : ''}" id="net-tls-btn">${st.tls ? '🔒 Cadenas secret ON' : '🔓 Cadenas secret OFF'}</button>
             <button type="button" class="lab-tool-btn fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="net-erase-btn">${st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
           </div>
           <svg id="net-svg" viewBox="0 0 640 300" style="width:100%;background:#0f172a;border-radius:14px;">${linesSvg}${nodesSvg}<g id="net-packets"></g></svg>
           <div class="lab-controls-row">
-            <button type="button" class="btn btn-green" id="net-send-btn">📨 Envoyer 3 paquets TCP</button>
+            <button type="button" class="btn btn-green" id="net-send-btn">📨 Envoyer 3 messages</button>
             <button type="button" class="btn btn-cream" id="net-reset-btn">🔄 Effacer route</button>
           </div>
         </div>

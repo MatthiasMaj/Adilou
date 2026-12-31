@@ -28,7 +28,7 @@ window.Adilou.LabAI = {
     size: 6, start: { x: 0, y: 5 }, goal: { x: 5, y: 0 },
     traps: [], walls: [], editTool: 'trap',
     rGoal: 60, rTrap: -50, rStep: -1, eps: 0.25,
-    episodes: 0, q: {}, agentPos: { x: 0, y: 5 }, lastPath: [], lastResult: '', successRate: 0, animating: false
+    episodes: 0, q: {}, agentPos: { x: 0, y: 5 }, lastPath: [], lastResult: '', successRate: 0, totalWins: 0, totalTraps: 0, animating: false
   },
 
   getTier() { return window.Adilou.Lab?.getTier() || 'gs_cp'; },
@@ -316,8 +316,8 @@ window.Adilou.LabAI = {
   qKey(x, y) { return `${x},${y}`; },
   getQ(x, y) { const k = this.qKey(x, y); if (!this.ql.q[k]) this.ql.q[k] = [0, 0, 0, 0]; return this.ql.q[k]; },
   resetQ() {
-    this.ql.q = {}; this.ql.episodes = 0; this.ql.agentPos = { ...this.ql.start };
-    this.ql.lastPath = []; this.ql.successRate = 0; this.ql.lastResult = 'Mémoire Q remise à zéro.';
+    this.ql.q = {}; this.ql.episodes = 0; this.ql.totalWins = 0; this.ql.totalTraps = 0; this.ql.agentPos = { ...this.ql.start };
+    this.ql.lastPath = []; this.ql.successRate = 0; this.ql.lastResult = 'Mémoire remise à zéro.';
   },
   stepEnv(x, y, a) {
     const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -339,7 +339,11 @@ window.Adilou.LabAI = {
         const nq = this.getQ(next.x, next.y);
         q[a] += alpha * (next.r + gamma * Math.max(...nq) - q[a]);
         x = next.x; y = next.y; lastPath.push({ x, y }); lastKind = next.kind;
-        if (next.done) { if (next.kind === 'goal') wins += 1; break; }
+        if (next.done) {
+          if (next.kind === 'goal') { wins += 1; this.ql.totalWins = (this.ql.totalWins || 0) + 1; }
+          else if (next.kind === 'trap') { this.ql.totalTraps = (this.ql.totalTraps || 0) + 1; }
+          break;
+        }
       }
       this.ql.episodes += 1;
     }
@@ -406,12 +410,12 @@ window.Adilou.LabAI = {
         <div class="lab-station-top">
           <div>
             <h3>🧠 L’Atelier IA &amp; Données</h3>
-            <p class="lab-station-desc">30 missions par palier (10 k-NN + 10 Neurones + 10 Renforcement) avec Robot-IA animé &amp; courbe Loss !</p>
+            <p class="lab-station-desc">Comprends comment une IA <strong>compare</strong>, <strong>colorie une carte</strong> et <strong>apprend par essais/erreurs</strong> !</p>
           </div>
           <div class="lab-subtabs">
-            <button type="button" class="lab-subtab ${this.tab === 'knn' ? 'active' : ''}" data-atab="knn">🎨 Dresse ton IA (10)</button>
-            <button type="button" class="lab-subtab ${this.tab === 'mlp' ? 'active' : ''}" data-atab="mlp">🕸️ Neurones (10)</button>
-            <button type="button" class="lab-subtab ${this.tab === 'qlearn' ? 'active' : ''}" data-atab="qlearn">🐭 RL (10)</button>
+            <button type="button" class="lab-subtab ${this.tab === 'knn' ? 'active' : ''}" data-atab="knn">🎨 L’IA qui compare</button>
+            <button type="button" class="lab-subtab ${this.tab === 'mlp' ? 'active' : ''}" data-atab="mlp">🕸️ Colorier la carte</button>
+            <button type="button" class="lab-subtab ${this.tab === 'qlearn' ? 'active' : ''}" data-atab="qlearn">🐭 Essais / erreurs</button>
           </div>
         </div>
         ${body}
@@ -549,7 +553,9 @@ window.Adilou.LabAI = {
       st.samples.forEach(s => { counts[s.label] = (counts[s.label] || 0) + 1; });
       const biased = counts.cercle === 0 || counts.triangle === 0 || counts.etoile === 0;
       st.mood = biased ? 'wow' : 'happy';
-      st.msg = `L’IA voit : ${pred.best.label} (${pred.best.pct}%)${biased ? ' — ⚠️ attention : une classe manque !' : ' !'}`;
+      st.msg = biased
+        ? `🤯 Je n’ai pas appris toutes les formes, alors je réponds « ${pred.best.label} » (${pred.best.pct}%) !`
+        : `L’IA compare avec ses voisins et reconnaît : ${pred.best.label} (${pred.best.pct}%) !`;
       if (!biased && counts.cercle >= st.mission.minPerClass && counts.triangle >= st.mission.minPerClass && counts.etoile >= st.mission.minPerClass) {
         this.award(st.mission.id, '🎨 IA équilibrée entraînée !');
       }
@@ -608,25 +614,27 @@ window.Adilou.LabAI = {
             <button type="button" class="btn btn-blue" id="mlp-step-btn">⏭️ +20 étapes</button>
             <button type="button" class="btn btn-cream" id="mlp-reset-btn">🔄 Réinit</button>
           </div>
-          <canvas id="mlp-canvas" width="280" height="280" class="lab-canvas" style="max-width:300px;margin:8px auto;"></canvas>
-          <div class="lab-stats-bar" id="mlp-stats"><span>Époque : <strong>${m.epoch}</strong></span><span>Précision : <strong>${m.accuracy}%</strong> (cible ${m.mission.targetAcc}%)</span><span>Loss : <strong>${lastLoss}</strong></span></div>
+          <canvas id="mlp-canvas" width="280" height="280" class="lab-canvas" style="max-width:300px;margin:8px auto;cursor:crosshair;"></canvas>
+          <div id="mlp-test-pill" class="ai-mlp-test-pill">👆 Clique dans la carte pour tester ce que l’IA prédit ! (Les points entourés de rouge sont encore faux.)</div>
+          <div class="lab-stats-bar" id="mlp-stats"><span>Essais : <strong>${m.epoch}</strong></span><span>Réussis : <strong>${Math.round(m.accuracy * m.points.length / 100)}/${m.points.length}</strong> (${m.accuracy}% · but ${m.mission.targetAcc}%)</span><span>Erreurs : <strong>${lastLoss}</strong></span></div>
         </div>
         <div class="lab-side-col">
           <div class="lab-code-panel">
-            <div class="lab-panel-label">🕸️ Poids du réseau (2 → 4 → 1)</div>
+            <div class="lab-panel-label">🕸️ Les 4 petits cerveaux qui votent</div>
             <div id="mlp-svg-wrap">${this.renderMlpSvg()}</div>
-            <div class="lab-muted" style="margin-bottom:4px;">🔵 Fil bleu = pousse vers Bleu • 🔴 Fil rouge = pousse vers Orange • Épaisseur = force</div>
-            <label class="lab-panel-label" for="mlp-lr">Taux d’apprentissage (lr) : <strong id="mlp-lr-val">${m.lr.toFixed(2)}</strong></label>
+            <div class="lab-muted" style="margin-bottom:4px;">🔵 Fil bleu = pousse vers Bleu • 🔴 Fil rouge = pousse vers Orange • Épaisseur = force du vote</div>
+            <label class="lab-panel-label" for="mlp-lr">Vitesse d’apprentissage : <strong id="mlp-lr-val">${m.lr.toFixed(2)}</strong></label>
             <input type="range" id="mlp-lr" min="0.05" max="0.9" step="0.05" value="${m.lr}" style="width:100%;">
             <div class="ai-lr-presets">
-              <button type="button" class="lab-mini-btn" data-lr-preset="0.05">🐢 Lent (0.05)</button>
+              <button type="button" class="lab-mini-btn" data-lr-preset="0.05">🐢 Tortue (0.05)</button>
               <button type="button" class="lab-mini-btn" data-lr-preset="0.35">✅ Idéal (0.35)</button>
-              <button type="button" class="lab-mini-btn" data-lr-preset="0.85">⚡ Fort (0.85)</button>
+              <button type="button" class="lab-mini-btn" data-lr-preset="0.85">⚡ Turbo (0.85)</button>
             </div>
           </div>
           <div class="lab-code-panel">
-            <div class="lab-panel-label">📉 Courbe d’erreur (Loss) en temps réel</div>
+            <div class="lab-panel-label">📉 Score d’erreurs (plus bas = mieux !)</div>
             <div id="mlp-loss-wrap">${this.renderLossSvg()}</div>
+            <div class="lab-muted" style="margin-top:4px;">💡 À chaque essai, l’IA ajuste légèrement l’épaisseur des fils qui se sont trompés.</div>
           </div>
         </div>
       </div>
@@ -655,6 +663,12 @@ window.Adilou.LabAI = {
     }
     this.mlp.points.forEach(p => {
       const cx = ((p.x + 1) / 2) * W, cy = ((-p.y + 1) / 2) * H;
+      const pred = this.mlpForward(p.x, p.y).out >= 0.5 ? 1 : 0;
+      const wrong = pred !== p.t;
+      if (wrong) {
+        ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
+      }
       ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
       ctx.fillStyle = p.t ? '#0284c7' : '#c2410c'; ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
@@ -665,6 +679,18 @@ window.Adilou.LabAI = {
     const c = this.container, m = this.mlp;
     window.Adilou.Lab.bindMissionCard(c, { missionId: m.mission.id, story: m.mission.story || m.mission.desc, hints: m.mission.hints || [] });
     this.drawMlpCanvas();
+    c.querySelector('#mlp-canvas')?.addEventListener('pointerdown', (e) => {
+      const cv = c.querySelector('#mlp-canvas');
+      const r = cv.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      const out = this.mlpForward(nx, ny).out;
+      const isBlue = out >= 0.5;
+      const pct = Math.round((isBlue ? out : 1 - out) * 100);
+      const pill = c.querySelector('#mlp-test-pill');
+      if (pill) pill.textContent = `📍 Ici, l’IA prédit : ${isBlue ? '🔵 Camp BLEU' : '🟠 Camp ORANGE'} (${pct}% sûre) !`;
+      window.Adilou.Audio?.playPop();
+    });
     c.querySelector('#mlp-mission-sel')?.addEventListener('change', (e) => {
       this.stop(); m.missionNum = Number(e.target.value); m.customSeed = null;
       this.loadMlpMission(this.generateMlpMission(m.tier, m.missionNum)); this.render();
@@ -692,7 +718,7 @@ window.Adilou.LabAI = {
         const stEl = c.querySelector('#mlp-stats');
         if (stEl) {
           const last = m.lossHistory.length ? m.lossHistory[m.lossHistory.length - 1].toFixed(3) : '—';
-          stEl.innerHTML = `<span>Époque : <strong>${m.epoch}</strong></span><span>Précision : <strong>${m.accuracy}%</strong> (cible ${m.mission.targetAcc}%)</span><span>Loss : <strong>${last}</strong></span>`;
+          stEl.innerHTML = `<span>Essais : <strong>${m.epoch}</strong></span><span>Réussis : <strong>${Math.round(m.accuracy * m.points.length / 100)}/${m.points.length}</strong> (${m.accuracy}% · but ${m.mission.targetAcc}%)</span><span>Erreurs : <strong>${last}</strong></span>`;
         }
       }, 160);
     });
@@ -762,10 +788,10 @@ window.Adilou.LabAI = {
             <input type="range" id="ql-rgoal" min="10" max="120" step="10" value="${q.rGoal}" style="width:100%;">
             <label class="lab-muted">Pénalité 🔥 : <strong id="ql-rtrap-val">${q.rTrap}</strong></label>
             <input type="range" id="ql-rtrap" min="-100" max="-5" step="5" value="${q.rTrap}" style="width:100%;">
-            <label class="lab-muted">Exploration ε : <strong id="ql-eps-val">${Math.round(q.eps * 100)}%</strong></label>
+            <label class="lab-muted">Envie d’explorer (curiosité) : <strong id="ql-eps-val">${Math.round(q.eps * 100)}%</strong></label>
             <input type="range" id="ql-eps" min="5" max="60" step="5" value="${Math.round(q.eps * 100)}" style="width:100%;">
           </div>
-          <div class="lab-stats-bar"><span>Épisodes : <strong>${q.episodes}</strong></span><span>Succès : <strong>${q.successRate}%</strong></span></div>
+          <div class="lab-stats-bar"><span>Essais : <strong>${q.episodes}</strong></span><span>💎 <strong>${q.totalWins || 0}</strong> · 🔥 <strong>${q.totalTraps || 0}</strong></span><span>Succès récent : <strong>${q.successRate}%</strong></span></div>
           <div class="lab-status-bar">${q.lastResult || 'Clique ⚡ +120 épisodes puis 🎬 Voir le robot courir !'}</div>
         </div>
       </div>

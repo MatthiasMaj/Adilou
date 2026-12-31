@@ -744,8 +744,8 @@ window.Adilou.LabFactory = {
     st.mission.sources.forEach(s => {
       const px = s.x * cw, py = s.y * ch;
       ctx.fillStyle = '#059669'; ctx.fillRect(px + 3, py + 3, cw - 6, ch - 6);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('SRC', px + cw / 2, py + ch / 2 + 4);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('DÉPART', px + cw / 2, py + ch / 2 + 4);
     });
     st.mission.sinks.forEach((s, i) => {
       const px = s.x * cw, py = s.y * ch;
@@ -817,10 +817,10 @@ window.Adilou.LabFactory = {
           <option value="couleur" ${r.prop === 'couleur' ? 'selected' : ''}>couleur</option>
           <option value="forme" ${r.prop === 'forme' ? 'selected' : ''}>forme</option>
           <option value="qualite" ${r.prop === 'qualite' ? 'selected' : ''}>qualité</option>
-          <option value="compteur_pair" ${r.prop === 'compteur_pair' ? 'selected' : ''}>compteur pair</option>
-          <option value="compteur_mod3" ${r.prop === 'compteur_mod3' ? 'selected' : ''}>compteur % 3</option>
+          <option value="compteur_pair" ${r.prop === 'compteur_pair' ? 'selected' : ''}>1 pièce sur 2</option>
+          <option value="compteur_mod3" ${r.prop === 'compteur_mod3' ? 'selected' : ''}>toutes les 3 pièces</option>
         </select>
-        <select class="fac-select" data-rf="op"><option value="==" ${r.op === '==' ? 'selected' : ''}>==</option><option value="!=" ${r.op === '!=' ? 'selected' : ''}>!=</option></select>
+        <select class="fac-select" data-rf="op"><option value="==" ${r.op === '==' ? 'selected' : ''}>est</option><option value="!=" ${r.op === '!=' ? 'selected' : ''}>n’est pas</option></select>
         <select class="fac-select" data-rf="val">${this.valueOptionsFor(r.prop, r.val)}</select>
         ${r.prop2 ? `<span>ET</span><select class="fac-select" data-rf="prop2"><option value="couleur" ${r.prop2 === 'couleur' ? 'selected' : ''}>couleur</option><option value="forme" ${r.prop2 === 'forme' ? 'selected' : ''}>forme</option><option value="qualite" ${r.prop2 === 'qualite' ? 'selected' : ''}>qualité</option></select><span>==</span><select class="fac-select" data-rf="val2">${this.valueOptionsFor(r.prop2, r.val2)}</select>` : `<button type="button" class="lab-mini-btn" data-add-and="${i}">+ET</button>`}
         <span>→</span>
@@ -923,6 +923,7 @@ window.Adilou.LabFactory = {
         </div>
         <div class="lab-muted" style="margin-bottom:6px;">${meta.desc}</div>
         <div class="fac-dir-row"><span>Direction :</span>${dirBtns}</div>
+        ${cell.type === 'sorter' ? `<div class="lab-muted" style="margin-bottom:6px;">💡 <strong>Gauche / droite</strong> sont vus dans le sens de la flèche du trieur !</div>` : ''}
         <div class="fac-spec-fields">${specHtml}</div>
       </div>`;
   },

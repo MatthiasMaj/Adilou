@@ -16,7 +16,7 @@ window.Adilou.LabElectronics = {
     led:      { icon: '💡', label: 'LED' },
     switch:   { icon: '🔘', label: 'Interr.' },
     buzzer:   { icon: '🔊', label: 'Buzzer' },
-    ldr:      { icon: '☀️', label: 'LDR' }
+    ldr:      { icon: '☀️', label: 'Lumière' }
   },
 
   MCU_ICONS: {
@@ -895,9 +895,9 @@ window.Adilou.LabElectronics = {
             <div class="lab-status-bar ${sim.shortCircuit || sim.unprotectedLed ? 'err' : sim.closed ? 'ok' : ''}" id="bb-status-bar" style="margin-top:10px;">${msg}</div>
           </div>
           <div class="lab-code-panel">
-            <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (LDR : <span id="bb-light-val">${st.light}</span>%)</label>
+            <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (Capteur lumière : <span id="bb-light-val">${st.light}</span>%)</label>
             <input type="range" id="bb-light" min="0" max="100" value="${st.light}" style="width:100%;">
-            <div class="lab-muted">R_ldr = <strong id="bb-ldr-val">${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant augmente !</div>
+            <div class="lab-muted">Frein lumière = <strong id="bb-ldr-val">${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant (mA) augmente !</div>
             <div class="lab-analogy-box">
               💧 <strong>Analogie eau :</strong> Pile (<strong>${m.voltage.toFixed(1)}V</strong>) = pression • Résistance (<strong>330Ω</strong>) = rétrécissement qui protège la LED • Courant (<strong>mA</strong>) = débit.<br>
               📐 <strong>Loi d’Ohm :</strong> <code>I = U ÷ R</code> → plus R est grand, moins le courant passe !
@@ -1245,13 +1245,16 @@ window.Adilou.LabElectronics = {
               ${m.inputs.map(v => `<button type="button" class="logic-toggle ${st.inputs[v] ? 'on' : ''}" data-lg-in="${v}">${v} = <strong>${st.inputs[v]}</strong></button>`).join('')}
             </div>
             <div class="logic-gates-col">
-              ${m.slots.map(s => `
-                <div class="logic-gate-slot">
-                  <span>${s.label}</span>
-                  <select class="fac-select" data-lg-gate="${s.id}">
-                    ${s.opts.map(o => `<option value="${o}" ${st.gates[s.id] === o ? 'selected' : ''}>${o}</option>`).join('')}
-                  </select>
-                </div>`).join('')}
+              ${(() => {
+                const gl = { AND: 'ET (AND)', OR: 'OU (OR)', XOR: 'UN SEUL (XOR)', NAND: 'PAS ET (NAND)', NOR: 'PAS OU (NOR)' };
+                return m.slots.map(s => `
+                  <div class="logic-gate-slot">
+                    <span>${s.label}</span>
+                    <select class="fac-select" data-lg-gate="${s.id}">
+                      ${s.opts.map(o => `<option value="${o}" ${st.gates[s.id] === o ? 'selected' : ''}>${gl[o] || o}</option>`).join('')}
+                    </select>
+                  </div>`).join('');
+              })()}
             </div>
             <div class="logic-output">
               ${Object.entries(outVals).map(([k, v]) => `<div class="logic-lamp ${v ? 'on' : ''}">${k} = ${v}</div>`).join('')}
@@ -1261,7 +1264,7 @@ window.Adilou.LabElectronics = {
           <table class="lab-table">
             <thead><tr>${m.inputs.map(v => `<th>${v}</th>`).join('')}<th>Attendu</th><th>Circuit</th><th>OK</th></tr></thead>
             <tbody>
-              ${check.rows.map(r => `<tr class="${r.ok ? 'row-ok' : 'row-bad'}">${m.inputs.map(v => `<td>${r.inp[v]}</td>`).join('')}<td>${Object.entries(r.exp).map(([k, v]) => `${k}:${v}`).join(' ')}</td><td>${Object.entries(r.got).map(([k, v]) => `${k}:${v}`).join(' ')}</td><td>${r.ok ? '✅' : '❌'}</td></tr>`).join('')}
+              ${check.rows.map(r => `<tr class="${r.ok ? 'row-ok' : 'row-bad'}">${m.inputs.map(v => `<td>${r.inp[v] ? '● 1' : '○ 0'}</td>`).join('')}<td>${Object.entries(r.exp).map(([k, v]) => `${k}:${v ? '●' : '○'}`).join(' ')}</td><td>${Object.entries(r.got).map(([k, v]) => `${k}:${v ? '●' : '○'}`).join(' ')}</td><td>${r.ok ? '✅' : '❌'}</td></tr>`).join('')}
             </tbody>
           </table>
           <div class="lab-controls-row">
@@ -1280,7 +1283,7 @@ window.Adilou.LabElectronics = {
               ${this.render7SegSVG(sum)}
               <div>
                 <div class="lab-panel-label">Somme = ${st.binA + st.binB}</div>
-                <div class="lab-muted">Binaire : <code>${bin4(sum)}</code> • Hex : <code>0x${sum.toString(16).toUpperCase()}</code></div>
+                <div class="lab-muted">Binaire : <code>${bin4(sum)}</code>${['gs_cp', 'ce1_ce2'].includes(st.tier) ? '' : ` • Base 16 : <code>0x${sum.toString(16).toUpperCase()}</code>`}</div>
                 <button type="button" class="btn btn-green" id="bin-check-btn" style="margin-top:8px;">Vérifier ${st.binTarget}</button>
               </div>
             </div>
@@ -1415,8 +1418,14 @@ window.Adilou.LabElectronics = {
           </div>
           <div class="lab-code-panel">
             ${st.mode === 'blocks' ? `
-              <div class="lab-panel-label">Programme automatique actif :</div>
-              <pre class="lab-code-mirror">${st.code}</pre>
+              <div class="lab-panel-label">🧩 Règle automatique (en français simple) :</div>
+              <div class="lab-analogy-box" style="margin-top:0;margin-bottom:8px;">
+                ${m.kind === 'radar'
+                  ? `<strong>SI</strong> voiture à moins de <strong>${m.thresh} cm</strong> → 🔴 Rouge ON + alerte<br><strong>SINON</strong> → 🟢 Vert ON`
+                  : m.kind === 'barrier'
+                    ? `<strong>SI</strong> voiture &lt; <strong>${m.thresh} cm</strong> <strong>OU</strong> bouton A → Barrière à <strong>${m.openAng}°</strong><br><strong>SINON</strong> → Barrière fermée (0°)`
+                    : `<strong>SI</strong> température ≥ <strong>${m.tHot}°C</strong> → 🔴 Rouge + 150°<br><strong>SINON SI</strong> ≥ <strong>${m.tLow}°C</strong> → 🟡 Jaune + 90°<br><strong>SINON</strong> → 🟢 Vert + 20°`}
+              </div>
               <div class="lab-muted">Fais glisser les curseurs Ultrason &amp; Température pour voir la voiture, la barrière et les LEDs réagir en direct !</div>
             ` : `
               <div class="lab-panel-label">function loop(api)</div>
