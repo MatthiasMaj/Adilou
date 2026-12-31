@@ -1564,6 +1564,7 @@ window.Adilou.Voxel = {
             <button type="button" class="btn btn-cream btn-sm ${startMode === 'adventure' ? '' : 'hidden'}" id="vx-mobs-btn">${vxSave.monsters ? '🧟 ON' : '🧟 OFF'}</button>
             <button type="button" class="btn btn-yellow btn-sm" id="vx-daynight">☀️ Jour</button>
             <button type="button" class="btn btn-purple btn-sm" id="vx-fly">🪽 Voler</button>
+            <button type="button" class="btn btn-blue btn-sm" id="vx-fullscreen" data-fs-toggle="1">⛶ Plein écran</button>
             <button type="button" class="btn btn-cream btn-sm" id="vx-reset">🔄 Monde</button>
           </div>
         </div>
@@ -3728,6 +3729,10 @@ window.Adilou.Voxel = {
     document.getElementById('vx-fly')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       setFlying(!state.flying);
+    });
+    document.getElementById('vx-fullscreen')?.addEventListener('click', () => {
+      window.Adilou.App?.toggleFullscreen?.();
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
     });
     document.getElementById('vx-reset')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();

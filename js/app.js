@@ -60,24 +60,90 @@ window.Adilou.App = {
       this.toast(enabled ? 'Sons activés' : 'Sons coupés');
     });
 
+    // Universal instant touch highlight feedback for smartphone/tablet taps
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target?.closest?.('button, .choice-btn, .arcade-card, .sticker-card, .village-building, .lab-hub-card, .profile-card');
+      if (!btn || btn.disabled) return;
+      btn.classList.add('touch-flash');
+      clearTimeout(btn._touchFlashTimer);
+      btn._touchFlashTimer = setTimeout(() => btn.classList.remove('touch-flash'), 190);
+    }, { passive: true, capture: true });
+
+    const root = document.documentElement;
+    const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+    const reqFs = () => (root.requestFullscreen ? root.requestFullscreen() : root.webkitRequestFullscreen ? Promise.resolve(root.webkitRequestFullscreen()) : Promise.reject(new Error('unsupported')));
+    const exitFs = () => (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen ? Promise.resolve(document.webkitExitFullscreen()) : Promise.resolve());
+    const syncFsIcon = () => {
+      const icon = document.getElementById('hud-fullscreen-icon');
+      const active = !!(getFsEl() || document.body.classList.contains('mobile-zen-fs'));
+      if (icon) icon.textContent = active ? '🗗' : '⛶';
+      document.querySelectorAll('[data-fs-toggle]').forEach(el => {
+        el.textContent = active ? '🗗 Quitter' : '⛶ Plein écran';
+      });
+    };
+
+    // Floating exit button for internal fullscreen (iOS / fallback)
+    let zenExit = document.getElementById('zen-fs-exit');
+    if (!zenExit) {
+      zenExit = document.createElement('button');
+      zenExit.id = 'zen-fs-exit';
+      zenExit.type = 'button';
+      zenExit.className = 'zen-fs-exit';
+      zenExit.setAttribute('aria-label', 'Quitter le plein écran');
+      zenExit.textContent = '🗗 Quitter';
+      zenExit.addEventListener('click', () => {
+        window.Adilou.Audio.playClick();
+        document.body.classList.remove('mobile-zen-fs');
+        if (getFsEl()) exitFs().catch(() => {});
+        syncFsIcon();
+        window.dispatchEvent(new Event('resize'));
+      });
+      document.body.appendChild(zenExit);
+    }
+
+    const toggleZenFallback = () => {
+      const nowOn = document.body.classList.toggle('mobile-zen-fs');
+      syncFsIcon();
+      window.dispatchEvent(new Event('resize'));
+      if (nowOn) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches && !window.matchMedia('(display-mode: fullscreen)').matches;
+        this.toast(isIOS
+          ? 'Plein écran actif ! Astuce iPhone/iPad : Partager → Sur l’écran d’accueil.'
+          : 'Mode plein écran actif ! Touche 🗗 Quitter en haut à droite.');
+      }
+    };
+
+    this.toggleFullscreen = () => {
+      window.Adilou.Audio.playClick();
+      if (getFsEl()) {
+        document.body.classList.remove('mobile-zen-fs');
+        exitFs().catch(() => {});
+        syncFsIcon();
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+      } else if (document.body.classList.contains('mobile-zen-fs')) {
+        document.body.classList.remove('mobile-zen-fs');
+        syncFsIcon();
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+      } else {
+        reqFs().then(() => {
+          setTimeout(() => {
+            if (!getFsEl()) {
+              toggleZenFallback();
+            } else {
+              syncFsIcon();
+              window.dispatchEvent(new Event('resize'));
+            }
+          }, 120);
+        }).catch(() => toggleZenFallback());
+      }
+    };
+
     const fsBtn = document.getElementById('hud-fullscreen-btn');
     if (fsBtn) {
-      if (!document.documentElement.requestFullscreen) {
-        fsBtn.classList.add('hidden');
-      } else {
-        fsBtn.addEventListener('click', () => {
-          window.Adilou.Audio.playClick();
-          if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
-          } else {
-            document.documentElement.requestFullscreen().catch(() => {});
-          }
-        });
-        document.addEventListener('fullscreenchange', () => {
-          const icon = document.getElementById('hud-fullscreen-icon');
-          if (icon) icon.textContent = document.fullscreenElement ? '🗗' : '⛶';
-        });
-      }
+      fsBtn.classList.remove('hidden');
+      fsBtn.addEventListener('click', () => this.toggleFullscreen());
+      document.addEventListener('fullscreenchange', syncFsIcon);
+      document.addEventListener('webkitfullscreenchange', syncFsIcon);
     }
 
     document.getElementById('hud-switch-btn')?.addEventListener('click', () => {
@@ -118,6 +184,7 @@ window.Adilou.App = {
   showScreen(name) {
     this.currentScreen = name;
     document.body.classList.remove('puzzle-fullscreen');
+    if (name === 'profiles') document.body.classList.remove('mobile-zen-fs');
     if (name !== 'kingdom') window.Adilou.Kingdom?.stop();
     if (name !== 'lab') window.Adilou.Lab?.stopLoops();
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));

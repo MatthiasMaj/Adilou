@@ -4,6 +4,21 @@ window.Adilou.Audio = {
   ctx: null,
   soundEnabled: true,
   voiceEnabled: true,
+  frVoice: null,
+
+  pickFrenchVoice() {
+    try {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      this.frVoice =
+        voices.find(v => /^fr[-_]?FR/i.test(v.lang)) ||
+        voices.find(v => /^fr/i.test(v.lang)) ||
+        null;
+      return this.frVoice;
+    } catch (_) {
+      return null;
+    }
+  },
 
   init() {
     try {
@@ -13,8 +28,22 @@ window.Adilou.Audio = {
     } catch (_) {
       // ignore
     }
+    if ('speechSynthesis' in window) {
+      this.pickFrenchVoice();
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', () => this.pickFrenchVoice());
+      } else {
+        window.speechSynthesis.onvoiceschanged = () => this.pickFrenchVoice();
+      }
+    }
     const unlock = () => {
       this.ensureCtx();
+      try {
+        if ('speechSynthesis' in window) {
+          this.pickFrenchVoice();
+          window.speechSynthesis.resume?.();
+        }
+      } catch (_) {}
       window.removeEventListener('pointerdown', unlock, true);
       window.removeEventListener('touchstart', unlock, true);
     };
@@ -138,15 +167,40 @@ window.Adilou.Audio = {
     if (!text) return;
     if (!this.voiceEnabled && !force) return;
     try {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const clean = String(text).replace(/[🎨🏠🔭🌿🧩🌻🎪⭐☀️🎟️🎉💡🔊🗣️]/g, '').trim();
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        this.playClick();
+        return;
+      }
+      const ss = window.speechSynthesis;
+      const clean = String(text)
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (!clean) return;
-      const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = 'fr-FR';
-      utter.rate = 0.96;
-      utter.pitch = 1.08;
-      window.speechSynthesis.speak(utter);
+
+      const doSpeak = () => {
+        try {
+          if (ss.paused && typeof ss.resume === 'function') ss.resume();
+          const utter = new SpeechSynthesisUtterance(clean);
+          utter.lang = 'fr-FR';
+          const v = this.frVoice || this.pickFrenchVoice();
+          if (v) utter.voice = v;
+          utter.rate = 0.96;
+          utter.pitch = 1.04;
+          utter.volume = 1;
+          ss.speak(utter);
+        } catch (_) {
+          // ignore mobile speech errors
+        }
+      };
+
+      if (ss.speaking || ss.pending) {
+        ss.cancel();
+        setTimeout(doSpeak, 45);
+      } else {
+        doSpeak();
+      }
     } catch (_) {
       // SpeechSynthesis can fail on headless/unsupported browsers; never block gameplay
     }

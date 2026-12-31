@@ -143,6 +143,7 @@ window.Adilou.Minigames = {
             <button type="button" class="btn btn-cream btn-sm" id="mg-to-hub">⬅️ Fête Foraine</button>
             <div class="game-stat-pill">⭐ Score : <span id="bl-score">0</span></div>
             <div class="game-stat-pill">⏱️ Temps : <span id="bl-time">35</span>s</div>
+            <button type="button" class="btn btn-purple btn-sm" id="bl-fullscreen" data-fs-toggle="1">⛶ Plein écran</button>
           </div>
           <canvas id="balloon-canvas"></canvas>
         </div>
@@ -150,6 +151,10 @@ window.Adilou.Minigames = {
     `;
 
     document.getElementById('mg-to-hub')?.addEventListener('click', () => this.renderHub());
+    document.getElementById('bl-fullscreen')?.addEventListener('click', () => {
+      window.Adilou.App?.toggleFullscreen?.();
+      setTimeout(() => sizeCanvas(), 120);
+    });
 
     const canvas = document.getElementById('balloon-canvas');
     const sizeCanvas = () => {
@@ -368,6 +373,7 @@ window.Adilou.Minigames = {
             <strong style="font-size:1.15rem;">🎨 Peinture</strong>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="btn btn-yellow btn-sm" id="paint-toggle-tools">🎨 Outils</button>
+              <button type="button" class="btn btn-purple btn-sm" id="paint-fullscreen" data-fs-toggle="1">⛶ Plein écran</button>
               <button type="button" class="btn btn-cream btn-sm" id="paint-clear">🗑️ Effacer</button>
               <button type="button" class="btn btn-green btn-sm" id="paint-save">💾 Enregistrer</button>
             </div>
@@ -537,6 +543,10 @@ window.Adilou.Minigames = {
       window.Adilou.App.toast('💾 Dessin enregistré !');
     });
     document.getElementById('paint-back')?.addEventListener('click', () => this.renderHub());
+    document.getElementById('paint-fullscreen')?.addEventListener('click', () => {
+      window.Adilou.App?.toggleFullscreen?.();
+      setTimeout(() => sizePaintCanvas(true), 120);
+    });
   },
 
   handleKeyboard(e) {
