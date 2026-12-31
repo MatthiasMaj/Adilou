@@ -49,8 +49,71 @@ window.Adilou.Voxel = {
     { id: 29, name: 'Lit', top: 35, side: 36, bot: 6, solid: true, mat: 'wood', interactive: 'bed', col: [0.88, 0.24, 0.24] },
     { id: 30, name: 'Échelle', top: 37, side: 37, bot: 37, solid: false, trans: true, climbable: true, mat: 'wood', col: [0.78, 0.56, 0.28] },
     { id: 31, name: 'TNT', top: 38, side: 39, bot: 38, solid: true, mat: 'tnt', explosive: true, col: [0.90, 0.20, 0.18] },
-    { id: 32, name: 'Lave', top: 40, side: 40, bot: 40, solid: false, glow: true, hazard: true, mat: 'water', col: [0.98, 0.42, 0.08] }
+    { id: 32, name: 'Lave', top: 40, side: 40, bot: 40, solid: false, glow: true, hazard: true, mat: 'water', col: [0.98, 0.42, 0.08] },
+    // Mini-Redstone blocks (IDs 33..43)
+    { id: 33, name: 'Fil Redstone', top: 41, side: 41, bot: 41, solid: false, trans: true, thin: 'wire', redstone: 'wire', power: false, mat: 'stone', col: [0.52, 0.08, 0.08] },
+    { id: 34, name: 'Fil Redstone ON', top: 42, side: 42, bot: 42, solid: false, trans: true, glow: true, thin: 'wire', redstone: 'wire', power: true, hidden: true, drop: 33, mat: 'stone', col: [1.0, 0.14, 0.14] },
+    { id: 35, name: 'Levier', top: 43, side: 43, bot: 43, solid: false, trans: true, thin: 'lever', interactive: 'lever', redstone: 'source', power: false, mat: 'stone', col: [0.55, 0.58, 0.62] },
+    { id: 36, name: 'Levier ON', top: 44, side: 44, bot: 44, solid: false, trans: true, glow: true, thin: 'lever', interactive: 'lever', redstone: 'source', power: true, hidden: true, drop: 35, mat: 'stone', col: [1.0, 0.25, 0.22] },
+    { id: 37, name: 'Plaque', top: 45, side: 45, bot: 45, solid: false, trans: true, thin: 'plate', redstone: 'plate', mat: 'stone', col: [0.68, 0.72, 0.76] },
+    { id: 38, name: 'Lampe RS', top: 46, side: 46, bot: 46, solid: true, redstone: 'lamp', power: false, mat: 'glass', col: [0.46, 0.34, 0.20] },
+    { id: 39, name: 'Lampe RS ON', top: 47, side: 47, bot: 47, solid: true, glow: true, redstone: 'lamp', power: true, hidden: true, drop: 38, mat: 'glass', col: [1.0, 0.90, 0.36] },
+    { id: 40, name: 'Porte NON', top: 48, side: 48, bot: 3, solid: true, redstone: 'gate', gate: 'NOT', mat: 'stone', col: [0.92, 0.30, 0.30] },
+    { id: 41, name: 'Porte ET', top: 49, side: 49, bot: 3, solid: true, redstone: 'gate', gate: 'AND', mat: 'stone', col: [0.22, 0.72, 0.42] },
+    { id: 42, name: 'Porte XOR', top: 50, side: 50, bot: 3, solid: true, redstone: 'gate', gate: 'XOR', mat: 'stone', col: [0.32, 0.56, 0.98] },
+    { id: 43, name: 'Clignotant', top: 51, side: 51, bot: 3, solid: true, glow: true, redstone: 'clock', mat: 'stone', col: [0.98, 0.58, 0.16] }
   ],
+
+  CODE_TIERS: [
+    { id: 1, label: 'GS / CP', ages: '5–7 ans', hasMoveY: false, hasBreak: false, hasLoop: false, hasIf: false, hasJs: false,
+      redstoneKit: [33, 35, 37, 38, 27, 26, 5, 17, 31],
+      tip: 'Relie un <strong>Levier</strong> ou une <strong>Plaque</strong> à une <strong>Lampe RS</strong> ou une <strong>Porte</strong> avec du <strong>Fil Redstone</strong> !' },
+    { id: 2, label: 'CE1 / CE2', ages: '7–9 ans', hasMoveY: true, hasBreak: true, hasLoop: true, hasIf: false, hasJs: false,
+      redstoneKit: [33, 35, 37, 38, 43, 27, 31, 5, 6],
+      tip: 'Utilise le <strong>Clignotant</strong> (alterne ON/OFF chaque seconde) pour faire clignoter un phare ou une guirlande !' },
+    { id: 3, label: 'CM1 / CM2', ages: '9–11 ans', hasMoveY: true, hasBreak: true, hasLoop: true, hasIf: true, hasJs: false,
+      redstoneKit: [33, 35, 37, 38, 40, 41, 43, 27, 31],
+      tip: 'Découvre les portes logiques : <strong>NON</strong> (inverse le signal) et <strong>ET</strong> (s’allume si <strong>2 entrées</strong> sont actives — idéal pour une serrure à 2 leviers) !' },
+    { id: 4, label: '6ᵉ / 5ᵉ', ages: '11–13 ans', hasMoveY: true, hasBreak: true, hasLoop: true, hasIf: true, hasJs: true,
+      redstoneKit: [33, 35, 37, 38, 40, 41, 42, 43, 27],
+      tip: 'Teste la porte <strong>XOR</strong> (va-et-vient : allumée si <em>exactement 1</em> interrupteur est actif) et passe à l’onglet <strong>Code JS</strong> !' },
+    { id: 5, label: '4ᵉ / 3ᵉ', ages: '13–15 ans', hasMoveY: true, hasBreak: true, hasLoop: true, hasIf: true, hasJs: true,
+      redstoneKit: [33, 35, 37, 38, 40, 41, 42, 43, 31],
+      tip: 'Défi binaire : construis un <strong>Demi-Additionneur</strong> avec 2 leviers (A, B) reliés à <strong>XOR</strong> (Somme) et <strong>ET</strong> (Retenue) !' }
+  ],
+
+  defaultTierForProfile(levelId) {
+    if (levelId === 'PS' || levelId === 'MS' || levelId === 'GS') return 1;
+    if (levelId === 'CP' || levelId === 'CE1') return 2;
+    if (levelId === 'CE2' || levelId === 'CM1') return 3;
+    return 4;
+  },
+
+  compileRobotJS(src, senseFn) {
+    const ops = [];
+    const MAX_OPS = 250;
+    const push = (op) => {
+      if (ops.length >= MAX_OPS) throw new Error('Limite de 250 actions atteinte (boucle infinie ?).');
+      ops.push(op);
+    };
+    const api = {
+      avancer: (n = 1) => { const c = Math.max(1, Math.min(20, Math.floor(n))); for (let i = 0; i < c; i++) push({ cmd: 'fwd' }); },
+      gauche: () => push({ cmd: 'left' }),
+      droite: () => push({ cmd: 'right' }),
+      monter: (n = 1) => { const c = Math.max(1, Math.min(12, Math.floor(n))); for (let i = 0; i < c; i++) push({ cmd: 'up' }); },
+      descendre: (n = 1) => { const c = Math.max(1, Math.min(12, Math.floor(n))); for (let i = 0; i < c; i++) push({ cmd: 'down' }); },
+      poser: (name = 'briques') => push({ cmd: 'place', arg: String(name) }),
+      casser: () => push({ cmd: 'break' }),
+      torche: () => push({ cmd: 'place', arg: 'torche' }),
+      devant: () => (senseFn ? senseFn('front') : 'air'),
+      dessous: () => (senseFn ? senseFn('down') : 'bloc')
+    };
+    const safeGuard = 'let __it = 0; ';
+    const guarded = String(src || '').replace(/\b(while|for)\s*\(([^)]*)\)\s*\{/g, (_, kw, cond) => `${kw}(${cond}){ if(++__it>600) throw new Error('Boucle trop longue !');`);
+    const fn = new Function('avancer','gauche','droite','monter','descendre','poser','casser','torche','devant','dessous', safeGuard + guarded);
+    fn(api.avancer, api.gauche, api.droite, api.monter, api.descendre, api.poser, api.casser, api.torche, api.devant, api.dessous);
+    return ops;
+  },
 
   ITEMS: [
     { id: 101, name: 'Bâton', kind: 'mat', color: '#8f5f30', glyph: 'stick' },
@@ -103,7 +166,16 @@ window.Adilou.Voxel = {
     { out: 140, qty: 1, ing: [[5, 2], [101, 1]], cat: 'Outils' },
     { out: 141, qty: 1, ing: [[17, 2], [101, 1]], cat: 'Outils' },
     { out: 142, qty: 1, ing: [[104, 2], [101, 1]], cat: 'Outils' },
-    { out: 143, qty: 1, ing: [[106, 2], [101, 1]], cat: 'Outils' }
+    { out: 143, qty: 1, ing: [[106, 2], [101, 1]], cat: 'Outils' },
+    // Mini-Redstone
+    { out: 33, qty: 6, ing: [[102, 1], [104, 1]], cat: 'Élec' },
+    { out: 35, qty: 1, ing: [[101, 1], [17, 1]], cat: 'Élec' },
+    { out: 37, qty: 2, ing: [[17, 2]], cat: 'Élec' },
+    { out: 38, qty: 1, ing: [[8, 1], [33, 2], [102, 1]], cat: 'Élec' },
+    { out: 40, qty: 1, ing: [[33, 1], [26, 1], [17, 1]], cat: 'Élec' },
+    { out: 41, qty: 1, ing: [[33, 2], [17, 1]], cat: 'Élec' },
+    { out: 42, qty: 1, ing: [[33, 2], [104, 1]], cat: 'Élec' },
+    { out: 43, qty: 1, ing: [[33, 2], [26, 1]], cat: 'Élec' }
   ],
 
   STARTER_BAG: { 5: 16, 26: 10, 23: 1, 29: 1, 110: 1, 140: 1, 107: 6 },
@@ -120,7 +192,10 @@ window.Adilou.Voxel = {
     { id: 'craft_tool', text: 'Fabrique un objet au Craft', special: 'craft', goal: 1, reward: 15 },
     { id: 'place_torch', text: 'Pose une Torche', blockId: 26, goal: 1, reward: 10 },
     { id: 'sleep_bed', text: 'Dors dans un Lit', special: 'sleep', goal: 1, reward: 15 },
-    { id: 'explode_tnt', text: 'Fais exploser un bloc TNT !', special: 'tnt', goal: 1, reward: 20 }
+    { id: 'explode_tnt', text: 'Fais exploser un bloc TNT !', special: 'tnt', goal: 1, reward: 20 },
+    { id: 'redstone_lamp', text: 'Allume une Lampe Redstone', special: 'rs_lamp', goal: 1, reward: 15 },
+    { id: 'redstone_gate', text: 'Active une porte logique (NON/ET/XOR)', special: 'rs_gate', goal: 1, reward: 20 },
+    { id: 'robot_run', text: 'Lance ton Robot-Bâtisseur', special: 'robot', goal: 1, reward: 15 }
   ],
 
   DEFAULT_HOTBAR: [1, 3, 4, 5, 6, 8, 26, 23, 31],
@@ -508,6 +583,82 @@ window.Adilou.Voxel = {
       noise(['#f97316', '#ef4444', '#fb923c', '#facc15', '#dc2626'], 401);
       ctx.fillStyle = '#fef08a'; ctx.fillRect(3, 4, 4, 2); ctx.fillRect(9, 10, 4, 2);
     });
+    // 41: Fil Redstone OFF
+    tile(41, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = '#5c0e0e'; ctx.fillRect(6, 0, 4, 16); ctx.fillRect(0, 6, 16, 4);
+      ctx.fillStyle = '#8b1a1a'; ctx.fillRect(5, 5, 6, 6);
+    });
+    // 42: Fil Redstone ON
+    tile(42, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(6, 0, 4, 16); ctx.fillRect(0, 6, 16, 4);
+      ctx.fillStyle = '#ff6b6b'; ctx.fillRect(5, 5, 6, 6);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(7, 7, 2, 2);
+    });
+    // 43: Levier OFF
+    tile(43, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(4, 11, 8, 4);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(6, 4, 3, 8);
+      ctx.fillStyle = '#475569'; ctx.fillRect(5, 3, 5, 3);
+    });
+    // 44: Levier ON
+    tile(44, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(4, 11, 8, 4);
+      ctx.fillStyle = '#92400e'; ctx.fillRect(8, 4, 3, 8);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(7, 2, 5, 3);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(9, 3, 2, 1);
+    });
+    // 45: Plaque pression
+    tile(45, () => {
+      noise(['#94a3b8', '#cbd5e1', '#64748b'], 451);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.strokeRect(1.5, 1.5, 13, 13);
+    });
+    // 46: Lampe Redstone OFF
+    tile(46, () => {
+      ctx.fillStyle = '#451a03'; ctx.fillRect(0, 0, 16, 16);
+      noise(['#78350f', '#5c2d0c', '#92400e'], 461);
+      ctx.strokeStyle = '#291506'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
+      ctx.fillStyle = '#451a03'; ctx.fillRect(7, 1, 2, 14); ctx.fillRect(1, 7, 14, 2);
+    });
+    // 47: Lampe Redstone ON
+    tile(47, () => {
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(0, 0, 16, 16);
+      noise(['#fef08a', '#fde047', '#fffbeb', '#fbbf24'], 471);
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
+    });
+    // 48: Porte NON (red)
+    tile(48, () => {
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(2, 2, 12, 12);
+      ctx.fillStyle = '#fff'; ctx.fillRect(4, 6, 8, 4);
+      ctx.fillStyle = '#7f1d1d'; ctx.fillRect(5, 7, 6, 2);
+    });
+    // 49: Porte ET (green)
+    tile(49, () => {
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(2, 2, 12, 12);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(4, 5, 3, 6); ctx.fillRect(5, 5, 2, 2); ctx.fillRect(5, 9, 2, 2);
+      ctx.fillRect(9, 5, 3, 6); ctx.fillRect(10, 6, 2, 4);
+    });
+    // 50: Porte XOR (blue)
+    tile(50, () => {
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(2, 2, 12, 12);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(3, 5, 2, 2); ctx.fillRect(5, 7, 2, 2); ctx.fillRect(3, 9, 2, 2); ctx.fillRect(7, 5, 2, 2); ctx.fillRect(7, 9, 2, 2);
+      ctx.fillRect(10, 5, 3, 6);
+    });
+    // 51: Clignotant (orange clock)
+    tile(51, () => {
+      ctx.fillStyle = '#451a03'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#f97316'; ctx.fillRect(2, 2, 12, 12);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(7, 4, 2, 5); ctx.fillRect(7, 7, 4, 2);
+      ctx.fillStyle = '#fff'; ctx.fillRect(7, 7, 2, 2);
+    });
 
     this.atlasCanvas = c;
     return c;
@@ -578,7 +729,7 @@ window.Adilou.Voxel = {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    if (block.id >= 100 || block.thin === 'torch') {
+    if (block.id >= 100 || block.thin) {
       const img = new Image();
       img.onload = () => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1409,6 +1560,7 @@ window.Adilou.Voxel = {
           <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
             <button type="button" class="btn ${startMode === 'adventure' ? 'btn-orange' : 'btn-green'} btn-sm" id="vx-mode">${startMode === 'adventure' ? '⚔️ Aventure' : '🎨 Créatif'}</button>
             <button type="button" class="btn btn-cream btn-sm" id="vx-craft-btn">🔨 Craft</button>
+            <button type="button" class="btn btn-yellow btn-sm" id="vx-code-btn">🤖 Code &amp; Élec</button>
             <button type="button" class="btn btn-cream btn-sm ${startMode === 'adventure' ? '' : 'hidden'}" id="vx-mobs-btn">${vxSave.monsters ? '🧟 ON' : '🧟 OFF'}</button>
             <button type="button" class="btn btn-yellow btn-sm" id="vx-daynight">☀️ Jour</button>
             <button type="button" class="btn btn-purple btn-sm" id="vx-fly">🪽 Voler</button>
@@ -1470,6 +1622,9 @@ window.Adilou.Voxel = {
               <div class="voxel-craft-list hidden" id="vx-craft-list"></div>
             </div>
           </div>
+
+          <!-- Code & Electronics side drawer (GS -> 3e) -->
+          <aside class="vx-code-panel hidden" id="vx-code-panel" aria-label="Robot-Bâtisseur et Mini-Redstone"></aside>
 
           <div id="vx-webgl-fallback" class="voxel-fallback hidden">
             <h3>😢 WebGL indisponible</h3>
@@ -1678,6 +1833,7 @@ window.Adilou.Voxel = {
     const initMode = vxData.mode === 'adventure' ? 'adventure' : 'creative';
     const initBag = vxData.bag && typeof vxData.bag === 'object' ? Object.assign({}, vxData.bag) : Object.assign({}, this.STARTER_BAG);
     const initHotbar = initMode === 'adventure' ? this.ADVENTURE_HOTBAR.slice() : this.DEFAULT_HOTBAR.slice();
+    const initTier = (vxData.codeTier >= 1 && vxData.codeTier <= 5) ? vxData.codeTier : this.defaultTierForProfile(profile.level);
 
     const state = {
       active: true,
@@ -1686,6 +1842,21 @@ window.Adilou.Voxel = {
       monsters: !!vxData.monsters,
       bag: initBag,
       home: vxData.home || null,
+      codeTier: initTier,
+      codeOpen: false,
+      codeTab: 'blocks', // 'blocks' | 'js' | 'elec'
+      codeProg: [], // [{ op, arg }]
+      codeRunning: false,
+      codeStepIdx: -1,
+      codeQueue: [],
+      codeTimer: 0,
+      codeJsText: `// Robot-Bâtisseur (${profile.level}) — Exemple : mur en briques\nfor (let i = 0; i < 4; i++) {\n  poser('briques');\n  avancer();\n}`,
+      codePlaceBlock: 6,
+      robot: null, // { x, y, z, dir (0:+z, 1:+x, 2:-z, 3:-x) }
+      redstoneNodes: new Map(),
+      rsAccum: 0,
+      clockOn: false,
+      clockAccum: 0,
       hp: 20,
       maxHp: 20,
       hurtCooldown: 0,
@@ -1793,6 +1964,9 @@ window.Adilou.Voxel = {
       const lx = x - cx * CS;
       const lz = z - cz * CS;
       ch.data[lx + CS * (lz + CS * y)] = id;
+      const rsKey = `${x},${y},${z}`;
+      if (id >= 33 && id <= 43) state.redstoneNodes.set(rsKey, { x, y, z, id });
+      else state.redstoneNodes.delete(rsKey);
       if (markDirty) {
         ch.dirty = true;
         if (lx === 0) markChunkDirty(cx - 1, cz);
@@ -1923,13 +2097,19 @@ window.Adilou.Voxel = {
             const target = b.trans ? tr : op;
             const glow = b.glow ? 1.0 : 0.0;
 
-            // Thin centered 3D stick geometry for Torches!
-            if (b.thin === 'torch') {
+            // Thin geometry for Torches, Redstone Wires, Pressure Plates & Levers!
+            if (b.thin) {
               const tIdx = b.side;
               const u0 = (tIdx % 16) * UV_UNIT + EPS;
               const v0 = Math.floor(tIdx / 16) * UV_UNIT + EPS;
               const u1 = u0 + UV_UNIT - EPS * 2;
               const v1 = v0 + UV_UNIT - EPS * 2;
+              let bx0 = 0.40, bx1 = 0.60, by0 = 0, by1 = 0.68, bz0 = 0.40, bz1 = 0.60, sh = 1.0, glw = glow;
+              if (b.thin === 'torch') { sh = 1.0; glw = 1.0; }
+              else if (b.thin === 'wire') { bx0 = 0.16; bx1 = 0.84; by0 = 0; by1 = 0.12; bz0 = 0.16; bz1 = 0.84; glw = b.power ? 1.0 : 0.0; }
+              else if (b.thin === 'plate') { bx0 = 0.08; bx1 = 0.92; by0 = 0; by1 = 0.14; bz0 = 0.08; bz1 = 0.92; }
+              else if (b.thin === 'lever') { bx0 = 0.32; bx1 = 0.68; by0 = 0; by1 = 0.52; bz0 = 0.32; bz1 = 0.68; glw = b.power ? 1.0 : 0.0; }
+              const sx = bx1 - bx0, sy = by1 - by0, sz = bz1 - bz0;
               for (let fi = 0; fi < 6; fi++) {
                 const f = FACES[fi];
                 for (let k = 0; k < 6; k++) {
@@ -1937,9 +2117,9 @@ window.Adilou.Voxel = {
                   const v = f.verts[qi];
                   const uv = UVS[qi];
                   target.push(
-                    x + 0.40 + v[0] * 0.20, y + v[1] * 0.68, z + 0.40 + v[2] * 0.20,
+                    x + bx0 + v[0] * sx, y + by0 + v[1] * sy, z + bz0 + v[2] * sz,
                     uv[0] ? u1 : u0, uv[1] ? v1 : v0,
-                    1.0, 1.0
+                    sh * f.shade, glw
                   );
                 }
               }
@@ -2763,6 +2943,16 @@ window.Adilou.Voxel = {
           checkMissions('sleep', 29, hit.y);
           return;
         }
+        if (hit.id === 35 || hit.id === 36) {
+          const nextLev = hit.id === 35 ? 36 : 35;
+          setV(hit.x, hit.y, hit.z, nextLev, true);
+          recordEditInIndex(hit.x, hit.y, hit.z, nextLev);
+          window.Adilou.Storage.saveVoxelEdit(hit.x, hit.y, hit.z, nextLev);
+          this.playBlockSound('stone', nextLev === 36);
+          stepRedstone();
+          rebuildDirty(8);
+          return;
+        }
         if (hit.id === 31) {
           detonateTNT(hit.x, hit.y, hit.z);
           return;
@@ -3042,6 +3232,405 @@ window.Adilou.Voxel = {
     document.getElementById('vx-tab-items')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); setInvTab('items'); });
     document.getElementById('vx-tab-craft')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); setInvTab('craft'); });
     document.getElementById('vx-craft-btn')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); toggleInventory(true, 'craft'); });
+
+    // ------------------------------------------------------------------
+    // MINI-REDSTONE SIGNAL PROPAGATION ENGINE (O(redstone blocks))
+    // ------------------------------------------------------------------
+    const N6 = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    const stepRedstone = () => {
+      if (state.redstoneNodes.size === 0) return;
+      const activeSources = new Set();
+      const nodes = Array.from(state.redstoneNodes.values());
+      const entityOnPlate = (px, py, pz) => {
+        if (Math.hypot(state.px - (px + 0.5), state.pz - (pz + 0.5)) < 0.78 && Math.abs((state.py - FEET) - py) < 1.2) return true;
+        for (const m of state.mobs) {
+          if (Math.hypot(m.x - (px + 0.5), m.z - (pz + 0.5)) < 0.8) {
+            const my = getLiveGroundY(m.x, m.z);
+            if (Math.abs(my - py) < 1.3) return true;
+          }
+        }
+        return false;
+      };
+
+      for (const n of nodes) {
+        if (n.id === 36 || (n.id === 43 && state.clockOn) || (n.id === 37 && entityOnPlate(n.x, n.y, n.z))) {
+          activeSources.add(`${n.x},${n.y},${n.z}`);
+        }
+      }
+
+      const bfsFrom = (seeds, poweredSet) => {
+        const q = [];
+        for (const k of seeds) {
+          const [x, y, z] = k.split(',').map(Number);
+          q.push({ x, y, z, d: 0 });
+        }
+        while (q.length) {
+          const cur = q.shift();
+          if (cur.d >= 14) continue;
+          for (const [dx, dy, dz] of N6) {
+            const nx = cur.x + dx, ny = cur.y + dy, nz = cur.z + dz;
+            const nk = `${nx},${ny},${nz}`;
+            if (poweredSet.has(nk)) continue;
+            const nid = getV(nx, ny, nz);
+            if (nid === 33 || nid === 34) {
+              poweredSet.add(nk);
+              q.push({ x: nx, y: ny, z: nz, d: cur.d + 1 });
+            }
+          }
+        }
+      };
+
+      const powered = new Set(activeSources);
+      bfsFrom(activeSources, powered);
+
+      // Evaluate logic gates (NON, ET, XOR)
+      const activeGates = [];
+      let gateActivated = false;
+      for (const n of nodes) {
+        if (n.id !== 40 && n.id !== 41 && n.id !== 42) continue;
+        let inCount = 0;
+        for (const [dx, dy, dz] of N6) {
+          const nk = `${n.x + dx},${n.y + dy},${n.z + dz}`;
+          if (powered.has(nk)) inCount += 1;
+        }
+        const out = n.id === 40 ? (inCount === 0) : (n.id === 41 ? (inCount >= 2) : (inCount % 2 === 1));
+        if (out) {
+          const gk = `${n.x},${n.y},${n.z}`;
+          activeGates.push(gk);
+          powered.add(gk);
+          if (inCount > 0 || n.id === 40) gateActivated = true;
+        }
+      }
+      if (activeGates.length > 0) bfsFrom(activeGates, powered);
+
+      // Update wires, lamps, adjacent doors & TNT
+      let changed = false;
+      let lampLit = false;
+      const toDetonate = [];
+      for (const n of nodes) {
+        const k = `${n.x},${n.y},${n.z}`;
+        if (n.id === 33 || n.id === 34) {
+          const next = powered.has(k) ? 34 : 33;
+          if (next !== n.id) { setV(n.x, n.y, n.z, next, true); changed = true; }
+        } else if (n.id === 38 || n.id === 39) {
+          let isPow = false;
+          for (const [dx, dy, dz] of N6) if (powered.has(`${n.x + dx},${n.y + dy},${n.z + dz}`)) { isPow = true; break; }
+          const next = isPow ? 39 : 38;
+          if (next !== n.id) { setV(n.x, n.y, n.z, next, true); changed = true; if (isPow) lampLit = true; }
+        }
+      }
+      // Check doors & TNT touching powered redstone
+      for (const pk of powered) {
+        const [px, py, pz] = pk.split(',').map(Number);
+        for (const [dx, dy, dz] of N6) {
+          const nx = px + dx, ny = py + dy, nz = pz + dz;
+          const nid = getV(nx, ny, nz);
+          if (nid === 27) { setV(nx, ny, nz, 28, true); changed = true; }
+          else if (nid === 31) toDetonate.push([nx, ny, nz]);
+        }
+      }
+      for (const [tx, ty, tz] of toDetonate) detonateTNT(tx, ty, tz);
+      if (changed) rebuildDirty(12);
+      if (lampLit) checkMissions('rs_lamp', 39, state.py);
+      if (gateActivated) checkMissions('rs_gate', 41, state.py);
+    };
+
+    // ------------------------------------------------------------------
+    // 3D ROBOT-BÂTISSEUR + GS -> 3e CODE & ELECTRONICS DRAWER
+    // ------------------------------------------------------------------
+    const codePanelEl = document.getElementById('vx-code-panel');
+    const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // +z, +x, -z, -x
+
+    const summonRobot = () => {
+      const rx = Math.floor(state.px + Math.sin(state.yaw) * 3);
+      const rz = Math.floor(state.pz + Math.cos(state.yaw) * 3);
+      const ry = Math.max(1, Math.floor(getLiveGroundY(rx, rz)));
+      const dir = Math.abs(Math.sin(state.yaw)) > Math.abs(Math.cos(state.yaw))
+        ? (Math.sin(state.yaw) > 0 ? 1 : 3)
+        : (Math.cos(state.yaw) > 0 ? 0 : 2);
+      state.robot = { x: rx, y: ry, z: rz, dir };
+      spawnParticles(rx, ry, rz, { col: [0.18, 0.86, 0.98] }, 12);
+      window.Adilou.Audio.playPop();
+    };
+
+    const senseRobot = (where) => {
+      if (!state.robot) summonRobot();
+      const r = state.robot;
+      const [dx, dz] = DIRS[r.dir];
+      const tx = where === 'front' ? r.x + dx : r.x;
+      const ty = where === 'front' ? r.y : r.y - 1;
+      const tz = where === 'front' ? r.z + dz : r.z;
+      const id = getV(tx, ty, tz);
+      if (id === 0) return 'air';
+      if (id === 10) return 'eau';
+      return 'bloc';
+    };
+
+    const blockNameToId = (name) => {
+      const n = String(name || '').toLowerCase();
+      if (n.includes('torch')) return 26;
+      if (n.includes('planch') || n.includes('bois')) return 5;
+      if (n.includes('pierre') || n.includes('pav')) return 17;
+      if (n.includes('verre')) return 8;
+      if (n.includes('or')) return 12;
+      if (n.includes('diam')) return 13;
+      if (n.includes('lamp')) return 38;
+      if (n.includes('tnt')) return 31;
+      if (n.includes('fil')) return 33;
+      if (n.includes('lev')) return 35;
+      if (n.includes('herbe')) return 1;
+      return 6; // briques
+    };
+
+    const execRobotOp = (op) => {
+      if (!state.robot) summonRobot();
+      const r = state.robot;
+      const [dx, dz] = DIRS[r.dir];
+      if (op.cmd === 'fwd') {
+        const nx = r.x + dx, nz = r.z + dz;
+        if (!isSolidAt(nx + 0.5, r.y + 0.2, nz + 0.5)) { r.x = nx; r.z = nz; }
+        else if (!isSolidAt(nx + 0.5, r.y + 1.2, nz + 0.5)) { r.x = nx; r.y += 1; r.z = nz; }
+      } else if (op.cmd === 'left') { r.dir = (r.dir + 1) % 4; }
+      else if (op.cmd === 'right') { r.dir = (r.dir + 3) % 4; }
+      else if (op.cmd === 'up') { r.y = Math.min(this.WY - 2, r.y + 1); }
+      else if (op.cmd === 'down') { r.y = Math.max(1, r.y - 1); }
+      else if (op.cmd === 'place') {
+        const bid = typeof op.arg === 'number' ? op.arg : blockNameToId(op.arg);
+        const px = r.x + dx, py = r.y, pz = r.z + dz;
+        if (this.inBounds(px, py, pz)) {
+          setV(px, py, pz, bid, true);
+          recordEditInIndex(px, py, pz, bid);
+          window.Adilou.Storage.saveVoxelEdit(px, py, pz, bid);
+          rebuildDirty(8);
+          stepRedstone();
+          this.playBlockSound('stone', false);
+        }
+      } else if (op.cmd === 'break') {
+        const bx = r.x + dx, by = r.y, bz = r.z + dz;
+        if (by > 0 && this.inBounds(bx, by, bz) && getV(bx, by, bz)) {
+          setV(bx, by, bz, 0, true);
+          recordEditInIndex(bx, by, bz, 0);
+          window.Adilou.Storage.saveVoxelEdit(bx, by, bz, 0);
+          rebuildDirty(8);
+          this.playBlockSound('stone', true);
+        }
+      }
+      if (typeof op.srcIdx === 'number') state.codeStepIdx = op.srcIdx;
+    };
+
+    const getTierDef = () => this.CODE_TIERS.find(t => t.id === state.codeTier) || this.CODE_TIERS[0];
+
+    const loadExampleForTier = () => {
+      const t = getTierDef();
+      if (state.codeTab === 'js' && t.hasJs) {
+        if (state.codeTier === 4) {
+          state.codeJsText = `// 6e/5e : Petite tour avec boucle\nfor (let h = 0; h < 3; h++) {\n  for (let i = 0; i < 4; i++) {\n    poser('briques');\n    avancer();\n    droite();\n  }\n  monter();\n}`;
+        } else {
+          state.codeJsText = `// 4e/3e : Pont automatique avec condition\nfunction poserSiEau() {\n  if (devant() === 'eau') poser('planches');\n  else poser('briques');\n}\nfor (let i = 0; i < 5; i++) {\n  poserSiEau();\n  avancer();\n}`;
+        }
+        renderCodePanel();
+        return;
+      }
+      if (t.id === 1) {
+        state.codeProg = [{ op: 'place', arg: 6 }, { op: 'fwd' }, { op: 'place', arg: 26 }, { op: 'fwd' }, { op: 'left' }, { op: 'fwd' }];
+      } else if (t.id === 2) {
+        state.codeProg = [{ op: 'loop', count: 4, inner: 'place' }, { op: 'up' }, { op: 'place', arg: 26 }];
+      } else {
+        state.codeProg = [{ op: 'if_water' }, { op: 'loop', count: 4, inner: 'place' }, { op: 'right' }, { op: 'place', arg: 38 }];
+      }
+      renderCodePanel();
+    };
+
+    const runCodeProgram = () => {
+      if (!state.robot) summonRobot();
+      state.codeQueue = [];
+      state.codeRunning = true;
+      state.codeStepIdx = -1;
+      if (state.codeTab === 'js') {
+        try {
+          state.codeQueue = this.compileRobotJS(state.codeJsText, senseRobot);
+        } catch (err) {
+          state.codeRunning = false;
+          window.Adilou.App.toast(`⚠️ Erreur code : ${err.message}`);
+          renderCodePanel();
+          return;
+        }
+      } else {
+        state.codeProg.forEach((step, idx) => {
+          if (step.op === 'loop') {
+            const n = Math.max(1, Math.min(10, step.count || 3));
+            for (let k = 0; k < n; k++) {
+              if (step.inner === 'place') state.codeQueue.push({ cmd: 'place', arg: state.codePlaceBlock, srcIdx: idx });
+              state.codeQueue.push({ cmd: 'fwd', srcIdx: idx });
+            }
+          } else if (step.op === 'if_water') {
+            if (senseRobot('front') === 'eau') state.codeQueue.push({ cmd: 'place', arg: 5, srcIdx: idx });
+            else state.codeQueue.push({ cmd: 'fwd', srcIdx: idx });
+          } else {
+            state.codeQueue.push({ cmd: step.op, arg: step.arg, srcIdx: idx });
+          }
+        });
+      }
+      if (state.codeQueue.length === 0) {
+        state.codeRunning = false;
+        window.Adilou.App.toast('Ajoute au moins une instruction !');
+        return;
+      }
+      state.codeTimer = 0.05;
+      window.Adilou.Audio.playClick();
+      checkMissions('robot', 0, state.py);
+      renderCodePanel();
+    };
+
+    const renderCodePanel = () => {
+      if (!codePanelEl) return;
+      codePanelEl.classList.toggle('hidden', !state.codeOpen);
+      if (!state.codeOpen) return;
+      const t = getTierDef();
+      if (state.codeTab === 'js' && !t.hasJs) state.codeTab = 'blocks';
+
+      const tiersHtml = this.CODE_TIERS.map(tr =>
+        `<button type="button" class="vx-tier-btn ${tr.id === t.id ? 'active' : ''}" data-tier="${tr.id}">${tr.label}</button>`
+      ).join('');
+
+      let bodyHtml = '';
+      if (state.codeTab === 'blocks') {
+        const palBtns = [
+          { op: 'fwd', label: '⬆️ Avancer' },
+          { op: 'left', label: '↩️ Gauche' },
+          { op: 'right', label: '↪️ Droite' },
+          { op: 'place', arg: state.codePlaceBlock, label: '🧱 Poser' },
+          { op: 'place', arg: 26, label: '💡 Torche' }
+        ];
+        if (t.hasMoveY) {
+          palBtns.push({ op: 'up', label: '🔼 Monter' });
+          palBtns.push({ op: 'down', label: '🔽 Descendre' });
+        }
+        if (t.hasBreak) palBtns.push({ op: 'break', label: '🔨 Casser' });
+        if (t.hasLoop) palBtns.push({ op: 'loop', count: 4, inner: 'place', label: '🔁 Répéter 4× (Poser+Avancer)' });
+        if (t.hasIf) palBtns.push({ op: 'if_water', label: '❓ Si eau → Pont, sinon Avancer' });
+
+        const progHtml = state.codeProg.length === 0
+          ? `<div class="vx-prog-empty">Clique sur les blocs ci-dessus ou sur <strong>💡 Exemple</strong> !</div>`
+          : state.codeProg.map((s, idx) => {
+            let lbl = s.op;
+            if (s.op === 'fwd') lbl = '⬆️ Avancer';
+            else if (s.op === 'left') lbl = '↩️ Gauche';
+            else if (s.op === 'right') lbl = '↪️ Droite';
+            else if (s.op === 'up') lbl = '🔼 Monter';
+            else if (s.op === 'down') lbl = '🔽 Descendre';
+            else if (s.op === 'break') lbl = '🔨 Casser devant';
+            else if (s.op === 'place') lbl = `🧱 Poser ${this.getBlock(s.arg)?.name || 'bloc'}`;
+            else if (s.op === 'loop') lbl = `🔁 Répéter ${s.count}× (Poser + Avancer)`;
+            else if (s.op === 'if_water') lbl = '❓ Si eau → Pont, sinon Avancer';
+            return `<div class="vx-prog-step ${state.codeStepIdx === idx ? 'running' : ''}"><span>${idx + 1}. ${lbl}</span><button type="button" data-del-step="${idx}">✕</button></div>`;
+          }).join('');
+
+        bodyHtml = `
+          <div class="vx-code-palette">${palBtns.map((b, i) => `<button type="button" class="vx-cmd-btn" data-add-cmd="${i}">${b.label}</button>`).join('')}</div>
+          <div class="vx-prog-list">${progHtml}</div>
+          <div class="vx-code-actions">
+            <button type="button" class="btn btn-green btn-sm" id="vx-run-code">▶️ Lancer</button>
+            <button type="button" class="btn btn-cream btn-sm" id="vx-stop-code">⏹️ Stop</button>
+            <button type="button" class="btn btn-yellow btn-sm" id="vx-ex-code">💡 Exemple</button>
+            <button type="button" class="btn btn-cream btn-sm" id="vx-clr-code">🗑️</button>
+            <button type="button" class="btn btn-purple btn-sm" id="vx-call-robot">📍 Robot</button>
+          </div>`;
+
+        setTimeout(() => {
+          codePanelEl.querySelectorAll('[data-add-cmd]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const p = palBtns[Number(btn.dataset.addCmd)];
+              if (p) state.codeProg.push(Object.assign({}, p));
+              window.Adilou.Audio.playClick();
+              renderCodePanel();
+            });
+          });
+        }, 0);
+      } else if (state.codeTab === 'js') {
+        bodyHtml = `
+          <div class="vx-js-help">Fonctions : <code>avancer(n)</code> <code>gauche()</code> <code>droite()</code> <code>monter()</code> <code>descendre()</code> <code>poser('briques')</code> <code>casser()</code> <code>devant()</code></div>
+          <textarea id="vx-js-editor" class="vx-js-editor" spellcheck="false"></textarea>
+          <div class="vx-code-actions">
+            <button type="button" class="btn btn-green btn-sm" id="vx-run-code">▶️ Lancer JS</button>
+            <button type="button" class="btn btn-yellow btn-sm" id="vx-ex-code">💡 Exemple</button>
+            <button type="button" class="btn btn-purple btn-sm" id="vx-call-robot">📍 Robot</button>
+          </div>`;
+      } else {
+        const truth = t.id >= 5
+          ? `<table class="vx-truth-table"><tr><th>A</th><th>B</th><th>XOR (Somme)</th><th>ET (Retenue)</th></tr><tr><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>1</td><td>0</td><td>1</td></tr></table>`
+          : (t.id >= 3
+            ? `<table class="vx-truth-table"><tr><th>A</th><th>B</th><th>NON A</th><th>A ET B</th><th>A XOR B</th></tr><tr><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td></tr></table>`
+            : `<div class="vx-prog-empty">Astuce : clique droit sur un <strong>Levier</strong> pour l’allumer / l’éteindre, ou marche sur une <strong>Plaque</strong> !</div>`);
+        bodyHtml = `
+          <div class="vx-elec-tip">${t.tip}</div>
+          ${truth}
+          <button type="button" class="btn btn-orange btn-sm" id="vx-load-rs-kit" style="width:100%;justify-content:center;margin-top:8px;">🎒 Charger Kit Électronique (${t.label})</button>`;
+      }
+
+      codePanelEl.innerHTML = `
+        <div class="vx-cp-head">
+          <strong>🤖 Code &amp; Électronique</strong>
+          <button type="button" class="btn btn-cream btn-sm" id="vx-code-close">✕</button>
+        </div>
+        <div class="vx-tier-bar">${tiersHtml}</div>
+        <div class="vx-cp-tabs">
+          <button type="button" class="btn btn-sm ${state.codeTab === 'blocks' ? 'btn-yellow' : 'btn-cream'}" data-ctab="blocks">🧩 Blocs</button>
+          ${t.hasJs ? `<button type="button" class="btn btn-sm ${state.codeTab === 'js' ? 'btn-yellow' : 'btn-cream'}" data-ctab="js">💻 Code JS</button>` : ''}
+          <button type="button" class="btn btn-sm ${state.codeTab === 'elec' ? 'btn-yellow' : 'btn-cream'}" data-ctab="elec">⚡ Élec</button>
+        </div>
+        <div class="vx-cp-body">${bodyHtml}</div>`;
+
+      const jsEd = document.getElementById('vx-js-editor');
+      if (jsEd) {
+        jsEd.value = state.codeJsText;
+        jsEd.addEventListener('input', () => { state.codeJsText = jsEd.value; });
+      }
+      document.getElementById('vx-code-close')?.addEventListener('click', () => { state.codeOpen = false; renderCodePanel(); });
+      codePanelEl.querySelectorAll('[data-tier]').forEach(btn => btn.addEventListener('click', () => {
+        state.codeTier = Number(btn.dataset.tier);
+        window.Adilou.Storage.saveVoxelState({ codeTier: state.codeTier });
+        window.Adilou.Audio.playClick();
+        renderCodePanel();
+      }));
+      codePanelEl.querySelectorAll('[data-ctab]').forEach(btn => btn.addEventListener('click', () => {
+        state.codeTab = btn.dataset.ctab;
+        window.Adilou.Audio.playClick();
+        renderCodePanel();
+      }));
+      codePanelEl.querySelectorAll('[data-del-step]').forEach(btn => btn.addEventListener('click', () => {
+        state.codeProg.splice(Number(btn.dataset.delStep), 1);
+        renderCodePanel();
+      }));
+      document.getElementById('vx-run-code')?.addEventListener('click', runCodeProgram);
+      document.getElementById('vx-stop-code')?.addEventListener('click', () => { state.codeRunning = false; state.codeQueue = []; state.codeStepIdx = -1; renderCodePanel(); });
+      document.getElementById('vx-ex-code')?.addEventListener('click', loadExampleForTier);
+      document.getElementById('vx-clr-code')?.addEventListener('click', () => { state.codeProg = []; renderCodePanel(); });
+      document.getElementById('vx-call-robot')?.addEventListener('click', summonRobot);
+      document.getElementById('vx-load-rs-kit')?.addEventListener('click', () => {
+        state.hotbar = t.redstoneKit.slice();
+        state.hotbarIdx = 0;
+        state.selectedBlock = state.hotbar[0];
+        if (state.mode === 'adventure') {
+          t.redstoneKit.forEach(id => { if (!bagCount(id)) addBag(id, 16); });
+        }
+        renderHotbar();
+        updateHeldBlock();
+        window.Adilou.Audio.playSuccess();
+        window.Adilou.App.toast(`⚡ Kit Électronique (${t.label}) chargé dans la barre !`);
+      });
+    };
+
+    const toggleCodePanel = (force) => {
+      state.codeOpen = typeof force === 'boolean' ? force : !state.codeOpen;
+      if (state.codeOpen && !state.robot) summonRobot();
+      if (state.codeOpen && document.pointerLockElement && document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+      }
+      renderCodePanel();
+    };
+    state.toggleCodePanel = toggleCodePanel;
+    document.getElementById('vx-code-btn')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); toggleCodePanel(); });
     document.getElementById('vx-mode')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       const next = state.mode === 'creative' ? 'adventure' : 'creative';
@@ -3316,12 +3905,39 @@ window.Adilou.Voxel = {
       const targetFov = sprinting ? 1.13 : 1.05;
       state.fov += (targetFov - state.fov) * Math.min(1, dt * 10);
 
-      // Infinite chunk streaming + dynamic flowing water tick
+      // Infinite chunk streaming + dynamic flowing water + Mini-Redstone + Robot runner
       streamChunks(false);
       state.waterAccum += dt;
       if (state.waterAccum >= 0.18) {
         state.waterAccum = 0;
         stepWater(now);
+      }
+      state.clockAccum += dt;
+      if (state.clockAccum >= 1.0) {
+        state.clockAccum = 0;
+        state.clockOn = !state.clockOn;
+      }
+      state.rsAccum += dt;
+      if (state.rsAccum >= 0.22) {
+        state.rsAccum = 0;
+        stepRedstone();
+      }
+      if (state.codeRunning && state.codeQueue.length > 0) {
+        state.codeTimer -= dt;
+        if (state.codeTimer <= 0) {
+          state.codeTimer = 0.24;
+          const nextOp = state.codeQueue.shift();
+          execRobotOp(nextOp);
+          if (state.codeQueue.length === 0) {
+            state.codeRunning = false;
+            state.codeStepIdx = -1;
+            window.Adilou.Audio.playSuccess();
+            window.Adilou.App.toast('🤖 Programme terminé !');
+            if (state.codeOpen) renderCodePanel();
+          } else if (state.codeOpen && state.codeTab === 'blocks') {
+            codePanelEl?.querySelectorAll('.vx-prog-step').forEach((el, i) => el.classList.toggle('running', i === state.codeStepIdx));
+          }
+        }
       }
 
       // 3-axis AABB wall sliding (NO horizontal world boundary — truly infinite!)
@@ -3577,6 +4193,18 @@ window.Adilou.Voxel = {
         }
       }
 
+      // 3D Articulated Robot-Bâtisseur rendering
+      if (state.robot) {
+        const rb = state.robot;
+        const rAng = rb.dir === 1 ? 0 : (rb.dir === 0 ? Math.PI * 0.5 : (rb.dir === 3 ? Math.PI : -Math.PI * 0.5));
+        const bob = Math.sin(now * 0.006) * 0.05;
+        pushOrientedBox(dynVerts, rb.x + 0.5, rb.y + bob, rb.z + 0.5, rAng, -0.32, 0.08, -0.32, 0.32, 0.72, 0.32, [0.22, 0.62, 0.88]); // body
+        pushOrientedBox(dynVerts, rb.x + 0.5, rb.y + bob, rb.z + 0.5, rAng, -0.26, 0.72, -0.26, 0.26, 1.18, 0.26, [0.85, 0.90, 0.96]); // head
+        pushOrientedBox(dynVerts, rb.x + 0.5, rb.y + bob, rb.z + 0.5, rAng, 0.24, 0.88, -0.18, 0.30, 1.02, -0.05, [0.12, 0.94, 0.98]); // glowing eye L
+        pushOrientedBox(dynVerts, rb.x + 0.5, rb.y + bob, rb.z + 0.5, rAng, 0.24, 0.88, 0.05, 0.30, 1.02, 0.18, [0.12, 0.94, 0.98]);   // glowing eye R
+        pushOrientedBox(dynVerts, rb.x + 0.5, rb.y + bob, rb.z + 0.5, rAng, -0.04, 1.18, -0.04, 0.04, 1.44, 0.04, [0.98, 0.82, 0.18]); // antenna
+      }
+
       // Orbiting 3D Sun & Moon cubes on opposite sides of the sky arc
       const orbitR = 78;
       const sunX = state.px + sunHoriz * orbitR;
@@ -3738,6 +4366,11 @@ window.Adilou.Voxel = {
     if (code === 'KeyC' && !e.repeat) {
       e.preventDefault();
       if (st.toggleInventory) st.toggleInventory(undefined, 'craft');
+      return;
+    }
+    if (code === 'KeyB' && !e.repeat) {
+      e.preventDefault();
+      if (st.toggleCodePanel) st.toggleCodePanel();
       return;
     }
     if (code === 'Escape' && st.inventoryOpen) {
