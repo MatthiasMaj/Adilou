@@ -3,12 +3,28 @@ window.Adilou = window.Adilou || {};
 window.Adilou.LabRover = {
   W: 640,
   H: 380,
+  STEP_PX: 60,
+  MAX_WAYPOINTS: 6,
   BIOMES: [
     { id: 'mars', name: 'Mars Ocre', emoji: '🔴', bg: '#7c2d12', grid: 'rgba(255,255,255,0.06)', crater: '#451a03', rim: '#c2410c', dust: '#fdba74' },
     { id: 'moon', name: 'Lune Sélène', emoji: '🌕', bg: '#334155', grid: 'rgba(255,255,255,0.05)', crater: '#1e293b', rim: '#64748b', dust: '#cbd5e1' },
     { id: 'europa', name: 'Europe Glacée', emoji: '🧊', bg: '#0c4a6e', grid: 'rgba(186,230,253,0.09)', crater: '#082f49', rim: '#38bdf8', dust: '#bae6fd' },
     { id: 'titan', name: 'Titan Émeraude', emoji: '🪐', bg: '#14532d', grid: 'rgba(187,247,208,0.07)', crater: '#052e16', rim: '#22c55e', dust: '#86efac' }
   ],
+
+  ACTION_DEFS: {
+    forward:      { icon: '⬆️', label: 'Avancer', hasParam: 'steps' },
+    left:         { icon: '↩️', label: 'Gauche', hasParam: 'deg' },
+    right:        { icon: '↪️', label: 'Droite', hasParam: 'deg' },
+    goto_beacons: { icon: '🧭', label: 'Suivre balises 📍→🏁' },
+    recharge:     { icon: '☀️', label: 'Recharger sur ☀️' }
+  },
+  REFLEX_DEFS: {
+    avoid_left:  { icon: '🛡️', label: 'SI cratère devant → ↩️ Gauche' },
+    avoid_right: { icon: '🛡️', label: 'SI cratère devant → ↪️ Droite' },
+    follow_line: { icon: '🛡️', label: 'SI piste dorée → 🟡 Suivre' },
+    auto_solar:  { icon: '🛡️', label: 'SI dans ☀️ (<80%) → 🔋 Charger' }
+  },
 
   state: null,
   rafId: null,
@@ -29,20 +45,25 @@ window.Adilou.LabRover = {
     const obstacles = [];
     const solar = [];
     let line = null;
-    let maxTime = 22;
-    let defaultRules = [];
-    let defaultCode = `return { vitesse: 0.9, virage: Math.max(-0.6, Math.min(0.6, c.angleBut / 45)) };`;
+    let maxTime = 24;
     let subtitle = 'Cap sur la Balise';
+    let exampleProgram = [{ type: 'goto_beacons' }];
+    let exampleReflexes = [];
+    let exampleWaypoints = [];
+    let defaultCode = `return { vitesse: 0.9, virage: Math.max(-0.8, Math.min(0.8, c.angleBalise / 40)) };`;
 
     if (tier === 'gs_cp') {
       goal.y = start.y;
       if (num % 2 === 0) {
         subtitle = 'Évite le cratère';
-        obstacles.push({ x: rng.int(250, 380), y: start.y, r: 28 });
-        defaultRules = [{ sensor: 'distDevant', op: '<', val: 75, action: 'tourner_gauche' }];
-        defaultCode = `if (c.distDevant < 78) return { vitesse: 0.65, virage: -0.9 };\nreturn { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBut / 40)) };`;
+        const ox = rng.int(250, 380);
+        obstacles.push({ x: ox, y: start.y, r: 28 });
+        exampleWaypoints = [{ x: ox, y: Math.max(60, start.y - 78) }];
+        exampleProgram = [{ type: 'goto_beacons' }];
+        exampleReflexes = ['avoid_left'];
+        defaultCode = `if (c.distDevant < 78) return { vitesse: 0.65, virage: -0.9 };\nreturn { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBalise / 40)) };`;
       } else {
-        defaultRules = [{ sensor: 'distDevant', op: '>', val: 0, action: 'avancer' }];
+        exampleProgram = [{ type: 'forward', steps: 8 }];
         defaultCode = `return { vitesse: 0.95, virage: 0 };`;
       }
     } else if (tier === 'ce1_ce2') {
@@ -51,12 +72,10 @@ window.Adilou.LabRover = {
       for (let i = 0; i < count; i++) {
         obstacles.push({ x: 205 + i * 115, y: rng.int(105, 275), r: rng.int(24, 30) });
       }
-      defaultRules = [
-        { sensor: 'distDevant', op: '<', val: 72, action: 'tourner_gauche' },
-        { sensor: 'distGauche', op: '<', val: 48, action: 'tourner_droite' }
-      ];
-      defaultCode = `if (c.distDevant < 75) return { vitesse: 0.6, virage: -0.95 };\nif (c.distDroite < 48) return { vitesse: 0.7, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.7, virage: 0.7 };\nreturn { vitesse: 0.9, virage: Math.max(-0.6, Math.min(0.6, c.angleBut / 42)) };`;
-      maxTime = 24;
+      exampleProgram = [{ type: 'goto_beacons' }];
+      exampleReflexes = ['avoid_left'];
+      defaultCode = `if (c.distDevant < 75) return { vitesse: 0.6, virage: -0.95 };\nif (c.distDroite < 48) return { vitesse: 0.7, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.7, virage: 0.7 };\nreturn { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBalise / 40)) };`;
+      maxTime = 26;
     } else if (tier === 'cm1_cm2' && num % 2 === 0) {
       subtitle = 'Suiveur de ligne dorée';
       line = [
@@ -66,18 +85,15 @@ window.Adilou.LabRover = {
         { x: 455, y: rng.int(100, 160) },
         { x: goal.x, y: goal.y }
       ];
-      defaultRules = [
-        { sensor: 'surLigne', op: '==', val: -1, action: 'tourner_gauche' },
-        { sensor: 'surLigne', op: '==', val: 1, action: 'tourner_droite' }
-      ];
-      defaultCode = `if (c.surLigne === -1) return { vitesse: 0.75, virage: -0.75 };\nif (c.surLigne === 1) return { vitesse: 0.75, virage: 0.75 };\nreturn { vitesse: 0.9, virage: Math.max(-0.45, Math.min(0.45, c.angleBut / 50)) };`;
-      maxTime = 26;
+      exampleProgram = [{ type: 'goto_beacons' }];
+      exampleReflexes = ['follow_line'];
+      defaultCode = `if (c.surLigne === -1) return { vitesse: 0.75, virage: -0.75 };\nif (c.surLigne === 1) return { vitesse: 0.75, virage: 0.75 };\nreturn { vitesse: 0.9, virage: Math.max(-0.5, Math.min(0.5, c.angleBalise / 48)) };`;
+      maxTime = 28;
     } else {
-      // 6e_5e / 4e_3e: craters + optional solar recharge + PID speed
       const hasSolar = (num % 2 === 1);
       if (hasSolar) {
         start.battery = rng.int(36, 48);
-        solar.push({ x: rng.int(180, 260), y: start.y, r: 46 });
+        solar.push({ x: rng.int(180, 250), y: start.y, r: 46 });
         subtitle = 'Mission Solaire & Obstacles';
       } else {
         subtitle = tier === '4e_3e' ? 'Slalom PID Express' : 'Canyon Planétaire';
@@ -89,85 +105,182 @@ window.Adilou.LabRover = {
         if (Math.hypot(ox - goal.x, oy - goal.y) < 75) oy = oy > 190 ? 105 : 275;
         obstacles.push({ x: ox, y: oy, r: rng.int(24, 30) });
       }
-      maxTime = tier === '4e_3e' ? 18 : 26;
-      defaultRules = [
-        ...(hasSolar ? [{ sensor: 'batterie', op: '<', val: 78, action: 'recharger' }] : []),
-        { sensor: 'distDevant', op: '<', val: 76, action: 'tourner_gauche' }
-      ];
-      defaultCode = `${hasSolar ? "if (c.dansSoleil && c.batterie < 78) return { vitesse: 0, virage: 0 };\n" : ''}if (c.distDevant < 78) return { vitesse: 0.65, virage: -1 };\nif (c.distDroite < 48) return { vitesse: 0.8, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.8, virage: 0.7 };\nreturn { vitesse: 0.98, virage: Math.max(-1, Math.min(1, c.angleBut / 35)) };`;
+      maxTime = tier === '4e_3e' ? 22 : 28;
+      exampleProgram = hasSolar ? [{ type: 'recharge' }, { type: 'goto_beacons' }] : [{ type: 'goto_beacons' }];
+      exampleReflexes = hasSolar ? ['auto_solar', 'avoid_left'] : ['avoid_left'];
+      defaultCode = `${hasSolar ? "if (c.dansSoleil && c.batterie < 80) return { vitesse: 0, virage: 0 };\n" : ''}if (c.distDevant < 78) return { vitesse: 0.65, virage: -1 };\nif (c.distDroite < 48) return { vitesse: 0.8, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.8, virage: 0.7 };\nreturn { vitesse: 0.98, virage: Math.max(-1, Math.min(1, c.angleBalise / 35)) };`;
     }
 
     const story = solar.length
-      ? `Sur ${biome.name}, la batterie du rover est faible (${start.battery}%) ! Passe par la zone solaire ☀️ pour recharger puis rejoins le drapeau 🏁.`
+      ? `Sur ${biome.name}, la batterie est faible (${start.battery}%) ! Empile des blocs (☀️ Recharger + 🧭 Suivre balises) ou pose des balises 📍 sur la planète pour atteindre 🏁.`
       : line
-        ? `Sur ${biome.name}, suis la piste dorée avec le capteur de ligne pour guider ton rover jusqu’au drapeau 🏁 !`
+        ? `Sur ${biome.name}, empile le réflexe 🛡️ Suivre la ligne et le bloc 🧭 Suivre balises pour guider ton rover le long de la piste dorée jusqu’à 🏁 !`
         : obstacles.length > 0
-          ? `Sur ${biome.name}, évite les ${obstacles.length} cratère(s) grâce aux capteurs laser et rejoins la balise 🏁 en moins de ${maxTime}s !`
-          : `Sur ${biome.name}, fais rouler ton rover tout droit jusqu’à la balise verte 🏁 !`;
+          ? `Sur ${biome.name}, contourne les ${obstacles.length} cratère(s) : clique sur la planète pour poser des balises 📍 et/ou empile des blocs (🧭 + 🛡️ Esquiver) !`
+          : `Sur ${biome.name}, programme ton rover en empilant des blocs ⬆️ Avancer (ou 🧭 Suivre balises 📍→🏁) pour rejoindre le drapeau 🏁 !`;
+
     const steps = solar.length
-      ? ['Avance vers la zone solaire ☀️', 'Arrête-toi tant que batterie < 78%', 'Repars jusqu’à la balise 🏁 !']
+      ? ['Ajoute le bloc ☀️ Recharger (ou réflexe 🔋)', 'Empile 🧭 Suivre balises 📍→🏁', 'Pose des 📍 pour éviter les cratères puis ▶️ Lancer !']
       : line
-        ? ['Observe le capteur c.surLigne (-1 / 0 / +1)', 'Tourne selon la ligne dorée', 'Clique ▶️ Lancer pour vérifier !']
+        ? ['Ajoute le réflexe 🛡️ Suivre la ligne', 'Empile 🧭 Suivre balises 📍→🏁', 'Clique ▶️ Lancer !']
         : obstacles.length > 0
-          ? ['Regarde les 3 rayons laser du rover', 'Fais tourner le rover si distDevant < 75', 'Clique ▶️ Lancer jusqu’à 🏁 !']
-          : ['Garde le cap tout droit (vitesse 0.9)', 'Clique ▶️ Lancer pour démarrer', 'Atteins la balise verte 🏁 !'];
+          ? ['Pose des balises 📍 autour des cratères', 'Empile 🧭 Suivre balises + 🛡️ Esquiver', 'Clique ▶️ Lancer !']
+          : ['Clique ⬆️ Avancer dans la palette à droite', 'Règle le nombre de pas (ou empile plusieurs blocs)', 'Clique ▶️ Lancer !'];
+
     const hints = [
       solar.length
-        ? 'Teste "if (c.dansSoleil && c.batterie < 78) return { vitesse: 0, virage: 0 };" pour recharger.'
+        ? 'Avec une batterie faible, le rover doit passer par ☀️ et s’y arrêter (bloc ☀️ Recharger ou réflexe 🛡️ SI dans ☀️).'
         : line
-          ? 'Quand c.surLigne vaut -1 la piste est à gauche (virage négatif) ; quand il vaut +1 elle est à droite.'
-          : 'Utilise c.distDevant pour éviter les cratères devant le rover, et c.angleBut pour revenir vers la balise.',
-      `Clique sur le bouton orange 💡 Exemple pour charger un pilotage fonctionnel et observer son comportement !`
+          ? 'Ajoute d’abord le bloc réflexe vert "SI piste dorée → Suivre", puis le bloc action "🧭 Suivre balises 📍→🏁".'
+          : obstacles.length > 0
+            ? 'Tu peux cliquer directement sur le terrain pour poser des balises 📍 numérotées afin de contourner les cratères, ou ajouter le réflexe 🛡️ Esquiver gauche !'
+            : 'Empile un bloc ⬆️ Avancer (8 pas) ou clique sur 🧭 Suivre balises 📍→🏁 !',
+      'Clique sur le bouton orange 💡 Exemple pour charger une pile de blocs (et des balises 📍) qui fonctionne !'
     ];
 
     return {
       id, tier, num, biome, title: `${numLbl} · ${biome.emoji} ${subtitle}`,
-      desc: `${biome.name} : guide le rover jusqu’à la balise 🏁${solar.length ? ' (recharge sur ☀️ si batterie faible !)' : ''}${line ? ' en suivant la ligne dorée' : ''}.`,
+      desc: `${biome.name} : programme ton rover avec des blocs et des balises 📍 pour atteindre 🏁.`,
       story, steps, hints,
-      start, goal, obstacles, solar, line, maxTime, defaultRules, defaultCode
+      start, goal, obstacles, solar, line, maxTime,
+      exampleProgram, exampleReflexes, exampleWaypoints, defaultCode
     };
   },
 
-  headlessTest(mission) {
-    let x = mission.start.x, y = mission.start.y, angle = mission.start.angle, battery = mission.start.battery;
-    const fn = new Function('c', mission.defaultCode);
+  // Compute sensors relative to next unreached waypoint (or final goal)
+  computeSensorsFor(sim, mission) {
     const ray = (ang) => {
-      for (let d = 8; d <= 180; d += 8) {
-        const rx = x + Math.cos(ang) * d, ry = y + Math.sin(ang) * d;
+      for (let d = 8; d <= 180; d += 4) {
+        const rx = sim.x + Math.cos(ang) * d, ry = sim.y + Math.sin(ang) * d;
         if (rx <= 6 || rx >= this.W - 6 || ry <= 6 || ry >= this.H - 6) return d;
         for (const o of mission.obstacles) if (Math.hypot(rx - o.x, ry - o.y) <= o.r) return d;
       }
       return 180;
     };
-    const dt = 0.1;
-    for (let t = 0; t < mission.maxTime; t += dt) {
-      const targetAng = Math.atan2(mission.goal.y - y, mission.goal.x - x);
-      let rel = (targetAng - angle) * (180 / Math.PI);
-      while (rel > 180) rel -= 360; while (rel < -180) rel += 360;
-      const dansSoleil = mission.solar.some(z => Math.hypot(x - z.x, y - z.y) <= z.r);
-      let surLigne = null;
-      if (mission.line) {
-        const fx = x + Math.cos(angle) * 26, fy = y + Math.sin(angle) * 26;
-        const dl = this.distToLine(fx - Math.sin(angle) * 14, fy + Math.cos(angle) * 14, mission.line);
-        const dr = this.distToLine(fx + Math.sin(angle) * 14, fy - Math.cos(angle) * 14, mission.line);
-        surLigne = Math.min(dl, dr) > 45 ? null : dl + 2 < dr ? 1 : dr + 2 < dl ? -1 : 0;
+    const nextWp = (sim.waypoints || []).find(w => !w.reached);
+    const target = nextWp || mission.goal;
+
+    const toAngle = (tx, ty) => {
+      let rel = (Math.atan2(ty - sim.y, tx - sim.x) - sim.angle) * (180 / Math.PI);
+      while (rel > 180) rel -= 360;
+      while (rel < -180) rel += 360;
+      return rel;
+    };
+    let surLigne = null;
+    if (mission.line) {
+      const fx = sim.x + Math.cos(sim.angle) * 26, fy = sim.y + Math.sin(sim.angle) * 26;
+      const dl = this.distToLine(fx - Math.sin(sim.angle) * 14, fy + Math.cos(sim.angle) * 14, mission.line);
+      const dr = this.distToLine(fx + Math.sin(sim.angle) * 14, fy - Math.cos(sim.angle) * 14, mission.line);
+      surLigne = Math.min(dl, dr) > 45 ? null : dl + 2 < dr ? 1 : dr + 2 < dl ? -1 : 0;
+    }
+    return {
+      distDevant: Math.round(ray(sim.angle)),
+      distGauche: Math.round(ray(sim.angle - 0.55)),
+      distDroite: Math.round(ray(sim.angle + 0.55)),
+      surLigne,
+      angleBut: Math.round(toAngle(mission.goal.x, mission.goal.y)),
+      angleBalise: Math.round(toAngle(target.x, target.y)),
+      distBalise: Math.round(Math.hypot(target.x - sim.x, target.y - sim.y)),
+      batterie: Math.round(sim.battery),
+      dansSoleil: mission.solar.some(z => Math.hypot(sim.x - z.x, sim.y - z.y) <= z.r)
+    };
+  },
+
+  evalBlocksStep(sim, mission, program, reflexes, c) {
+    sim.activeReflex = null;
+
+    // 1. Sensor reflexes interrupt gently when triggered
+    for (const rId of reflexes) {
+      if (rId === 'auto_solar' && c.dansSoleil && c.batterie < 80) {
+        sim.activeReflex = rId;
+        return { vitesse: 0, virage: 0 };
       }
-      const ctrl = fn({ distDevant: ray(angle), distGauche: ray(angle - 0.55), distDroite: ray(angle + 0.55), surLigne, angleBut: rel, batterie: battery, dansSoleil });
-      const v = Math.max(0, Math.min(1, Number(ctrl.vitesse) || 0));
-      const w = Math.max(-1, Math.min(1, Number(ctrl.virage) || 0));
-      if (dansSoleil && v < 0.1) battery = Math.min(100, battery + dt * 28);
-      else if (battery > 0) {
-        angle += w * 2.6 * dt;
-        const nx = x + Math.cos(angle) * v * 115 * dt;
-        const ny = y + Math.sin(angle) * v * 115 * dt;
+      if (rId === 'avoid_left' && c.distDevant < 76) {
+        sim.activeReflex = rId;
+        return { vitesse: 0.6, virage: -0.98 };
+      }
+      if (rId === 'avoid_right' && c.distDevant < 76) {
+        sim.activeReflex = rId;
+        return { vitesse: 0.6, virage: 0.98 };
+      }
+      if (rId === 'follow_line' && c.surLigne !== null && c.surLigne !== 0) {
+        sim.activeReflex = rId;
+        return { vitesse: 0.78, virage: c.surLigne < 0 ? -0.78 : 0.78 };
+      }
+    }
+
+    // 2. Sequential action stack
+    if (!program.length) return { vitesse: 0, virage: 0 };
+    if (sim.execIndex >= program.length) return { vitesse: 0, virage: 0 };
+
+    const blk = program[sim.execIndex];
+    if (blk.type === 'forward') {
+      const targetPx = Math.max(1, Number(blk.steps) || 2) * this.STEP_PX;
+      if (sim.execProgress >= targetPx) {
+        sim.execIndex += 1; sim.execProgress = 0;
+        return { vitesse: 0, virage: 0 };
+      }
+      return { vitesse: 0.92, virage: 0, trackDist: true };
+    }
+    if (blk.type === 'left' || blk.type === 'right') {
+      const targetDeg = Math.max(5, Number(blk.deg) || 45);
+      if (sim.execProgress >= targetDeg) {
+        sim.execIndex += 1; sim.execProgress = 0;
+        return { vitesse: 0, virage: 0 };
+      }
+      return { vitesse: 0.08, virage: blk.type === 'left' ? -1 : 1, trackDeg: true };
+    }
+    if (blk.type === 'recharge') {
+      if (c.batterie >= 82 || mission.solar.length === 0) {
+        sim.execIndex += 1; sim.execProgress = 0;
+        return { vitesse: 0, virage: 0 };
+      }
+      if (c.dansSoleil) return { vitesse: 0, virage: 0 };
+      const sz = mission.solar[0];
+      let rel = (Math.atan2(sz.y - sim.y, sz.x - sim.x) - sim.angle) * (180 / Math.PI);
+      while (rel > 180) rel -= 360; while (rel < -180) rel += 360;
+      return { vitesse: 0.85, virage: Math.max(-0.9, Math.min(0.9, rel / 38)) };
+    }
+    // goto_beacons
+    if (c.distDroite < 46) return { vitesse: 0.78, virage: -0.7 };
+    if (c.distGauche < 46) return { vitesse: 0.78, virage: 0.7 };
+    return { vitesse: 0.95, virage: Math.max(-1, Math.min(1, c.angleBalise / 36)) };
+  },
+
+  headlessTestBlocks(mission) {
+    const sim = {
+      x: mission.start.x, y: mission.start.y, angle: mission.start.angle, battery: mission.start.battery,
+      waypoints: (mission.exampleWaypoints || []).map(w => ({ x: w.x, y: w.y, reached: false })),
+      execIndex: 0, execProgress: 0, activeReflex: null
+    };
+    const dt = 0.08;
+    for (let t = 0; t < mission.maxTime; t += dt) {
+      const c = this.computeSensorsFor(sim, mission);
+      const ctrl = this.evalBlocksStep(sim, mission, mission.exampleProgram, mission.exampleReflexes, c);
+      if (c.dansSoleil && ctrl.vitesse < 0.1) sim.battery = Math.min(100, sim.battery + dt * 28);
+      else if (sim.battery > 0) {
+        const dAng = ctrl.virage * 2.6 * dt;
+        sim.angle += dAng;
+        if (ctrl.trackDeg) sim.execProgress += Math.abs(dAng) * (180 / Math.PI);
+        const step = ctrl.vitesse * 115 * dt;
+        const nx = sim.x + Math.cos(sim.angle) * step;
+        const ny = sim.y + Math.sin(sim.angle) * step;
         let hit = nx < 14 || nx > this.W - 14 || ny < 14 || ny > this.H - 14;
         for (const o of mission.obstacles) if (Math.hypot(nx - o.x, ny - o.y) <= o.r + 12) hit = true;
-        if (!hit) { x = nx; y = ny; }
-        battery = Math.max(0, battery - (v * 5.2 + 0.5) * dt);
+        if (!hit) {
+          sim.x = nx; sim.y = ny;
+          if (ctrl.trackDist) sim.execProgress += step;
+        }
+        sim.battery = Math.max(0, sim.battery - (ctrl.vitesse * 5.2 + 0.5) * dt);
       } else return false;
-      if (Math.hypot(x - mission.goal.x, y - mission.goal.y) <= mission.goal.r + 10) return true;
+      sim.waypoints.forEach(w => { if (!w.reached && Math.hypot(sim.x - w.x, sim.y - w.y) <= 28) w.reached = true; });
+      if (Math.hypot(sim.x - mission.goal.x, sim.y - mission.goal.y) <= mission.goal.r + 10) return true;
     }
     return false;
+  },
+
+  headlessTest(mission) {
+    return this.headlessTestBlocks(mission);
   },
 
   generateMission(tier, num, customSeed = null) {
@@ -176,12 +289,29 @@ window.Adilou.LabRover = {
     for (let attempt = 0; attempt < 8; attempt++) {
       const seedStr = customSeed !== null ? `rov_r_${customSeed}_${attempt}` : `rov_${tier}_${num}_${attempt}`;
       const m = this.buildCandidate(tier, num, seedStr, id, numLbl);
-      if (this.headlessTest(m)) return m;
+      if (this.headlessTestBlocks(m)) return m;
     }
-    // Safe guaranteed fallback
     const safe = this.buildCandidate('gs_cp', 1, `rov_safe_${num}`, id, numLbl);
     safe.tier = tier;
     return safe;
+  },
+
+  generateJsFromBlocks(program, reflexes) {
+    const lines = [];
+    if (reflexes.includes('auto_solar')) lines.push(`if (c.dansSoleil && c.batterie < 80) return { vitesse: 0, virage: 0 };`);
+    if (reflexes.includes('avoid_left')) lines.push(`if (c.distDevant < 76) return { vitesse: 0.6, virage: -0.98 };`);
+    if (reflexes.includes('avoid_right')) lines.push(`if (c.distDevant < 76) return { vitesse: 0.6, virage: 0.98 };`);
+    if (reflexes.includes('follow_line')) lines.push(`if (c.surLigne === -1) return { vitesse: 0.78, virage: -0.78 };\nif (c.surLigne === 1) return { vitesse: 0.78, virage: 0.78 };`);
+    if (program.some(b => b.type === 'goto_beacons')) {
+      lines.push(`// Direction vers la prochaine balise 📍 (ou 🏁)`);
+      lines.push(`return { vitesse: 0.95, virage: Math.max(-1, Math.min(1, c.angleBalise / 36)) };`);
+    } else if (program.some(b => b.type === 'forward')) {
+      lines.push(`// Exécution séquentielle de ${program.length} bloc(s) d’action`);
+      lines.push(`return { vitesse: 0.92, virage: 0 };`);
+    } else {
+      lines.push(`return { vitesse: 0, virage: 0 };`);
+    }
+    return lines.join('\n');
   },
 
   createState(missionNum = 1, tier = null, customSeed = null) {
@@ -189,14 +319,18 @@ window.Adilou.LabRover = {
     const m = this.generateMission(t, missionNum, customSeed);
     return {
       tier: t, missionNum, customSeed, mission: m,
-      mode: (t === 'gs_cp' || t === 'ce1_ce2') ? 'blocks' : 'js',
-      rules: JSON.parse(JSON.stringify(m.defaultRules || [])),
-      jsCode: m.defaultCode, jsError: '',
+      mode: 'blocks', // ALWAYS start with empty interactive blocks!
+      program: [],
+      reflexes: [],
+      waypoints: [],
+      jsCode: `// Écris ton propre pilotage pour le rover !\n// Capteurs : c.distDevant, c.distGauche, c.distDroite, c.angleBalise, c.surLigne, c.batterie, c.dansSoleil\nreturn { vitesse: 0, virage: 0 };`,
+      jsError: '',
       x: m.start.x, y: m.start.y, angle: m.start.angle, battery: m.start.battery,
       time: 0, running: false, won: false,
+      execIndex: 0, execProgress: 0, activeReflex: null,
       trail: [{ x: m.start.x, y: m.start.y }],
-      sensors: { distDevant: 180, distGauche: 180, distDroite: 180, surLigne: null, angleBut: 0, batterie: m.start.battery, dansSoleil: false },
-      statusMsg: 'Clique ▶️ Lancer pour démarrer le Rover !'
+      sensors: { distDevant: 180, distGauche: 180, distDroite: 180, surLigne: null, angleBut: 0, angleBalise: 0, distBalise: 490, batterie: m.start.battery, dansSoleil: false },
+      statusMsg: '🧩 Empile des blocs à droite (ou pose des balises 📍 sur la planète) puis clique ▶️ Lancer !'
     };
   },
 
@@ -233,16 +367,6 @@ window.Adilou.LabRover = {
     this.startLoop();
   },
 
-  raycast(x, y, ang, maxDist = 180) {
-    const m = this.state.mission;
-    for (let d = 8; d <= maxDist; d += 4) {
-      const rx = x + Math.cos(ang) * d, ry = y + Math.sin(ang) * d;
-      if (rx <= 6 || rx >= this.W - 6 || ry <= 6 || ry >= this.H - 6) return d;
-      for (const o of m.obstacles) if (Math.hypot(rx - o.x, ry - o.y) <= o.r) return d;
-    }
-    return maxDist;
-  },
-
   distToLine(px, py, pts) {
     let best = Infinity;
     for (let i = 0; i < pts.length - 1; i++) {
@@ -255,44 +379,17 @@ window.Adilou.LabRover = {
   },
 
   computeSensors() {
-    const st = this.state, m = st.mission;
-    const targetAng = Math.atan2(m.goal.y - st.y, m.goal.x - st.x);
-    let rel = (targetAng - st.angle) * (180 / Math.PI);
-    while (rel > 180) rel -= 360; while (rel < -180) rel += 360;
-    let surLigne = null;
-    if (m.line) {
-      const fx = st.x + Math.cos(st.angle) * 26, fy = st.y + Math.sin(st.angle) * 26;
-      const dl = this.distToLine(fx - Math.sin(st.angle) * 14, fy + Math.cos(st.angle) * 14, m.line);
-      const dr = this.distToLine(fx + Math.sin(st.angle) * 14, fy - Math.cos(st.angle) * 14, m.line);
-      surLigne = Math.min(dl, dr) > 45 ? null : dl + 2 < dr ? 1 : dr + 2 < dl ? -1 : 0;
-    }
-    st.sensors = {
-      distDevant: Math.round(this.raycast(st.x, st.y, st.angle)),
-      distGauche: Math.round(this.raycast(st.x, st.y, st.angle - 0.55)),
-      distDroite: Math.round(this.raycast(st.x, st.y, st.angle + 0.55)),
-      surLigne, angleBut: Math.round(rel), batterie: Math.round(st.battery),
-      dansSoleil: m.solar.some(z => Math.hypot(st.x - z.x, st.y - z.y) <= z.r)
-    };
+    const st = this.state;
+    st.sensors = this.computeSensorsFor(st, st.mission);
   },
 
   evalControl() {
-    const st = this.state, c = st.sensors;
+    const st = this.state;
     if (st.mode === 'blocks') {
-      for (const r of st.rules) {
-        const v = c[r.sensor], t = Number(r.val);
-        const match = r.op === '<' ? v < t : r.op === '>' ? v > t : v == t;
-        if (match) {
-          if (r.action === 'avancer') return { vitesse: 0.92, virage: 0 };
-          if (r.action === 'tourner_gauche') return { vitesse: 0.62, virage: -0.95 };
-          if (r.action === 'tourner_droite') return { vitesse: 0.62, virage: 0.95 };
-          if (r.action === 'recharger') return c.dansSoleil ? { vitesse: 0, virage: 0 } : { vitesse: 0.85, virage: Math.max(-0.5, Math.min(0.5, c.angleBut / 45)) };
-          if (r.action === 'suivre_but') return { vitesse: 0.95, virage: Math.max(-1, Math.min(1, c.angleBut / 38)) };
-        }
-      }
-      return { vitesse: 0.9, virage: Math.max(-0.7, Math.min(0.7, c.angleBut / 45)) };
+      return this.evalBlocksStep(st, st.mission, st.program, st.reflexes, st.sensors);
     }
     try {
-      const out = (new Function('c', st.jsCode))(c) || {};
+      const out = (new Function('c', st.jsCode))(st.sensors) || {};
       st.jsError = '';
       return { vitesse: Math.max(0, Math.min(1, Number(out.vitesse) || 0)), virage: Math.max(-1, Math.min(1, Number(out.virage) || 0)) };
     } catch (err) {
@@ -306,31 +403,50 @@ window.Adilou.LabRover = {
     this.computeSensors();
     const ctrl = this.evalControl();
 
-    if (st.sensors.dansSoleil && ctrl.vitesse < 0.1) {
+    if (st.sensors.dansSoleil && ctrl.vitesse < 0.1 && (st.activeReflex === 'auto_solar' || st.program[st.execIndex]?.type === 'recharge')) {
       st.battery = Math.min(100, st.battery + dt * 28);
       if (Math.random() < 0.35) this.particles.push({ x: st.x + (Math.random() - 0.5) * 20, y: st.y + (Math.random() - 0.5) * 20, vx: 0, vy: -35, r: 3, color: '#4ade80', life: 0.5 });
     } else if (st.battery > 0) {
-      st.angle += ctrl.virage * 2.6 * dt;
-      const nx = st.x + Math.cos(st.angle) * ctrl.vitesse * 115 * dt;
-      const ny = st.y + Math.sin(st.angle) * ctrl.vitesse * 115 * dt;
+      const dAng = ctrl.virage * 2.6 * dt;
+      st.angle += dAng;
+      if (ctrl.trackDeg) st.execProgress += Math.abs(dAng) * (180 / Math.PI);
+      const step = ctrl.vitesse * 115 * dt;
+      const nx = st.x + Math.cos(st.angle) * step;
+      const ny = st.y + Math.sin(st.angle) * step;
       let hit = nx < 14 || nx > this.W - 14 || ny < 14 || ny > this.H - 14;
       for (const o of st.mission.obstacles) if (Math.hypot(nx - o.x, ny - o.y) <= o.r + 12) hit = true;
       if (!hit) {
         st.x = nx; st.y = ny;
-        st.trail.push({ x: st.x, y: st.y });
-        if (st.trail.length > 220) st.trail.shift();
-        if (ctrl.vitesse > 0.2 && Math.random() < 0.45) {
-          this.particles.push({ x: st.x - Math.cos(st.angle) * 14, y: st.y - Math.sin(st.angle) * 14, vx: (Math.random() - 0.5) * 16, vy: (Math.random() - 0.5) * 16, r: 2.5 + Math.random() * 2.5, color: st.mission.biome.dust, life: 0.45 });
+        if (ctrl.trackDist) st.execProgress += step;
+        if (step > 0.2) {
+          st.trail.push({ x: st.x, y: st.y });
+          if (st.trail.length > 220) st.trail.shift();
+          if (Math.random() < 0.4) {
+            this.particles.push({ x: st.x - Math.cos(st.angle) * 14, y: st.y - Math.sin(st.angle) * 14, vx: (Math.random() - 0.5) * 16, vy: (Math.random() - 0.5) * 16, r: 2.5 + Math.random() * 2, color: st.mission.biome.dust, life: 0.4 });
+          }
         }
       } else {
         this.particles.push({ x: nx, y: ny, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, r: 3, color: '#ef4444', life: 0.35 });
-        st.statusMsg = '💥 Choc contre un obstacle ! Ajustez les capteurs.';
+        st.statusMsg = '💥 Choc contre un cratère ! Ajoute une balise 📍 pour contourner ou un réflexe 🛡️ Esquiver.';
       }
       st.battery = Math.max(0, st.battery - (ctrl.vitesse * 5.2 + 0.5) * dt);
     } else {
       st.running = false;
-      st.statusMsg = '🪫 Batterie vide ! Arrête-toi sur la zone ☀️ pour recharger.';
+      st.statusMsg = '🪫 Batterie vide ! Passe par la zone ☀️ avec le bloc ☀️ Recharger.';
     }
+
+    // Check waypoints reached
+    st.waypoints.forEach((w, idx) => {
+      if (!w.reached && Math.hypot(st.x - w.x, st.y - w.y) <= 28) {
+        w.reached = true;
+        window.Adilou.Audio?.playPop();
+        for (let i = 0; i < 10; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.particles.push({ x: w.x, y: w.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, r: 3, color: '#4ade80', life: 0.5 });
+        }
+        st.statusMsg = `📍 Balise ${idx + 1} atteinte ! En route vers la suivante…`;
+      }
+    });
 
     st.time += dt;
     if (Math.hypot(st.x - st.mission.goal.x, st.y - st.mission.goal.y) <= st.mission.goal.r + 10) {
@@ -344,10 +460,13 @@ window.Adilou.LabRover = {
       window.Adilou.App?.launchConfetti();
       window.Adilou.App?.updateHUD(true);
       window.Adilou.Lab?.updateStationBadge('rover');
-      st.statusMsg = res.isFirstTime ? `🎉 Balise atteinte en ${st.time.toFixed(1)}s ! +${res.stars} ⭐ +${res.coins} ☀️` : `✅ Balise atteinte en ${st.time.toFixed(1)}s ! (Entraînement)`;
+      st.statusMsg = res.isFirstTime ? `🎉 Bravo ! Balise 🏁 atteinte en ${st.time.toFixed(1)}s ! +${res.stars} ⭐ +${res.coins} ☀️` : `✅ Balise 🏁 atteinte en ${st.time.toFixed(1)}s ! (Entraînement)`;
     } else if (st.time >= st.mission.maxTime) {
       st.running = false;
-      st.statusMsg = `⏱️ Temps écoulé (${st.mission.maxTime}s). Optimise !`;
+      st.statusMsg = `⏱️ Temps écoulé (${st.mission.maxTime}s). Ajuste tes blocs ou tes balises 📍 !`;
+    } else if (st.mode === 'blocks' && st.program.length > 0 && st.execIndex >= st.program.length && !st.activeReflex) {
+      st.running = false;
+      st.statusMsg = '⏹️ Fin des blocs ! Ajoute d’autres blocs (ou 🧭 Suivre balises 📍→🏁) pour atteindre 🏁.';
     }
     this.computeSensors();
     this.syncUI();
@@ -357,9 +476,36 @@ window.Adilou.LabRover = {
     const st = this.state, m = st.mission;
     st.running = false; st.x = m.start.x; st.y = m.start.y; st.angle = m.start.angle;
     st.battery = m.start.battery; st.time = 0; st.won = false;
+    st.execIndex = 0; st.execProgress = 0; st.activeReflex = null;
+    st.waypoints.forEach(w => { w.reached = false; });
     st.trail = [{ x: st.x, y: st.y }]; this.particles = [];
-    st.statusMsg = 'Prêt au départ.';
+    st.statusMsg = 'Prêt au départ !';
     this.computeSensors(); this.syncUI();
+  },
+
+  toggleWaypointAt(px, py) {
+    const st = this.state;
+    const hitIdx = st.waypoints.findIndex(w => Math.hypot(w.x - px, w.y - py) <= 24);
+    if (hitIdx >= 0) {
+      st.waypoints.splice(hitIdx, 1);
+      window.Adilou.Audio?.playPop();
+      st.statusMsg = `Balise retirée (${st.waypoints.length}/${this.MAX_WAYPOINTS}).`;
+      this.syncUI();
+      return;
+    }
+    if (st.waypoints.length >= this.MAX_WAYPOINTS) {
+      window.Adilou.App?.toast(`Maximum ${this.MAX_WAYPOINTS} balises sur le terrain ! Clique une balise pour l’enlever.`);
+      return;
+    }
+    const inCrater = st.mission.obstacles.some(o => Math.hypot(o.x - px, o.y - py) <= o.r + 10);
+    if (inCrater) {
+      window.Adilou.App?.toast('Impossible de poser une balise dans un cratère !');
+      return;
+    }
+    st.waypoints.push({ x: Math.round(px), y: Math.round(py), reached: false });
+    window.Adilou.Audio?.playPop();
+    st.statusMsg = `📍 Balise ${st.waypoints.length} posée ! Ajoute le bloc 🧭 Suivre balises 📍→🏁 pour y aller.`;
+    this.syncUI();
   },
 
   syncUI() {
@@ -368,7 +514,13 @@ window.Adilou.LabRover = {
     const elRun = c.querySelector('#rov-run-btn'); if (elRun) elRun.textContent = st.running ? '⏸️ Pause' : '▶️ Lancer';
     const elSt = c.querySelector('#rov-status'); if (elSt) elSt.textContent = st.statusMsg;
     const elTel = c.querySelector('#rov-telemetry');
-    if (elTel) elTel.innerHTML = `<span>📏 <strong>${s.distDevant}</strong></span><span>↖️ <strong>${s.distGauche}</strong></span><span>↗️ <strong>${s.distDroite}</strong></span><span>🧭 <strong>${s.angleBut}°</strong></span><span>🔋 <strong>${s.batterie}%</strong></span><span>⏱️ <strong>${st.time.toFixed(1)}s</strong></span>`;
+    if (elTel) elTel.innerHTML = `<span>📏 <strong>${s.distDevant}</strong></span><span>↖️ <strong>${s.distGauche}</strong></span><span>↗️ <strong>${s.distDroite}</strong></span><span>📍 <strong>${st.waypoints.filter(w => !w.reached).length}</strong></span><span>🔋 <strong>${s.batterie}%</strong></span><span>⏱️ <strong>${st.time.toFixed(1)}s</strong></span>`;
+    c.querySelectorAll('.rov-block.action').forEach((el, idx) => {
+      el.classList.toggle('active', st.running && st.mode === 'blocks' && idx === st.execIndex);
+    });
+    c.querySelectorAll('.rov-block.reflex').forEach((el) => {
+      el.classList.toggle('active', st.running && el.dataset.reflexId === st.activeReflex);
+    });
   },
 
   drawCanvas() {
@@ -397,10 +549,10 @@ window.Adilou.LabRover = {
     // Tire tracks
     if (st.trail.length > 1) {
       ctx.beginPath(); st.trail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 9; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 8; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]);
     }
 
-    // Craters with shaded rim
+    // Craters
     m.obstacles.forEach(o => {
       ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fillStyle = b.crater; ctx.fill();
       ctx.strokeStyle = b.rim; ctx.lineWidth = 4; ctx.stroke();
@@ -408,7 +560,36 @@ window.Adilou.LabRover = {
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
     });
 
-    // Beacon with pulsing radar rings
+    // Planned beacon path (dashed cyan)
+    const pendingWps = st.waypoints.filter(w => !w.reached);
+    if (pendingWps.length > 0) {
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y);
+      pendingWps.forEach(w => ctx.lineTo(w.x, w.y));
+      ctx.lineTo(m.goal.x, m.goal.y);
+      ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Draw waypoints
+    st.waypoints.forEach((w, idx) => {
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, 15, 0, Math.PI * 2);
+      ctx.fillStyle = w.reached ? 'rgba(34,197,94,0.85)' : 'rgba(14,165,233,0.9)';
+      ctx.fill();
+      ctx.strokeStyle = w.reached ? '#bbf7d0' : '#bae6fd';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(w.reached ? '✓' : String(idx + 1), w.x, w.y + 4);
+    });
+
+    // Goal beacon
     const rPulse = (this.animTime * 28) % 24;
     ctx.beginPath(); ctx.arc(m.goal.x, m.goal.y, m.goal.r + rPulse, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(74,222,128,${1 - rPulse / 24})`; ctx.lineWidth = 2; ctx.stroke();
@@ -429,20 +610,16 @@ window.Adilou.LabRover = {
     });
     ctx.globalAlpha = 1;
 
-    // Detailed 6-wheel rover
+    // 6-wheel rover
     ctx.save(); ctx.translate(st.x, st.y); ctx.rotate(st.angle);
-    // Headlight cone
     ctx.fillStyle = 'rgba(254,240,138,0.14)';
     ctx.beginPath(); ctx.moveTo(14, -5); ctx.lineTo(68, -22); ctx.lineTo(68, 22); ctx.lineTo(14, 5); ctx.closePath(); ctx.fill();
-    // Wheels
     ctx.fillStyle = '#0f172a';
     [-12, -2, 8].forEach(wx => { ctx.fillRect(wx, -14, 7, 5); ctx.fillRect(wx, 9, 7, 5); });
-    // Chassis + solar panel
     ctx.fillStyle = '#0ea5e9'; ctx.fillRect(-14, -10, 28, 20);
     ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.strokeRect(-14, -10, 28, 20);
     ctx.fillStyle = st.sensors.dansSoleil ? '#4ade80' : '#1d4ed8'; ctx.fillRect(-10, -6, 12, 12);
     ctx.fillStyle = '#facc15'; ctx.fillRect(7, -5, 7, 10);
-    // Rotating radar dish
     ctx.save(); ctx.rotate(this.animTime * 4); ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(6, 0); ctx.stroke(); ctx.restore();
     ctx.restore();
   },
@@ -456,6 +633,39 @@ window.Adilou.LabRover = {
       const done = completed.includes(`rov_${st.tier}_${n}`) ? '✅ ' : '';
       return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Mission ${n}/30</option>`;
     }).join('');
+
+    const actionStackHtml = st.program.length === 0
+      ? '<div class="rov-empty-stack">Clique un bloc ci-dessus pour construire ton programme !</div>'
+      : st.program.map((blk, i) => {
+          const def = this.ACTION_DEFS[blk.type] || { icon: '•', label: blk.type };
+          let paramHtml = '';
+          if (def.hasParam === 'steps') {
+            paramHtml = `<select class="fac-select" data-p-idx="${i}" data-p-field="steps">${[1,2,3,4,5,6,7,8].map(v => `<option value="${v}" ${(blk.steps || 2) === v ? 'selected' : ''}>${v} pas</option>`).join('')}</select>`;
+          } else if (def.hasParam === 'deg') {
+            paramHtml = `<select class="fac-select" data-p-idx="${i}" data-p-field="deg">${[15,30,45,60,90].map(v => `<option value="${v}" ${(blk.deg || 45) === v ? 'selected' : ''}>${v}°</option>`).join('')}</select>`;
+          }
+          return `
+            <div class="rov-block action ${st.running && i === st.execIndex ? 'active' : ''}">
+              <span>${def.icon} ${def.label}</span>
+              ${paramHtml}
+              <div class="rov-block-btns">
+                <button type="button" class="lab-mini-btn" data-p-up="${i}" title="Monter">▲</button>
+                <button type="button" class="lab-mini-btn" data-p-dn="${i}" title="Descendre">▼</button>
+                <button type="button" class="lab-mini-btn danger" data-p-del="${i}" title="Supprimer">✕</button>
+              </div>
+            </div>`;
+        }).join('');
+
+    const reflexStackHtml = st.reflexes.length === 0
+      ? '<div class="rov-empty-stack">Aucun réflexe capteur ajouté (optionnel).</div>'
+      : st.reflexes.map((rId, i) => {
+          const def = this.REFLEX_DEFS[rId] || { icon: '🛡️', label: rId };
+          return `
+            <div class="rov-block reflex ${st.running && st.activeReflex === rId ? 'active' : ''}" data-reflex-id="${rId}">
+              <span>${def.icon} ${def.label}</span>
+              <button type="button" class="lab-mini-btn danger" data-r-del="${i}" title="Supprimer">✕</button>
+            </div>`;
+        }).join('');
 
     c.innerHTML = `
       <div class="lab-station-card">
@@ -479,11 +689,13 @@ window.Adilou.LabRover = {
         })}
         <div class="lab-split">
           <div class="lab-canvas-col">
-            <canvas id="rov-canvas" width="640" height="380" class="lab-canvas"></canvas>
+            <div class="rov-wp-hint">📍 Astuce : clique/touche la planète pour poser jusqu’à ${this.MAX_WAYPOINTS} balises de guidage (re-clique pour retirer) !</div>
+            <canvas id="rov-canvas" width="640" height="380" class="lab-canvas" style="cursor:crosshair;"></canvas>
             <div class="lab-controls-row">
               <button type="button" class="btn btn-green" id="rov-run-btn">${st.running ? '⏸️ Pause' : '▶️ Lancer'}</button>
               <button type="button" class="btn btn-blue" id="rov-step-btn">⏭️ Pas</button>
               <button type="button" class="btn btn-cream" id="rov-reset-btn">🔄 Départ</button>
+              <button type="button" class="btn btn-cream" id="rov-clear-wp-btn">🗑️ Balises (${st.waypoints.length})</button>
               <button type="button" class="btn btn-orange" id="rov-hint-btn">💡 Exemple</button>
             </div>
             <div id="rov-telemetry" class="lab-stats-bar"></div>
@@ -491,31 +703,39 @@ window.Adilou.LabRover = {
           </div>
           <div class="lab-side-col">
             <div class="lab-subtabs">
-              <button type="button" class="lab-subtab ${st.mode === 'blocks' ? 'active' : ''}" data-rmode="blocks">🧩 Règles</button>
+              <button type="button" class="lab-subtab ${st.mode === 'blocks' ? 'active' : ''}" data-rmode="blocks">🧩 Blocs à empiler</button>
               <button type="button" class="lab-subtab ${st.mode === 'js' ? 'active' : ''}" data-rmode="js">💻 Code JS / PID</button>
             </div>
             ${st.mode === 'blocks' ? `
               <div class="lab-code-panel">
-                ${st.rules.map((r, i) => `
-                  <div class="fac-rule-row">
-                    <span>SI</span>
-                    <select class="fac-select" data-rr="${i}" data-rf="sensor">
-                      ${['distDevant', 'distGauche', 'distDroite', 'surLigne', 'batterie'].map(s => `<option value="${s}" ${r.sensor === s ? 'selected' : ''}>${s}</option>`).join('')}
-                    </select>
-                    <select class="fac-select" data-rr="${i}" data-rf="op">${['<', '>', '=='].map(o => `<option value="${o}" ${r.op === o ? 'selected' : ''}>${o}</option>`).join('')}</select>
-                    <input type="number" class="fac-num" data-rr="${i}" data-rf="val" value="${r.val}">
-                    <span>→</span>
-                    <select class="fac-select" data-rr="${i}" data-rf="action">
-                      ${['avancer', 'tourner_gauche', 'tourner_droite', 'recharger', 'suivre_but'].map(a => `<option value="${a}" ${r.action === a ? 'selected' : ''}>${a}</option>`).join('')}
-                    </select>
-                  </div>`).join('')}
-                <div class="lab-panel-label" style="margin-top:8px;">Miroir Code JS :</div>
-                <pre class="lab-code-mirror">${st.jsCode}</pre>
+                <div class="lab-panel-label">➕ Ajouter un bloc d’action :</div>
+                <div class="rov-palette">
+                  <button type="button" class="rov-pal-btn action" data-add-act="forward">⬆️ Avancer</button>
+                  <button type="button" class="rov-pal-btn action" data-add-act="left">↩️ Gauche</button>
+                  <button type="button" class="rov-pal-btn action" data-add-act="right">↪️ Droite</button>
+                  <button type="button" class="rov-pal-btn action" data-add-act="goto_beacons">🧭 Suivre 📍→🏁</button>
+                  <button type="button" class="rov-pal-btn action" data-add-act="recharge">☀️ Recharger</button>
+                </div>
+                <div class="lab-panel-label" style="margin-top:8px;">📋 Mon programme (exécuté dans l’ordre) :</div>
+                <div class="rov-stack">${actionStackHtml}</div>
+
+                <div class="lab-panel-label" style="margin-top:10px;">🛡️ Ajouter un réflexe capteur (permanent) :</div>
+                <div class="rov-palette">
+                  <button type="button" class="rov-pal-btn reflex" data-add-ref="avoid_left">↩️ Esquive G</button>
+                  <button type="button" class="rov-pal-btn reflex" data-add-ref="avoid_right">↪️ Esquive D</button>
+                  <button type="button" class="rov-pal-btn reflex" data-add-ref="follow_line">🟡 Ligne</button>
+                  <button type="button" class="rov-pal-btn reflex" data-add-ref="auto_solar">🔋 Auto-☀️ </button>
+                </div>
+                <div class="rov-stack">${reflexStackHtml}</div>
+
+                <div class="lab-panel-label" style="margin-top:8px;">Miroir Code JS généré :</div>
+                <pre class="lab-code-mirror">${this.generateJsFromBlocks(st.program, st.reflexes)}</pre>
               </div>
             ` : `
               <div class="lab-code-panel">
                 <div class="lab-panel-label">function pilotage(c)</div>
                 <textarea id="rov-code" class="lab-code-editor" rows="9" spellcheck="false">${st.jsCode}</textarea>
+                <div class="lab-muted">Capteurs : <code>c.distDevant</code>, <code>c.distGauche</code>, <code>c.distDroite</code>, <code>c.angleBalise</code>, <code>c.distBalise</code>, <code>c.surLigne</code>, <code>c.batterie</code>, <code>c.dansSoleil</code>.</div>
                 ${st.jsError ? `<div class="lab-error-box">⚠️ ${st.jsError}</div>` : ''}
               </div>
             `}
@@ -523,6 +743,7 @@ window.Adilou.LabRover = {
         </div>
       </div>
     `;
+
     this.canvas = c.querySelector('#rov-canvas');
     this.ctx = this.canvas?.getContext('2d') || null;
     this.drawCanvas(); this.syncUI(); this.startLoop();
@@ -533,16 +754,75 @@ window.Adilou.LabRover = {
       hints: st.mission.hints || []
     });
 
+    this.canvas?.addEventListener('pointerdown', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width * this.W;
+      const py = (e.clientY - rect.top) / rect.height * this.H;
+      this.toggleWaypointAt(px, py);
+      const wpBtn = c.querySelector('#rov-clear-wp-btn');
+      if (wpBtn) wpBtn.textContent = `🗑️ Balises (${st.waypoints.length})`;
+    });
+
     c.querySelector('#rov-mission-sel')?.addEventListener('change', (e) => { this.state = this.createState(Number(e.target.value), st.tier, null); this.computeSensors(); this.render(); });
     c.querySelector('#rov-rand-btn')?.addEventListener('click', () => { this.state = this.createState(1, st.tier, Date.now() & 0xffffff); this.computeSensors(); this.render(); });
-    c.querySelector('#rov-run-btn')?.addEventListener('click', () => { if (st.running) st.running = false; else { if (st.won || st.time >= st.mission.maxTime) this.resetRun(); st.running = true; st.statusMsg = '🤖 En mission…'; } this.syncUI(); });
-    c.querySelector('#rov-step-btn')?.addEventListener('click', () => { st.running = false; this.stepPhysics(0.12); });
+    c.querySelector('#rov-run-btn')?.addEventListener('click', () => {
+      if (st.running) { st.running = false; this.syncUI(); return; }
+      if (st.mode === 'blocks' && st.program.length === 0 && st.reflexes.length === 0) {
+        window.Adilou.Audio?.playError();
+        st.statusMsg = '🧩 Empile au moins un bloc (ou pose des balises 📍 puis ajoute 🧭 Suivre balises) avant de lancer !';
+        this.syncUI();
+        return;
+      }
+      if (st.won || st.time >= st.mission.maxTime || st.execIndex >= Math.max(1, st.program.length)) this.resetRun();
+      st.running = true; st.statusMsg = '🤖 Rover en mission…'; this.syncUI();
+    });
+    c.querySelector('#rov-step-btn')?.addEventListener('click', () => { st.running = false; this.stepPhysics(0.14); });
     c.querySelector('#rov-reset-btn')?.addEventListener('click', () => this.resetRun());
-    c.querySelector('#rov-hint-btn')?.addEventListener('click', () => { st.jsCode = st.mission.defaultCode; st.rules = JSON.parse(JSON.stringify(st.mission.defaultRules)); this.render(); });
+    c.querySelector('#rov-clear-wp-btn')?.addEventListener('click', () => { st.waypoints = []; window.Adilou.Audio?.playPop(); this.render(); });
+    c.querySelector('#rov-hint-btn')?.addEventListener('click', () => {
+      st.program = JSON.parse(JSON.stringify(st.mission.exampleProgram || []));
+      st.reflexes = (st.mission.exampleReflexes || []).slice();
+      st.waypoints = (st.mission.exampleWaypoints || []).map(w => ({ x: w.x, y: w.y, reached: false }));
+      st.jsCode = st.mission.defaultCode;
+      this.resetRun();
+      st.statusMsg = '💡 Exemple chargé (blocs + balises 📍) ! Clique ▶️ Lancer pour observer.';
+      this.render();
+    });
+
     c.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.rmode; this.render(); }));
     c.querySelector('#rov-code')?.addEventListener('input', (e) => { st.jsCode = e.target.value; });
-    c.querySelectorAll('[data-rr]').forEach(el => el.addEventListener('change', (e) => {
-      const i = Number(el.dataset.rr); st.rules[i][el.dataset.rf] = el.dataset.rf === 'val' ? Number(e.target.value) : e.target.value;
+
+    // Block palette actions
+    c.querySelectorAll('[data-add-act]').forEach(b => b.addEventListener('click', () => {
+      const t = b.dataset.addAct;
+      st.program.push(t === 'forward' ? { type: 'forward', steps: 2 } : (t === 'left' || t === 'right') ? { type: t, deg: 45 } : { type: t });
+      window.Adilou.Audio?.playPop();
+      this.render();
+    }));
+    c.querySelectorAll('[data-add-ref]').forEach(b => b.addEventListener('click', () => {
+      const rId = b.dataset.addRef;
+      if (!st.reflexes.includes(rId)) st.reflexes.push(rId);
+      window.Adilou.Audio?.playPop();
+      this.render();
+    }));
+
+    // Stack controls
+    c.querySelectorAll('[data-p-idx]').forEach(sel => sel.addEventListener('change', (e) => {
+      st.program[Number(sel.dataset.pIdx)][sel.dataset.pField] = Number(e.target.value);
+    }));
+    c.querySelectorAll('[data-p-up]').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.pUp);
+      if (i > 0) { [st.program[i - 1], st.program[i]] = [st.program[i], st.program[i - 1]]; this.render(); }
+    }));
+    c.querySelectorAll('[data-p-dn]').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.pDn);
+      if (i < st.program.length - 1) { [st.program[i], st.program[i + 1]] = [st.program[i + 1], st.program[i]]; this.render(); }
+    }));
+    c.querySelectorAll('[data-p-del]').forEach(b => b.addEventListener('click', () => {
+      st.program.splice(Number(b.dataset.pDel), 1); this.render();
+    }));
+    c.querySelectorAll('[data-r-del]').forEach(b => b.addEventListener('click', () => {
+      st.reflexes.splice(Number(b.dataset.rDel), 1); this.render();
     }));
   }
 };
