@@ -769,6 +769,8 @@ window.Adilou.LabElectronics = {
     if (arm) arm.setAttribute('transform', `rotate(${st.servo - 90} 50 50)`);
     const sLbl = c.querySelector('#mcu-servo-val');
     if (sLbl) sLbl.textContent = `${st.servo}°`;
+    const rPill = c.querySelector('#mcu-rule-pill');
+    if (rPill) rPill.textContent = `📡 ${st.dist} cm • 🌡️ ${st.temp}°C → LEDs D1=${st.pins.D1} D2=${st.pins.D2} D3=${st.pins.D3} • Servo ${st.servo}°`;
     c.querySelectorAll('.mcu-dot').forEach((dot, i) => dot.classList.toggle('on', st.matrix[i] === '1'));
 
     // Live car / barrier / thermometer mini-scene
@@ -852,6 +854,7 @@ window.Adilou.LabElectronics = {
     return `
       ${window.Adilou.Lab.renderMissionCard({
         missionId: m.id, emoji: '⚡', title: m.title,
+        realLife: window.Adilou.Lab.REAL_LIFE.electronics,
         story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
         done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
       })}
@@ -895,6 +898,10 @@ window.Adilou.LabElectronics = {
             <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (LDR : <span id="bb-light-val">${st.light}</span>%)</label>
             <input type="range" id="bb-light" min="0" max="100" value="${st.light}" style="width:100%;">
             <div class="lab-muted">R_ldr = <strong id="bb-ldr-val">${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant augmente !</div>
+            <div class="lab-analogy-box">
+              💧 <strong>Analogie eau :</strong> Pile (<strong>${m.voltage.toFixed(1)}V</strong>) = pression • Résistance (<strong>330Ω</strong>) = rétrécissement qui protège la LED • Courant (<strong>mA</strong>) = débit.<br>
+              📐 <strong>Loi d’Ohm :</strong> <code>I = U ÷ R</code> → plus R est grand, moins le courant passe !
+            </div>
           </div>
         </div>
       </div>
@@ -1189,9 +1196,24 @@ window.Adilou.LabElectronics = {
     const outVals = m.evalOut(st.gates, st.inputs);
     const sigCol = (v) => v ? '#22c55e' : '#475569';
 
+    const slotCount = m.slots.length;
+    const gateNodesSvg = m.slots.map((s, idx) => {
+      const gx = slotCount === 1 ? 170 : slotCount === 2 ? (idx === 0 ? 130 : 230) : (idx === 0 ? 110 : idx === 1 ? 195 : 275);
+      const gy = slotCount === 3 && idx === 1 ? 56 : slotCount === 2 ? (idx === 0 ? 18 : 60) : 30;
+      const gh = slotCount >= 2 ? 36 : 48;
+      const gw = slotCount === 3 ? 68 : 80;
+      return `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+        <text x="${gx + gw / 2}" y="${gy + gh / 2 + 4}" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">${s.id}: ${st.gates[s.id] || 'AND'}</text>`;
+    }).join('');
+    const linkSvg = slotCount === 3
+      ? `<line x1="178" y1="48" x2="275" y2="48" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 3"/>
+         <line x1="263" y1="74" x2="275" y2="54" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 3"/>`
+      : '';
+
     return `
       ${window.Adilou.Lab.renderMissionCard({
         missionId: m.id, emoji: '🧩', title: m.title,
+        realLife: window.Adilou.Lab.REAL_LIFE.electronics,
         story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
         done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
       })}
@@ -1205,15 +1227,14 @@ window.Adilou.LabElectronics = {
           <svg viewBox="0 0 420 110" class="logic-wire-svg">
             ${m.inputs.map((v, i) => {
               const y = 24 + i * 32;
-              return `<line x1="55" y1="${y}" x2="210" y2="55" stroke="${sigCol(st.inputs[v])}" stroke-width="${st.inputs[v] ? 5 : 3}"/>
+              return `<line x1="55" y1="${y}" x2="${slotCount >= 2 ? 120 : 170}" y2="52" stroke="${sigCol(st.inputs[v])}" stroke-width="${st.inputs[v] ? 5 : 3}"/>
                 <circle cx="38" cy="${y}" r="14" fill="${sigCol(st.inputs[v])}"/>
                 <text x="38" y="${y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${v}:${st.inputs[v]}</text>`;
             }).join('')}
-            <rect x="170" y="30" width="84" height="50" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
-            <text x="212" y="59" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="bold">${st.gates.G1 || 'GATE'}</text>
+            ${linkSvg}${gateNodesSvg}
             ${Object.entries(outVals).map(([k, v], i) => {
               const y = 38 + i * 34;
-              return `<line x1="254" y1="55" x2="365" y2="${y}" stroke="${sigCol(v)}" stroke-width="${v ? 5 : 3}"/>
+              return `<line x1="${slotCount === 3 ? 343 : slotCount === 2 ? 310 : 250}" y1="${slotCount === 2 ? (i === 0 ? 36 : 76) : 52}" x2="365" y2="${y}" stroke="${sigCol(v)}" stroke-width="${v ? 5 : 3}"/>
                 <circle cx="380" cy="${y}" r="16" fill="${v ? '#facc15' : '#334155'}"/>
                 <text x="380" y="${y + 4}" text-anchor="middle" fill="${v ? '#0f172a' : '#fff'}" font-size="11" font-weight="bold">${k}:${v}</text>`;
             }).join('')}
@@ -1383,6 +1404,7 @@ window.Adilou.LabElectronics = {
             <input type="range" id="mcu-dist" min="5" max="100" value="${st.dist}" style="width:100%;">
             <label class="lab-panel-label">🌡️ Température : <strong id="mcu-temp-lbl">${st.temp}</strong> °C</label>
             <input type="range" id="mcu-temp" min="0" max="45" value="${st.temp}" style="width:100%;">
+            <div class="mcu-rule-pill" id="mcu-rule-pill">📡 ${st.dist} cm • 🌡️ ${st.temp}°C → LEDs D1=${st.pins.D1} D2=${st.pins.D2} D3=${st.pins.D3} • Servo ${st.servo}°</div>
           </div>
         </div>
 

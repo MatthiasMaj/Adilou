@@ -315,7 +315,7 @@ window.Adilou.LabFactory = {
       showGhost: t === 'gs_cp',
       tick: 0, spawnCounter: 0, sorterCounter: 0, memory: {},
       items: [], delivered: 0, sinkCounts: {}, trashed: 0, errors: 0, won: false,
-      activeRuleIndex: -1, lastInspector: null,
+      activeRuleIndex: -1, lastInspector: null, lastErrorDetail: '', lastRewardText: '',
       statusMsg: '🧩 Glisse des machines sur la grille, puis clique dessus pour régler leurs options !'
     };
   },
@@ -437,7 +437,7 @@ window.Adilou.LabFactory = {
     st.running = false; this.tickAccum = 0; st.tick = 0;
     st.spawnCounter = 0; st.sorterCounter = 0; st.memory = {};
     st.items = []; st.delivered = 0; st.sinkCounts = {}; st.trashed = 0; st.errors = 0;
-    st.won = false; st.activeRuleIndex = -1; st.lastInspector = null; st.jsError = '';
+    st.won = false; st.activeRuleIndex = -1; st.lastInspector = null; st.lastErrorDetail = ''; st.lastRewardText = ''; st.jsError = '';
     Object.values(st.grid).forEach(cell => { cell.splitCount = 0; cell.sorterCounter = 0; });
     this.particles = []; this.popups = [];
     st.statusMsg = 'Simulation réinitialisée.';
@@ -556,6 +556,8 @@ window.Adilou.LabFactory = {
           window.Adilou.Audio?.playPop();
         } else {
           st.errors += 1; this.spawnBurst(sx, sy, '#ef4444', 10); this.spawnPopup(sx, sy - 8, '❌', '#fca5a5');
+          const gotDesc = `${this.SHAPE_SYMBOL[item.shape] || ''} ${this.COLORS[item.color]?.label || item.color}${item.quality === 'defect' ? ' ⚡' : ''}`;
+          st.lastErrorDetail = `Reçu : ${gotDesc}  ≠  Attendu : ${sink.label}`;
           st.statusMsg = `❌ Refusé par « ${sink.label} » : ${this.SHAPES[item.shape]} ${this.COLORS[item.color]?.label}.`;
         }
         continue;
@@ -570,6 +572,17 @@ window.Adilou.LabFactory = {
       if (st.mission.walls.some(w => w.x === nx && w.y === ny)) continue;
       if (!st.grid[`${nx},${ny}`]) { nextItems.push(item); continue; }
       item.x = nx; item.y = ny; item.dir = outDir;
+      // Real express belt speed: hop one extra belt cell when both are express belts
+      if (cell?.type === 'belt' && cell.beltSpeed === 'express') {
+        const nextCell = st.grid[`${nx},${ny}`];
+        if (nextCell?.type === 'belt' && nextCell.dir === outDir) {
+          const d2 = this.DIRS[outDir];
+          const nx2 = nx + d2.dx, ny2 = ny + d2.dy;
+          if (st.grid[`${nx2},${ny2}`] && !st.mission.walls.some(w => w.x === nx2 && w.y === ny2) && !st.items.some(it => it !== item && it.x === nx2 && it.y === ny2)) {
+            item.x = nx2; item.y = ny2;
+          }
+        }
+      }
       nextItems.push(item);
     }
     st.items = nextItems;
@@ -587,10 +600,11 @@ window.Adilou.LabFactory = {
     const sinksOk = !st.mission.requireAllSinks || st.mission.sinks.every((_, i) => (st.sinkCounts[i] || 0) >= st.mission.requireAllSinks);
     if (st.delivered >= st.mission.goalCount && sinksOk && st.errors === 0) {
       st.won = true; st.running = false;
-      const res = window.Adilou.Storage.completeLabMission(st.mission.id, 'factory', 20, 1);
-      window.Adilou.Audio?.playFanfare(); window.Adilou.App?.launchConfetti();
-      window.Adilou.App?.updateHUD(true); window.Adilou.Lab?.updateStationBadge('factory');
+      const res = window.Adilou.Lab.award(st.mission.id, 'factory', 20, 1);
+      st.lastRewardText = res.isFirstTime ? `+${res.stars} ⭐ • +${res.coins} ☀️` : 'Mode entraînement';
       st.statusMsg = res.isFirstTime ? `🎉 Mission réussie en ${st.tick} cycles ! +${res.stars} ⭐ +${res.coins} ☀️` : `✅ Mission réussie en ${st.tick} cycles ! (Entraînement)`;
+      this.render();
+      return;
     } else if (st.tick >= st.mission.maxTicks) {
       st.running = false;
       st.statusMsg = `⏱️ Limite de ${st.mission.maxTicks} cycles atteinte (${st.delivered}/${st.mission.goalCount}). Optimise !`;
@@ -610,6 +624,10 @@ window.Adilou.LabFactory = {
     const c = this.container; if (!c) return;
     const st = this.state;
     const elStatus = c.querySelector('#fac-status'); if (elStatus) elStatus.textContent = st.statusMsg;
+    const elMis = c.querySelector('#fac-mismatch-wrap');
+    if (elMis) {
+      elMis.innerHTML = st.lastErrorDetail ? `<div class="fac-mismatch-box">⚠️ ${st.lastErrorDetail}</div>` : '';
+    }
     const elStats = c.querySelector('#fac-stats');
     if (elStats) elStats.innerHTML = `<span>🎯 <strong>${st.mission.goalCount}</strong> pièces</span><span>📦 ${st.delivered}/${st.mission.goalCount}</span><span>⏱️ ${st.tick}/${st.mission.maxTicks} cycles</span><span>❌ ${st.errors}</span>`;
     const elRun = c.querySelector('#fac-run-btn'); if (elRun) elRun.textContent = st.running ? '⏸️ Pause' : '▶️ Lancer';
@@ -937,9 +955,16 @@ window.Adilou.LabFactory = {
         <div class="fac-sticky-goal">
           ${window.Adilou.Lab.renderMissionCard({
             missionId: st.mission.id, emoji: '🏭', title: st.mission.title,
+            chapter: window.Adilou.Lab.getChapterLabel(st.missionNum),
+            realLife: window.Adilou.Lab.REAL_LIFE.factory,
             story: st.mission.story || st.mission.desc, steps: st.mission.steps || [], hints: st.mission.hints || [],
             done: completed.includes(st.mission.id), rewardCoins: 20, rewardStars: 1
           })}
+          ${st.won ? window.Adilou.Lab.renderVictoryCard({
+            rewardText: st.lastRewardText || '',
+            lesson: `Ta chaîne transforme et trie chaque pièce automatiquement grâce à des machines reliées et des règles logiques (${st.tick} cycles).`,
+            hasNext: st.missionNum < 30
+          }) : ''}
         </div>
 
         <div class="lab-split">
@@ -968,12 +993,13 @@ window.Adilou.LabFactory = {
               <button type="button" class="btn btn-orange" id="fac-hint-btn">💡 Pré-construire</button>
               <button type="button" class="btn btn-cream" id="fac-clear-btn">🧹 Vider</button>
               <div class="lab-speed-pills">
-                ${[[0.5, '🐢'], [1, '×1'], [2, '⚡×2']].map(([sp, lbl]) => `<button type="button" class="lab-speed-btn ${st.speed === sp ? 'active' : ''}" data-spd="${sp}">${lbl}</button>`).join('')}
+                ${[[0.25, '×0.25'], [0.5, '🐢'], [1, '×1'], [2, '⚡×2']].map(([sp, lbl]) => `<button type="button" class="lab-speed-btn ${st.speed === sp ? 'active' : ''}" data-spd="${sp}">${lbl}</button>`).join('')}
               </div>
             </div>
 
             <div id="fac-stats" class="lab-stats-bar"><span>🎯 <strong>${st.mission.goalCount}</strong> pièces</span><span>📦 ${st.delivered}/${st.mission.goalCount}</span><span>⏱️ ${st.tick}/${st.mission.maxTicks} cycles</span><span>❌ ${st.errors}</span></div>
             <div id="fac-status" class="lab-status-bar">${st.statusMsg}</div>
+            <div id="fac-mismatch-wrap">${st.lastErrorDetail ? `<div class="fac-mismatch-box">⚠️ ${st.lastErrorDetail}</div>` : ''}</div>
           </div>
 
           <div class="lab-side-col">
@@ -1143,6 +1169,10 @@ window.Adilou.LabFactory = {
     const c = this.container, st = this.state;
     window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
 
+    c.querySelector('#lab-next-mission-btn')?.addEventListener('click', () => {
+      this.state = this.createState(Math.min(30, st.missionNum + 1), st.tier, null);
+      this.render();
+    });
     c.querySelector('#fac-mission-select')?.addEventListener('change', (e) => { this.state = this.createState(Number(e.target.value), st.tier, null); this.render(); });
     c.querySelector('#fac-rand-btn')?.addEventListener('click', () => { this.state = this.createState(1, st.tier, Date.now() & 0xffffff); this.render(); });
 

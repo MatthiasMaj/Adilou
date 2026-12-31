@@ -20,7 +20,7 @@ window.Adilou.LabCyber = {
 
   bugState: { tier: null, missionNum: 1, customSeed: null, mission: null, step: 0, solved: false, msg: 'Clique ⏭️ Pas-à-pas pour repérer le bug !' },
   cryptoState: { tier: null, missionNum: 1, customSeed: null, mission: null, byte: [0, 1, 0, 0, 0, 0, 0, 1], caesarText: 'ADILOU', caesarShift: 3, xorText: 'CODE', xorKey: 42, bruteShow: false, ans: '', unlocked: false },
-  netState: { tier: null, missionNum: 1, customSeed: null, mission: null, path: ['PC'], tls: false, eraseMode: false, msg: 'Clique les routeurs pour tracer PC → SRV !' },
+  netState: { tier: null, missionNum: 1, customSeed: null, mission: null, path: ['PC'], tls: false, eraseMode: false, lastSpyAlert: '', msg: 'Clique les routeurs pour tracer PC → SRV !' },
 
   getTier() { return window.Adilou.Lab?.getTier() || 'gs_cp'; },
   stop() { if (this.pktRafId) { cancelAnimationFrame(this.pktRafId); this.pktRafId = null; } },
@@ -386,6 +386,7 @@ window.Adilou.LabCyber = {
     return `
       ${window.Adilou.Lab.renderMissionCard({
         missionId: b.id, emoji: b.scene, title: b.title,
+        realLife: window.Adilou.Lab.REAL_LIFE.cyber,
         story: b.story || b.desc, steps: b.steps || [], hints: b.hints || [],
         done: completed.includes(b.id), rewardCoins: 20, rewardStars: 1
       })}
@@ -474,9 +475,13 @@ window.Adilou.LabCyber = {
       return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Crypto ${n}/10</option>`;
     }).join('');
 
+    const weightTerms = st.byte.map((b, i) => b ? (1 << (7 - i)) : null).filter(x => x !== null);
+    const weightExpr = weightTerms.length ? `${weightTerms.join(' + ')} = ${val}` : '0';
+
     return `
       ${window.Adilou.Lab.renderMissionCard({
         missionId: m.id, emoji: '🔐', title: m.title,
+        realLife: window.Adilou.Lab.REAL_LIFE.cyber,
         story: m.story || m.prompt, steps: m.steps || [], hints: m.hints || [m.hint],
         done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
       })}
@@ -485,7 +490,7 @@ window.Adilou.LabCyber = {
           <div class="lab-code-panel">
             <div class="lab-panel-label">1️⃣ Convertisseur Binaire ↔ ASCII</div>
             <div class="bin-row">${st.byte.map((b, i) => `<button type="button" class="bit-btn ${b ? 'on' : ''}" data-cbit="${i}">${b}<small>${1 << (7 - i)}</small></button>`).join('')}</div>
-            <div class="lab-muted">Décimal : <strong>${val}</strong> • ASCII : <strong style="color:#38bdf8;font-size:1.2rem;">${ch}</strong></div>
+            <div class="lab-muted">Somme des bits à 1 : <strong>${weightExpr}</strong> • ASCII : <strong style="color:#38bdf8;font-size:1.2rem;">${ch}</strong></div>
           </div>
           <div class="lab-code-panel" style="margin-top:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <div id="cyb-wheel-wrap">${this.renderCaesarWheelSVG(st.caesarShift)}</div>
@@ -617,6 +622,7 @@ window.Adilou.LabCyber = {
             <div style="font-weight:800;font-size:1.05rem;">${st.path.join(' → ')}</div>
             <div class="lab-muted">Latence : <strong>${totalMs} ms</strong> (objectif : ≤ ${m.maxMs} ms)</div>
             <div class="lab-muted">Tunnel : <strong>${st.tls ? '🔒 Chiffré (HTTPS/TLS)' : '⚠️ Clair (HTTP)'}</strong></div>
+            ${st.lastSpyAlert ? `<div class="cyb-spy-banner ${st.tls ? 'safe' : 'unsafe'}">${st.lastSpyAlert}</div>` : ''}
             <div class="lab-status-bar" style="margin-top:10px;">${st.msg}</div>
           </div>
         </div>
@@ -655,10 +661,10 @@ window.Adilou.LabCyber = {
     window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#net-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
-      st.mission = this.generateNetMission(st.tier, st.missionNum); st.path = ['PC']; st.tls = false; this.render();
+      st.mission = this.generateNetMission(st.tier, st.missionNum); st.path = ['PC']; st.tls = false; st.lastSpyAlert = ''; this.render();
     });
     c.querySelector('#net-rand-btn')?.addEventListener('click', () => {
-      st.customSeed = Date.now() & 0xffffff; st.mission = this.generateNetMission(st.tier, 1, st.customSeed); st.path = ['PC']; st.tls = false; this.render();
+      st.customSeed = Date.now() & 0xffffff; st.mission = this.generateNetMission(st.tier, 1, st.customSeed); st.path = ['PC']; st.tls = false; st.lastSpyAlert = ''; this.render();
     });
     c.querySelector('#net-tls-btn')?.addEventListener('click', () => { st.tls = !st.tls; this.render(); });
     c.querySelector('#net-erase-btn')?.addEventListener('click', () => {
@@ -706,7 +712,18 @@ window.Adilou.LabCyber = {
         if (e) { sum += e.ms; if (e.spy) spied = true; }
       }
       this.animatePackets(st.path, st.tls, () => {
-        if (spied && !st.tls) { window.Adilou.Audio?.playError(); st.msg = '🕵️ Espion intercepté ! Active 🔒 TLS.'; this.render(); return; }
+        if (spied && !st.tls) {
+          window.Adilou.Audio?.playError();
+          st.lastSpyAlert = '🕵️ Espion : « J’ai lu "SALUT" en clair ! Active 🔒 TLS pour chiffrer ! »';
+          st.msg = '🕵️ Espion intercepté ! Active 🔒 TLS.';
+          this.render();
+          return;
+        }
+        if (spied && st.tls) {
+          st.lastSpyAlert = '🕵️ Espion : « Je ne vois que "██████" ! Ton tunnel TLS protège le message ! »';
+        } else {
+          st.lastSpyAlert = '';
+        }
         if (sum > m.maxMs) { window.Adilou.Audio?.playError(); st.msg = `⏱️ Trop lent (${sum} ms > ${m.maxMs} ms).`; this.render(); return; }
         st.msg = `✅ 3/3 paquets livrés en ${sum} ms${st.tls ? ' sous tunnel TLS 🔒' : ''} !`;
         this.award(m.id, '🌐 Routage réussi !'); this.render();

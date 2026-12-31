@@ -238,7 +238,7 @@ window.Adilou.LabAI = {
   predictKnn(vec) {
     const samples = this.knn.samples;
     if (!samples.length) return null;
-    const scored = samples.map(s => ({ label: s.label, sim: this.cosineSim(vec, s.vec) })).sort((a, b) => b.sim - a.sim);
+    const scored = samples.map((s, idx) => ({ sampleIdx: idx + 1, label: s.label, sim: this.cosineSim(vec, s.vec) })).sort((a, b) => b.sim - a.sim);
     const k = Math.min(3, scored.length);
     const votes = {}; this.KNN_CLASSES.forEach(c => { votes[c.id] = 0; });
     for (let i = 0; i < k; i++) votes[scored[i].label] = (votes[scored[i].label] || 0) + Math.max(0.01, scored[i].sim);
@@ -447,6 +447,7 @@ window.Adilou.LabAI = {
     return `
       ${window.Adilou.Lab.renderMissionCard({
         missionId: st.mission.id, emoji: '🎨', title: st.mission.title,
+        realLife: window.Adilou.Lab.REAL_LIFE.ai,
         story: st.mission.story || st.mission.desc, steps: st.mission.steps || [], hints: st.mission.hints || [],
         done: completed.includes(st.mission.id), rewardCoins: 20, rewardStars: 1
       })}
@@ -474,7 +475,13 @@ window.Adilou.LabAI = {
             <div class="ai-robot-face ${st.mood}">${moodEmoji}</div>
             <div style="flex:1;">
               <div class="lab-panel-label">📊 Prédiction &amp; Confiance (k-NN)</div>
-              ${st.lastPred ? st.lastPred.probs.map(p => `<div class="ai-prob-row"><span>${p.label}</span><div class="ai-prob-bar"><div style="width:${p.pct}%;background:${p.color};"></div></div><strong>${p.pct}%</strong></div>`).join('') : '<div class="lab-muted">Entraîne puis interroge ton robot !</div>'}
+              ${st.lastPred ? `
+                ${st.lastPred.probs.map(p => `<div class="ai-prob-row"><span>${p.label}</span><div class="ai-prob-bar"><div style="width:${p.pct}%;background:${p.color};"></div></div><strong>${p.pct}%</strong></div>`).join('')}
+                <div class="ai-neighbors-box">
+                  <span>🔍 <strong>3 plus proches voisins :</strong></span>
+                  ${st.lastPred.neighbors.map(n => `<span class="ai-nb-chip">${iconMap[n.label] || '•'} #${n.sampleIdx} (${Math.round(Math.max(0, n.sim) * 100)}%)</span>`).join('')}
+                </div>
+              ` : '<div class="lab-muted">Entraîne puis interroge ton robot !</div>'}
             </div>
           </div>
           <div class="lab-status-bar">${st.msg}</div>
@@ -608,8 +615,14 @@ window.Adilou.LabAI = {
           <div class="lab-code-panel">
             <div class="lab-panel-label">🕸️ Poids du réseau (2 → 4 → 1)</div>
             <div id="mlp-svg-wrap">${this.renderMlpSvg()}</div>
+            <div class="lab-muted" style="margin-bottom:4px;">🔵 Fil bleu = pousse vers Bleu • 🔴 Fil rouge = pousse vers Orange • Épaisseur = force</div>
             <label class="lab-panel-label" for="mlp-lr">Taux d’apprentissage (lr) : <strong id="mlp-lr-val">${m.lr.toFixed(2)}</strong></label>
             <input type="range" id="mlp-lr" min="0.05" max="0.9" step="0.05" value="${m.lr}" style="width:100%;">
+            <div class="ai-lr-presets">
+              <button type="button" class="lab-mini-btn" data-lr-preset="0.05">🐢 Lent (0.05)</button>
+              <button type="button" class="lab-mini-btn" data-lr-preset="0.35">✅ Idéal (0.35)</button>
+              <button type="button" class="lab-mini-btn" data-lr-preset="0.85">⚡ Fort (0.85)</button>
+            </div>
           </div>
           <div class="lab-code-panel">
             <div class="lab-panel-label">📉 Courbe d’erreur (Loss) en temps réel</div>
@@ -661,6 +674,12 @@ window.Adilou.LabAI = {
       this.loadMlpMission(this.generateMlpMission(m.tier, 1, m.customSeed)); this.render();
     });
     c.querySelector('#mlp-lr')?.addEventListener('input', (e) => { m.lr = Number(e.target.value); const l = c.querySelector('#mlp-lr-val'); if (l) l.textContent = m.lr.toFixed(2); });
+    c.querySelectorAll('[data-lr-preset]').forEach(b => b.addEventListener('click', () => {
+      m.lr = Number(b.dataset.lrPreset);
+      const sl = c.querySelector('#mlp-lr'); if (sl) sl.value = String(m.lr);
+      const l = c.querySelector('#mlp-lr-val'); if (l) l.textContent = m.lr.toFixed(2);
+      window.Adilou.Audio?.playPop();
+    }));
     c.querySelector('#mlp-step-btn')?.addEventListener('click', () => { this.trainMlpSteps(20); this.render(); });
     c.querySelector('#mlp-reset-btn')?.addEventListener('click', () => { this.stop(); this.loadMlpMission(m.mission); this.render(); });
     c.querySelector('#mlp-run-btn')?.addEventListener('click', () => {
@@ -728,6 +747,7 @@ window.Adilou.LabAI = {
             <button type="button" class="lab-tool-btn fac-erase-btn ${q.editTool === 'erase' ? 'active' : ''}" data-ql-tool="erase">${q.editTool === 'erase' ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
           </div>
           <div id="ql-grid" class="ql-grid">${this.renderQlGridHtml()}</div>
+          <div id="ql-q-inspector" class="ai-q-inspector">Passe la souris (ou touche) une case pour voir ses scores ↑ → ↓ ← !</div>
           <div class="lab-controls-row">
             <button type="button" class="btn btn-blue" id="ql-train-1">▶️ +20 épisodes</button>
             <button type="button" class="btn btn-orange" id="ql-train-100">⚡ +120 épisodes</button>
@@ -767,6 +787,12 @@ window.Adilou.LabAI = {
       const nextTool = b.dataset.qlTool;
       q.editTool = (nextTool === 'erase' && q.editTool === 'erase') ? 'trap' : nextTool;
       this.render();
+    }));
+    c.querySelectorAll('[data-ql]').forEach(cell => cell.addEventListener('pointerenter', () => {
+      const k = cell.dataset.ql;
+      const v = q.q[k] || [0, 0, 0, 0];
+      const insp = c.querySelector('#ql-q-inspector');
+      if (insp) insp.textContent = `Case (${k}) — ↑ ${v[0].toFixed(1)} · → ${v[1].toFixed(1)} · ↓ ${v[2].toFixed(1)} · ← ${v[3].toFixed(1)}`;
     }));
     c.querySelectorAll('[data-ql]').forEach(cell => cell.addEventListener('click', () => {
       const k = cell.dataset.ql;

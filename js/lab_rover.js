@@ -241,10 +241,13 @@ window.Adilou.LabRover = {
       while (rel > 180) rel -= 360; while (rel < -180) rel += 360;
       return { vitesse: 0.85, virage: Math.max(-0.9, Math.min(0.9, rel / 38)) };
     }
-    // goto_beacons
-    if (c.distDroite < 46) return { vitesse: 0.78, virage: -0.7 };
-    if (c.distGauche < 46) return { vitesse: 0.78, virage: 0.7 };
-    return { vitesse: 0.95, virage: Math.max(-1, Math.min(1, c.angleBalise / 36)) };
+    // goto_beacons: steer reliably toward active waypoint (or final goal)
+    const speedTurn = Math.abs(c.angleBalise) > 40 ? 0.55 : 0.95;
+    if (c.distBalise > 70) {
+      if (c.distDroite < 38 && Math.abs(c.angleBalise) < 55) return { vitesse: 0.72, virage: -0.78 };
+      if (c.distGauche < 38 && Math.abs(c.angleBalise) < 55) return { vitesse: 0.72, virage: 0.78 };
+    }
+    return { vitesse: c.distBalise < 65 && Math.abs(c.angleBalise) > 35 ? 0.45 : speedTurn, virage: Math.max(-1, Math.min(1, c.angleBalise / 28)) };
   },
 
   headlessTestBlocks(mission) {
@@ -330,6 +333,8 @@ window.Adilou.LabRover = {
       x: m.start.x, y: m.start.y, angle: m.start.angle, battery: m.start.battery,
       time: 0, running: false, won: false,
       execIndex: 0, execProgress: 0, activeReflex: null,
+      hitCraterIdx: -1,
+      hitFlashUntil: 0,
       trail: [{ x: m.start.x, y: m.start.y }],
       sensors: { distDevant: 180, distGauche: 180, distDroite: 180, surLigne: null, angleBut: 0, angleBalise: 0, distBalise: 490, batterie: m.start.battery, dansSoleil: false },
       statusMsg: '🧩 Empile des blocs à droite (ou pose des balises 📍 sur la planète) puis clique ▶️ Lancer !'
@@ -428,8 +433,12 @@ window.Adilou.LabRover = {
           }
         }
       } else {
+        let hitIdx = -1;
+        st.mission.obstacles.forEach((o, oi) => { if (Math.hypot(nx - o.x, ny - o.y) <= o.r + 14) hitIdx = oi; });
+        st.hitCraterIdx = hitIdx;
+        st.hitFlashUntil = this.animTime + 1.2;
         this.particles.push({ x: nx, y: ny, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60, r: 3, color: '#ef4444', life: 0.35 });
-        st.statusMsg = '💥 Choc contre un cratère ! Ajoute une balise 📍 pour contourner ou un réflexe 🛡️ Esquiver.';
+        st.statusMsg = '💥 Choc contre un cratère ! Pose une balise 📍 pour le contourner ou ajoute 🛡️ Esquive G.';
       }
       st.battery = Math.max(0, st.battery - (ctrl.vitesse * 5.2 + 0.5) * dt);
     } else {
@@ -439,7 +448,7 @@ window.Adilou.LabRover = {
 
     // Check waypoints reached
     st.waypoints.forEach((w, idx) => {
-      if (!w.reached && Math.hypot(st.x - w.x, st.y - w.y) <= 28) {
+      if (!w.reached && Math.hypot(st.x - w.x, st.y - w.y) <= 32) {
         w.reached = true;
         window.Adilou.Audio?.playPop();
         for (let i = 0; i < 10; i++) {
@@ -457,12 +466,11 @@ window.Adilou.LabRover = {
         const a = Math.random() * Math.PI * 2;
         this.particles.push({ x: st.x, y: st.y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, r: 3.5, color: '#fde047', life: 0.8 });
       }
-      const res = window.Adilou.Storage.completeLabMission(st.mission.id, 'rover', 25, 1);
-      window.Adilou.Audio?.playFanfare();
-      window.Adilou.App?.launchConfetti();
-      window.Adilou.App?.updateHUD(true);
-      window.Adilou.Lab?.updateStationBadge('rover');
+      const res = window.Adilou.Lab.award(st.mission.id, 'rover', 25, 1);
+      st.lastRewardText = res.isFirstTime ? `+${res.stars} ⭐ • +${res.coins} ☀️` : 'Mode entraînement';
       st.statusMsg = res.isFirstTime ? `🎉 Bravo ! Balise 🏁 atteinte en ${st.time.toFixed(1)}s ! +${res.stars} ⭐ +${res.coins} ☀️` : `✅ Balise 🏁 atteinte en ${st.time.toFixed(1)}s ! (Entraînement)`;
+      this.render();
+      return;
     } else if (st.time >= st.mission.maxTime) {
       st.running = false;
       st.statusMsg = `⏱️ Temps écoulé (${st.mission.maxTime}s). Ajuste tes blocs ou tes balises 📍 !`;
@@ -505,9 +513,14 @@ window.Adilou.LabRover = {
       return;
     }
     st.waypoints.push({ x: Math.round(px), y: Math.round(py), reached: false });
+    let autoMsg = '';
+    if (st.mode === 'blocks' && !st.program.some(b => b.type === 'goto_beacons')) {
+      st.program.push({ type: 'goto_beacons' });
+      autoMsg = ' Bloc 🧭 Suivre 📍→🏁 ajouté automatiquement !';
+    }
     window.Adilou.Audio?.playPop();
-    st.statusMsg = `📍 Balise ${st.waypoints.length} posée ! Ajoute le bloc 🧭 Suivre balises 📍→🏁 pour y aller.`;
-    this.syncUI();
+    st.statusMsg = `📍 Balise ${st.waypoints.length} posée !${autoMsg}`;
+    this.render();
   },
 
   syncUI() {
@@ -554,13 +567,29 @@ window.Adilou.LabRover = {
       ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 8; ctx.setLineDash([4, 6]); ctx.stroke(); ctx.setLineDash([]);
     }
 
-    // Craters
-    m.obstacles.forEach(o => {
-      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fillStyle = b.crater; ctx.fill();
-      ctx.strokeStyle = b.rim; ctx.lineWidth = 4; ctx.stroke();
+    // Craters (highlight colliding crater in bright red)
+    m.obstacles.forEach((o, oi) => {
+      const hitFlash = oi === st.hitCraterIdx && this.animTime < st.hitFlashUntil;
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fillStyle = hitFlash ? '#991b1b' : b.crater; ctx.fill();
+      ctx.strokeStyle = hitFlash ? '#fde047' : b.rim; ctx.lineWidth = hitFlash ? 5 : 4; ctx.stroke();
       ctx.beginPath(); ctx.arc(o.x - o.r * 0.2, o.y - o.r * 0.2, o.r * 0.5, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
     });
+
+    // Predicted sequential block trajectory (dashed amber) before running
+    if (!st.running && st.mode === 'blocks' && st.program.length > 0 && !st.program.some(bl => bl.type === 'goto_beacons')) {
+      let px = st.x, py = st.y, pa = st.angle;
+      ctx.beginPath(); ctx.moveTo(px, py);
+      st.program.forEach(bl => {
+        if (bl.type === 'forward') {
+          const d = Math.max(1, Number(bl.steps) || 2) * this.STEP_PX;
+          px += Math.cos(pa) * d; py += Math.sin(pa) * d;
+          ctx.lineTo(px, py);
+        } else if (bl.type === 'left') pa -= (Number(bl.deg) || 45) * (Math.PI / 180);
+        else if (bl.type === 'right') pa += (Number(bl.deg) || 45) * (Math.PI / 180);
+      });
+      ctx.strokeStyle = 'rgba(250,204,21,0.72)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]); ctx.stroke(); ctx.setLineDash([]);
+    }
 
     // Planned beacon path (dashed cyan)
     const pendingWps = st.waypoints.filter(w => !w.reached);
@@ -690,6 +719,8 @@ window.Adilou.LabRover = {
           missionId: st.mission.id,
           emoji: st.mission.biome.emoji,
           title: st.mission.title,
+          chapter: window.Adilou.Lab.getChapterLabel(st.missionNum),
+          realLife: window.Adilou.Lab.REAL_LIFE.rover,
           story: st.mission.story || st.mission.desc,
           steps: st.mission.steps || [],
           hints: st.mission.hints || [],
@@ -697,6 +728,11 @@ window.Adilou.LabRover = {
           rewardCoins: 25,
           rewardStars: 1
         })}
+        ${st.won ? window.Adilou.Lab.renderVictoryCard({
+          rewardText: st.lastRewardText || '',
+          lesson: st.waypoints.length ? 'Les balises 📍 guident ton rover étape par étape : c’est un trajet par points de passage (waypoints).' : (st.reflexes.length ? 'Les réflexes capteur permettent au rover de réagir tout seul aux obstacles !' : 'Un programme exécute chaque bloc dans l’ordre exact de la pile.'),
+          hasNext: st.missionNum < 30
+        }) : ''}
         <div class="lab-split">
           <div class="lab-canvas-col">
             <div class="rov-wp-hint">📍 Clique la planète pour poser jusqu’à ${this.MAX_WAYPOINTS} balises, glisse une balise pour la déplacer, ou active 🗑️ Gomme pour supprimer une seule balise !</div>
@@ -855,11 +891,20 @@ window.Adilou.LabRover = {
 
     c.querySelector('#rov-mission-sel')?.addEventListener('change', (e) => { this.state = this.createState(Number(e.target.value), st.tier, null); this.computeSensors(); this.render(); });
     c.querySelector('#rov-rand-btn')?.addEventListener('click', () => { this.state = this.createState(1, st.tier, Date.now() & 0xffffff); this.computeSensors(); this.render(); });
+    c.querySelector('#lab-next-mission-btn')?.addEventListener('click', () => {
+      this.state = this.createState(Math.min(30, st.missionNum + 1), st.tier, null);
+      this.computeSensors(); this.render();
+    });
     c.querySelector('#rov-run-btn')?.addEventListener('click', () => {
       if (st.running) { st.running = false; this.syncUI(); return; }
+      if (st.mode === 'blocks' && st.program.length === 0 && st.waypoints.length > 0) {
+        st.program.push({ type: 'goto_beacons' });
+        st.statusMsg = '🧭 Bloc Suivre balises 📍→🏁 ajouté automatiquement !';
+        this.render();
+      }
       if (st.mode === 'blocks' && st.program.length === 0 && st.reflexes.length === 0) {
         window.Adilou.Audio?.playError();
-        st.statusMsg = '🧩 Empile au moins un bloc (ou pose des balises 📍 puis ajoute 🧭 Suivre balises) avant de lancer !';
+        st.statusMsg = '🧩 Empile au moins un bloc (ou pose une balise 📍 sur la planète) avant de lancer !';
         this.syncUI();
         return;
       }

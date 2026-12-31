@@ -294,7 +294,44 @@ window.Adilou.Lab = {
     return '💡 Indice (1/2)';
   },
 
-  renderMissionCard({ missionId, emoji = '🎯', title = '', story = '', steps = [], hints = [], done = false, rewardCoins = 20, rewardStars = 1 }) {
+  REAL_LIFE: {
+    factory: 'Comme les robots d’une vraie usine (voitures, LEGO, tri postal) qui suivent des règles SI / ALORS.',
+    electronics: 'Comme dans les phares automatiques, les alarmes de maison ou les cartes Arduino.',
+    ai: 'Comme la reconnaissance d’images, les recommandations ou les robots qui apprennent en jouant.',
+    rover: 'Comme les vrais rovers Perseverance sur Mars qui évitent les rochers tout seuls.',
+    cyber: 'Comme le cadenas HTTPS de ton navigateur qui protège tes messages sur Internet.'
+  },
+
+  getChapterLabel(num) {
+    const n = Number(num) || 1;
+    if (n <= 10) return '🟢 Découverte';
+    if (n <= 20) return '🟡 Combinaison';
+    return '🔴 Maîtrise';
+  },
+
+  renderVictoryCard({ lesson = '', rewardText = '', hasNext = true }) {
+    return `
+      <div class="lab-victory-card" role="status">
+        <div class="lab-victory-body">
+          <strong>🎉 Bravo ! Mission réussie !</strong>
+          ${rewardText ? `<span class="lab-victory-reward">${rewardText}</span>` : ''}
+          ${lesson ? `<div class="lab-victory-lesson">💡 <strong>Ce que tu viens de comprendre :</strong> ${lesson}</div>` : ''}
+        </div>
+        ${hasNext ? `<button type="button" class="btn btn-green" id="lab-next-mission-btn">Mission suivante →</button>` : ''}
+      </div>
+    `;
+  },
+
+  award(missionId, stationId, coins = 20, stars = 1) {
+    const res = window.Adilou.Storage.completeLabMission(missionId, stationId, coins, stars);
+    window.Adilou.Audio?.playFanfare();
+    window.Adilou.App?.launchConfetti();
+    window.Adilou.App?.updateHUD(true);
+    this.updateStationBadge(stationId);
+    return res;
+  },
+
+  renderMissionCard({ missionId, emoji = '🎯', title = '', story = '', steps = [], hints = [], done = false, rewardCoins = 20, rewardStars = 1, chapter = '', realLife = '' }) {
     const level = this.hintLevels[missionId] || 0;
     const numIcons = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
     const stepsHtml = (steps || []).map((st, i) => `
@@ -306,6 +343,7 @@ window.Adilou.Lab = {
         <div class="lab-mission-head">
           <div class="lab-mission-title-wrap">
             <span class="lab-mission-badge">${emoji} TA MISSION</span>
+            ${chapter ? `<span class="lab-chapter-pill">${chapter}</span>` : ''}
             <strong class="lab-mission-title">${this.escapeHtml(title)}</strong>
             <span class="lab-mission-reward ${done ? 'done' : ''}">
               ${done ? '✅ Déjà réussie (entraînement)' : `🎁 +${rewardStars} ⭐ • +${rewardCoins} ☀️`}
@@ -317,6 +355,7 @@ window.Adilou.Lab = {
           </div>
         </div>
         <p class="lab-mission-story">${story}</p>
+        ${realLife ? `<div class="lab-reallife-line">🌍 <strong>Dans la vraie vie :</strong> ${realLife}</div>` : ''}
         ${stepsHtml ? `<div class="lab-mission-steps">${stepsHtml}</div>` : ''}
         <div id="lab-hint-box" class="lab-hint-box ${level > 0 ? '' : 'hidden'}">
           ${this.renderHintInner(level, hints)}
