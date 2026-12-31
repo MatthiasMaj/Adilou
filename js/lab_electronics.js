@@ -8,10 +8,16 @@ window.Adilou.LabElectronics = {
   animTime: 0,
   lastFrameAt: 0,
 
-  BB_COLS: 8,
-  BB_ROWS: 5,
-  BB_PLUS: { x: 0, y: 1 },
-  BB_MINUS: { x: 0, y: 3 },
+  BB_W: 640,
+  BB_H: 360,
+  WIRE_COLORS: ['#f97316', '#38bdf8', '#22c55e', '#facc15', '#a855f7', '#fb7185'],
+  COMP_META: {
+    resistor: { icon: '〰️', label: '330Ω' },
+    led:      { icon: '💡', label: 'LED' },
+    switch:   { icon: '🔘', label: 'Interr.' },
+    buzzer:   { icon: '🔊', label: 'Buzzer' },
+    ldr:      { icon: '☀️', label: 'LDR' }
+  },
 
   MCU_ICONS: {
     blank: '0000000000000000000000000',
@@ -23,7 +29,12 @@ window.Adilou.LabElectronics = {
     cold:  '0010010101011101010100100'
   },
 
-  bbState: { tier: null, missionNum: 1, customSeed: null, mission: null, tool: 'wire', light: 50, grid: {} },
+  bbState: {
+    tier: null, missionNum: 1, customSeed: null, mission: null,
+    light: 50, parts: [], wires: [], nextId: 1,
+    selectedTerm: null, dragWire: null, dragPart: null, hoverTerm: null,
+    cutMode: false, statusMsg: 'Tire un fil d’une borne ● à une autre — ou clique une borne puis une autre !'
+  },
   logicState: { tier: null, missionNum: 1, customSeed: null, mission: null, inputs: { A: 0, B: 0, C: 0 }, gates: { G1: 'AND', G2: 'AND', G3: 'AND' }, binA: 5, binB: 4, binTarget: 9 },
   mcuState: {
     tier: null, missionNum: 1, customSeed: null, mission: null, mode: 'blocks',
@@ -55,20 +66,35 @@ window.Adilou.LabElectronics = {
     const wantBuzzer = (tier !== 'gs_cp' && num % 4 === 1);
     const wantLdr = (['cm1_cm2', '6e_5e', '4e_3e'].includes(tier) && num % 3 === 2);
 
-    const ex = {
-      '1,1': wantSwitch ? { type: 'switch', closed: true } : { type: 'wire' },
-      '2,1': wantLdr ? { type: 'ldr' } : { type: 'resistor' },
-      '3,1': { type: 'resistor' },
-      '4,1': { type: 'led' },
-      '4,2': wantBuzzer ? { type: 'buzzer' } : { type: 'wire' },
-      '4,3': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' }
-    };
+    const parts = [{ id: 'bat', type: 'battery', x: 78, y: 180 }];
+    const wires = [];
+    let wid = 1;
+    const addW = (from, to, color) => wires.push({ id: `w${wid++}`, from, to, color });
+
+    const topY = wantParallel ? 115 : 135;
+    const seriesList = [];
+    if (wantSwitch) seriesList.push({ id: 'sw1', type: 'switch', closed: true });
+    if (wantLdr) seriesList.push({ id: 'ldr1', type: 'ldr' });
+    seriesList.push({ id: 'r1', type: 'resistor' });
+    seriesList.push({ id: 'led1', type: 'led' });
+    if (wantBuzzer) seriesList.push({ id: 'buz1', type: 'buzzer' });
+
+    const startX = 215;
+    const spacing = seriesList.length >= 4 ? 112 : 132;
+    let prevTerm = 'bat:a';
+    seriesList.forEach((comp, i) => {
+      parts.push({ ...comp, x: startX + i * spacing, y: topY });
+      addW(prevTerm, `${comp.id}:a`, this.WIRE_COLORS[i % this.WIRE_COLORS.length]);
+      prevTerm = `${comp.id}:b`;
+    });
+    addW(prevTerm, 'bat:b', '#38bdf8');
+
     if (wantParallel) {
-      ex['5,1'] = { type: 'resistor' };
-      ex['6,1'] = { type: 'led' };
-      ex['6,2'] = { type: 'wire' };
-      ex['6,3'] = { type: 'wire' };
-      ex['5,3'] = { type: 'wire' };
+      parts.push({ id: 'r2', type: 'resistor', x: 280, y: 245 });
+      parts.push({ id: 'led2', type: 'led', x: 450, y: 245 });
+      addW('bat:a', 'r2:a', '#facc15');
+      addW('r2:b', 'led2:a', '#a855f7');
+      addW('led2:b', 'bat:b', '#22c55e');
     }
 
     const reqs = [];
@@ -78,23 +104,33 @@ window.Adilou.LabElectronics = {
     if (wantBuzzer) reqs.push('1 buzzer');
     if (wantLdr) reqs.push('1 photorésistance LDR');
 
+    // In GS/CP, place components ready on the bench (no wires) so kids just plug the wires!
+    const starterParts = tier === 'gs_cp'
+      ? parts.map(p => p.type === 'switch' ? { ...p, closed: true } : { ...p })
+      : [{ id: 'bat', type: 'battery', x: 78, y: 180 }];
+
     return {
       id, tier, num, voltage,
       title: `${numLbl} (${voltage}V)`,
-      desc: `Construis un circuit fermé protégé contenant : ${reqs.join(' + ')} !`,
-      story: `Fais circuler les électrons de la borne +${voltage}V jusqu’à la borne − GND sans court-circuit !`,
-      steps: ['Place une Résistance 330Ω pour protéger la LED', `Ajoute : ${reqs.join(' + ')}`, 'Clique ✅ Vérifier le défi !'],
-      hints: [
-        `Une LED seule brûle ! Place toujours une 〰️ Résistance 330Ω sur la même boucle que la LED.`,
-        `Clique sur le bouton orange 💡 Câbler exemple si tu veux voir un montage valide (${reqs.join(', ')}).`
+      desc: `Raccorde les fils entre la pile et les composants : ${reqs.join(' + ')} !`,
+      story: `Raccorde des fils souples de la borne +${voltage}V jusqu’à la borne − GND pour alimenter : ${reqs.join(' + ')} !`,
+      steps: [
+        tier === 'gs_cp' ? 'Les composants sont déjà posés sur la table' : `Ajoute : ${reqs.join(' + ')}`,
+        'Tire un fil d’une borne ● à une autre (ou clique ● puis ●)',
+        'Clique ✅ Vérifier le défi !'
       ],
-      example: ex,
-      check: (sim, grid) => {
+      hints: [
+        `Une LED sans résistance 330Ω sur sa branche brûle ! Relie toujours la pile + → 330Ω → LED → pile −.`,
+        `Clique 💡 Câbler exemple pour voir tous les fils raccordés proprement (${reqs.join(', ')}).`
+      ],
+      example: { parts, wires },
+      starterParts,
+      check: (sim, placedParts) => {
         if (sim.shortCircuit || sim.unprotectedLed) return false;
         if (sim.ledsOn < (wantParallel ? 2 : 1)) return false;
-        if (wantSwitch && !Object.values(grid).some(c => c.type === 'switch')) return false;
+        if (wantSwitch && !(placedParts || []).some(c => c.type === 'switch')) return false;
         if (wantBuzzer && sim.buzzersOn < 1) return false;
-        if (wantLdr && !Object.values(grid).some(c => c.type === 'ldr')) return false;
+        if (wantLdr && !(placedParts || []).some(c => c.type === 'ldr')) return false;
         return true;
       }
     };
@@ -306,7 +342,7 @@ window.Adilou.LabElectronics = {
     if (this.bbState.tier !== t || !this.bbState.mission) {
       this.bbState.tier = t; this.bbState.missionNum = 1; this.bbState.customSeed = null;
       this.bbState.mission = this.generateBreadboardMission(t, 1);
-      this.bbState.grid = JSON.parse(JSON.stringify(this.bbState.mission.example));
+      this.loadBreadboardStarter();
     }
     if (this.logicState.tier !== t || !this.logicState.mission) {
       this.logicState.tier = t; this.logicState.missionNum = 1; this.logicState.customSeed = null;
@@ -339,131 +375,287 @@ window.Adilou.LabElectronics = {
     this.render();
   },
 
-  // Real graph-based Ohm solver
-  solveBreadboard(grid, lightPct = 50, voltage = 9.0) {
+  loadBreadboardStarter() {
+    const st = this.bbState;
+    st.parts = JSON.parse(JSON.stringify(st.mission.starterParts || [{ id: 'bat', type: 'battery', x: 78, y: 180 }]));
+    st.wires = [];
+    st.selectedTerm = null;
+    st.dragWire = null;
+    st.dragPart = null;
+    st.cutMode = false;
+    st.statusMsg = 'Tire un fil d’une borne ● à une autre — ou clique ● puis ● !';
+  },
+
+  getTerminalCoords(part) {
+    if (part.type === 'battery') {
+      return { a: { x: part.x, y: part.y - 54 }, b: { x: part.x, y: part.y + 54 } };
+    }
+    return { a: { x: part.x - 42, y: part.y }, b: { x: part.x + 42, y: part.y } };
+  },
+
+  getTerminalPos(termKey) {
+    const [pid, side] = String(termKey).split(':');
+    const p = this.bbState.parts.find(x => x.id === pid);
+    if (!p) return null;
+    return this.getTerminalCoords(p)[side] || null;
+  },
+
+  wireControlPoint(p1, p2, idx = 0) {
+    const mx = (p1.x + p2.x) / 2;
+    const my = (p1.y + p2.y) / 2;
+    const sag = 24 + (idx % 3) * 14;
+    return { x: mx, y: Math.min(this.BB_H - 18, my + (p1.y > 200 ? -sag * 0.45 : sag)) };
+  },
+
+  // Real graph-based Ohm solver over connected wire terminals
+  solveBreadboard(parts, wires, lightPct = 50, voltage = 9.0) {
     const rLdr = Math.round(100 + (lightPct / 100) * 4900);
-    const compR = (cell) => {
-      if (!cell) return null;
-      if (cell.type === 'switch') return cell.closed ? 0.5 : null;
-      if (cell.type === 'wire') return 0.5;
-      if (cell.type === 'resistor') return 330;
-      if (cell.type === 'led') return 60;
-      if (cell.type === 'buzzer') return 180;
-      if (cell.type === 'ldr') return rLdr;
-      return null;
+    const adj = {};
+    const addEdge = (u, v, edge) => {
+      if (!adj[u]) adj[u] = [];
+      if (!adj[v]) adj[v] = [];
+      adj[u].push({ to: v, ...edge });
+      adj[v].push({ to: u, ...edge, rev: true });
     };
-    const key = (x, y) => `${x},${y}`;
-    const startKey = key(this.BB_PLUS.x, this.BB_PLUS.y);
-    const endKey = key(this.BB_MINUS.x, this.BB_MINUS.y);
+
+    (wires || []).forEach(w => {
+      addEdge(w.from, w.to, { kind: 'wire', wireId: w.id, R: 0.5 });
+    });
+
+    (parts || []).forEach(p => {
+      if (p.type === 'battery') return;
+      if (p.type === 'switch') {
+        if (p.closed) addEdge(`${p.id}:a`, `${p.id}:b`, { kind: 'part', partId: p.id, partType: 'switch', R: 0.5 });
+        return;
+      }
+      const R = p.type === 'resistor' ? 330 : p.type === 'led' ? 60 : p.type === 'buzzer' ? 180 : p.type === 'ldr' ? rLdr : 1;
+      addEdge(`${p.id}:a`, `${p.id}:b`, { kind: 'part', partId: p.id, partType: p.type, R });
+    });
+
     const paths = [];
-    const activeNodes = new Set();
     const litLeds = new Set();
     const litBuzzers = new Set();
+    const activeWires = {}; // wireId -> rev(boolean)
 
-    const dfs = (x, y, visited, totalR, hasLed, hasBuzzer, ledKeys, buzKeys, coords) => {
-      if (paths.length > 24) return;
-      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-      for (const [dx, dy] of dirs) {
-        const nx = x + dx, ny = y + dy;
-        const nk = key(nx, ny);
-        if (nk === endKey) {
-          paths.push({ R: totalR, hasLed, hasBuzzer, nodes: Array.from(visited), ledKeys, buzKeys, coords: coords.concat([[nx, ny]]) });
-          continue;
-        }
-        if (nx < 0 || nx >= this.BB_COLS || ny < 0 || ny >= this.BB_ROWS || visited.has(nk)) continue;
-        const cell = grid[nk];
-        const r = compR(cell);
-        if (r === null) continue;
-        visited.add(nk);
+    const dfs = (u, visited, totalR, hasLed, hasBuzzer, ledIds, buzIds, wireTrail) => {
+      if (paths.length > 32) return;
+      if (u === 'bat:b') {
+        paths.push({ R: totalR, hasLed, hasBuzzer, ledIds, buzIds, wireTrail });
+        return;
+      }
+      const edges = adj[u] || [];
+      for (const e of edges) {
+        if (visited.has(e.to)) continue;
+        visited.add(e.to);
         dfs(
-          nx, ny, visited, totalR + r,
-          hasLed || cell.type === 'led',
-          hasBuzzer || cell.type === 'buzzer',
-          cell.type === 'led' ? ledKeys.concat([nk]) : ledKeys,
-          cell.type === 'buzzer' ? buzKeys.concat([nk]) : buzKeys,
-          coords.concat([[nx, ny]])
+          e.to, visited, totalR + e.R,
+          hasLed || e.partType === 'led',
+          hasBuzzer || e.partType === 'buzzer',
+          e.partType === 'led' ? ledIds.concat([e.partId]) : ledIds,
+          e.partType === 'buzzer' ? buzIds.concat([e.partId]) : buzIds,
+          e.kind === 'wire' ? wireTrail.concat([{ id: e.wireId, rev: !!e.rev }]) : wireTrail
         );
-        visited.delete(nk);
+        visited.delete(e.to);
       }
     };
-    dfs(this.BB_PLUS.x, this.BB_PLUS.y, new Set([startKey]), 0, false, false, [], [], [[this.BB_PLUS.x, this.BB_PLUS.y]]);
+    dfs('bat:a', new Set(['bat:a']), 0, false, false, [], [], []);
 
     let shortCircuit = false, unprotectedLed = false, invSum = 0;
     paths.forEach(p => {
       if (p.R < 20) shortCircuit = true;
       if (p.hasLed && p.R < 150) unprotectedLed = true;
       if (p.R > 0) invSum += 1 / p.R;
-      p.nodes.forEach(n => activeNodes.add(n));
-      p.ledKeys.forEach(k => litLeds.add(k));
-      p.buzKeys.forEach(k => litBuzzers.add(k));
+      p.ledIds.forEach(id => litLeds.add(id));
+      p.buzIds.forEach(id => litBuzzers.add(id));
+      p.wireTrail.forEach(w => { activeWires[w.id] = w.rev; });
     });
 
     const closed = paths.length > 0;
     const eqR = closed && invSum > 0 ? Math.round(1 / invSum) : Infinity;
     const currentMa = closed && !shortCircuit ? Math.round((voltage / eqR) * 1000) : (shortCircuit ? 999 : 0);
 
-    return { closed, eqR, currentMa, shortCircuit, unprotectedLed, ledsOn: litLeds.size, buzzersOn: litBuzzers.size, activeNodes, litLeds, litBuzzers, rLdr, pathCount: paths.length, paths };
+    return { closed, eqR, currentMa, shortCircuit, unprotectedLed, ledsOn: litLeds.size, buzzersOn: litBuzzers.size, litLeds, litBuzzers, activeWires, rLdr, pathCount: paths.length };
   },
 
   startBreadboardAnim() {
     if (this.rafId) cancelAnimationFrame(this.rafId);
     this.lastFrameAt = performance.now();
     const loop = (now) => {
-      const canvas = this.container?.querySelector('#bb-electron-canvas');
+      const canvas = this.container?.querySelector('#bb-wire-canvas');
       if (!canvas || this.tab !== 'breadboard') { this.rafId = null; return; }
       const dt = Math.max(0, Math.min(0.08, (now - this.lastFrameAt) / 1000));
       this.lastFrameAt = now;
       this.animTime += dt;
-      this.drawBreadboardCanvas(canvas);
+      this.drawWorkbench(canvas);
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
   },
 
-  drawBreadboardCanvas(canvas) {
+  drawWorkbench(canvas) {
     const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
-    const cw = W / this.BB_COLS, ch = H / this.BB_ROWS;
+    const W = this.BB_W, H = this.BB_H;
     const st = this.bbState;
-    const sim = this.solveBreadboard(st.grid, st.light, st.mission.voltage);
-    ctx.clearRect(0, 0, W, H);
+    const sim = this.solveBreadboard(st.parts, st.wires, st.light, st.mission.voltage);
 
-    // Animated electrons flowing along each active path
-    if (sim.closed) {
-      const spd = sim.shortCircuit ? 4.2 : Math.min(3.2, Math.max(0.6, sim.currentMa / 15));
-      sim.paths.forEach(p => {
-        const pts = p.coords;
-        if (pts.length < 2) return;
-        const segs = pts.length - 1;
-        const dotCount = Math.max(3, Math.floor(segs * 1.1));
-        for (let i = 0; i < dotCount; i++) {
-          const u = (((i / dotCount) + this.animTime * spd / segs) % 1 + 1) % 1;
-          const pos = u * segs;
-          const idx = Math.max(0, Math.min(segs - 1, Math.floor(pos)));
-          const frac = pos - idx;
-          if (!pts[idx] || !pts[idx + 1]) continue;
-          const x = (pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * frac + 0.5) * cw;
-          const y = (pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * frac + 0.5) * ch;
-          ctx.beginPath();
-          ctx.arc(x, y, sim.shortCircuit ? 5 : 4, 0, Math.PI * 2);
-          ctx.fillStyle = sim.shortCircuit ? '#ef4444' : '#38bdf8';
-          ctx.shadowColor = sim.shortCircuit ? '#ef4444' : '#7dd3fc';
-          ctx.shadowBlur = 8;
-          ctx.fill();
+    // Lab workbench surface
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // 1. Draw flexible Bézier wires + glowing animated electrons
+    const spd = sim.shortCircuit ? 2.4 : Math.min(1.9, Math.max(0.35, sim.currentMa / 24));
+    st.wires.forEach((w, idx) => {
+      const p1 = this.getTerminalPos(w.from);
+      const p2 = this.getTerminalPos(w.to);
+      if (!p1 || !p2) return;
+      const cp = this.wireControlPoint(p1, p2, idx);
+      const active = sim.activeWires.hasOwnProperty(w.id);
+
+      // Wire shadow
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.quadraticCurveTo(cp.x, cp.y, p2.x, p2.y);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.stroke();
+      // Wire jacket
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.quadraticCurveTo(cp.x, cp.y, p2.x, p2.y);
+      ctx.strokeStyle = (sim.shortCircuit && active) ? '#ef4444' : w.color;
+      ctx.lineWidth = active ? 5.5 : 4.5;
+      ctx.stroke();
+
+      // Animated electrons following the curve
+      if (active) {
+        const rev = sim.activeWires[w.id];
+        const count = 4;
+        for (let i = 0; i < count; i++) {
+          let t = (((i / count) + this.animTime * spd) % 1 + 1) % 1;
+          if (rev) t = 1 - t;
+          const u = 1 - t;
+          const ex = u * u * p1.x + 2 * u * t * cp.x + t * t * p2.x;
+          const ey = u * u * p1.y + 2 * u * t * cp.y + t * t * p2.y;
+          ctx.beginPath(); ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = sim.shortCircuit ? '#fde047' : '#e0f2fe';
+          ctx.shadowColor = sim.shortCircuit ? '#ef4444' : '#38bdf8';
+          ctx.shadowBlur = 10; ctx.fill();
         }
-      });
-      ctx.shadowBlur = 0;
+        ctx.shadowBlur = 0;
+      }
+
+      // Cut indicator in cut mode
+      if (st.cutMode) {
+        const mx = 0.25 * p1.x + 0.5 * cp.x + 0.25 * p2.x;
+        const my = 0.25 * p1.y + 0.5 * cp.y + 0.25 * p2.y;
+        ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✕', mx, my + 3.5);
+      }
+    });
+
+    // 2. Active rubber-band wire while dragging or selecting
+    if (st.dragWire) {
+      const p1 = this.getTerminalPos(st.dragWire.from);
+      if (p1) {
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(st.dragWire.x, st.dragWire.y);
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+      }
     }
 
-    // Sparks if short-circuit or unprotected LED
-    if (sim.shortCircuit || sim.unprotectedLed) {
-      for (let s = 0; s < 5; s++) {
-        const x = (1 + ((Math.sin(this.animTime * 11 + s * 2) * 0.5 + 0.5) * 4)) * cw;
-        const y = (1 + ((Math.cos(this.animTime * 13 + s * 3) * 0.5 + 0.5) * 2.2)) * ch;
-        ctx.fillStyle = s % 2 ? '#fde047' : '#ef4444';
-        ctx.beginPath();
-        ctx.arc(x, y, 2.5 + (s % 2) * 1.5, 0, Math.PI * 2);
+    // 3. Draw realistic components
+    st.parts.forEach(p => {
+      const tc = this.getTerminalCoords(p);
+      // Metal leads
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(tc.a.x, tc.a.y); ctx.lineTo(tc.b.x, tc.b.y); ctx.stroke();
+
+      if (p.type === 'battery') {
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x - 28, p.y - 44, 56, 88, 10) : ctx.rect(p.x - 28, p.y - 44, 56, 88);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(p.x - 26, p.y - 42, 52, 24);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('+', p.x, p.y - 25);
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(`${st.mission.voltage}V`, p.x, p.y + 5);
+        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 16px sans-serif';
+        ctx.fillText('−', p.x, p.y + 34);
+      } else if (p.type === 'resistor') {
+        ctx.fillStyle = '#e7d5b2'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2;
+        ctx.fillRect(p.x - 26, p.y - 12, 52, 24); ctx.strokeRect(p.x - 26, p.y - 12, 52, 24);
+        // Color bands: orange, orange, brown, gold (330 ohm)
+        ['#f97316', '#f97316', '#78350f', '#eab308'].forEach((col, i) => {
+          ctx.fillStyle = col; ctx.fillRect(p.x - 18 + i * 10, p.y - 11, 5, 22);
+        });
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('330Ω', p.x, p.y + 26);
+      } else if (p.type === 'led') {
+        const lit = sim.litLeds.has(p.id);
+        if (lit) {
+          const pulse = 24 + Math.sin(this.animTime * 8) * 5;
+          const gr = ctx.createRadialGradient(p.x, p.y - 4, 4, p.x, p.y - 4, pulse);
+          gr.addColorStop(0, sim.unprotectedLed ? 'rgba(239,68,68,0.95)' : 'rgba(250,204,21,0.92)');
+          gr.addColorStop(1, 'rgba(250,204,21,0)');
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y - 4, pulse, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+        ctx.fillStyle = lit ? (sim.unprotectedLed ? '#ef4444' : '#fde047') : '#334155';
+        ctx.fill(); ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = lit ? '#0f172a' : '#fff'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('💡', p.x, p.y + 5);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('LED', p.x, p.y + 30);
+      } else if (p.type === 'switch') {
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = p.closed ? '#22c55e' : '#f97316'; ctx.lineWidth = 2;
+        ctx.fillRect(p.x - 28, p.y - 14, 56, 28); ctx.strokeRect(p.x - 28, p.y - 14, 56, 28);
+        ctx.strokeStyle = p.closed ? '#4ade80' : '#fb923c'; ctx.lineWidth = 4; ctx.beginPath();
+        ctx.moveTo(p.x - 18, p.y + 2);
+        ctx.lineTo(p.x + 18, p.closed ? p.y + 2 : p.y - 16);
+        ctx.stroke();
+        ctx.fillStyle = p.closed ? '#86efac' : '#fdba74'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(p.closed ? 'ON (cliquer)' : 'OFF (cliquer)', p.x, p.y + 27);
+      } else if (p.type === 'buzzer') {
+        const lit = sim.litBuzzers.has(p.id);
+        if (lit) {
+          const rr = 18 + (this.animTime * 34) % 20;
+          ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(56,189,248,${1 - (rr - 18) / 20})`; ctx.lineWidth = 2; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = lit ? '#0284c7' : '#334155'; ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔊', p.x, p.y + 5);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('Buzzer', p.x, p.y + 30);
+      } else if (p.type === 'ldr') {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#78350f'; ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☀️', p.x, p.y + 5);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(`${sim.rLdr}Ω`, p.x, p.y + 30);
+      }
+
+      // Draw big clickable/draggable terminal posts (a & b)
+      ['a', 'b'].forEach(side => {
+        const key = `${p.id}:${side}`;
+        const pt = tc[side];
+        const isSel = st.selectedTerm === key || st.dragWire?.from === key;
+        const isHov = st.hoverTerm === key;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, isSel || isHov ? 11 : 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = p.type === 'battery' ? (side === 'a' ? '#ef4444' : '#3b82f6') : (isSel ? '#facc15' : '#cbd5e1');
         ctx.fill();
+        ctx.strokeStyle = isSel || isHov ? '#fde047' : '#0f172a';
+        ctx.lineWidth = isSel || isHov ? 3 : 2;
+        ctx.stroke();
+      });
+    });
+
+    // Sparks on short-circuit / unprotected LED
+    if (sim.shortCircuit || sim.unprotectedLed) {
+      for (let s = 0; s < 6; s++) {
+        const sx = 120 + ((Math.sin(this.animTime * 11 + s * 2) * 0.5 + 0.5) * 320);
+        const sy = 90 + ((Math.cos(this.animTime * 13 + s * 3) * 0.5 + 0.5) * 160);
+        ctx.fillStyle = s % 2 ? '#fde047' : '#ef4444';
+        ctx.beginPath(); ctx.arc(sx, sy, 3 + (s % 2) * 2, 0, Math.PI * 2); ctx.fill();
       }
     }
   },
@@ -628,33 +820,8 @@ window.Adilou.LabElectronics = {
   renderBreadboardHtml() {
     const st = this.bbState;
     const m = st.mission;
-    const sim = this.solveBreadboard(st.grid, st.light, m.voltage);
+    const sim = this.solveBreadboard(st.parts, st.wires, st.light, m.voltage);
     const completed = window.Adilou.Storage.getLab().completed || [];
-    const compIcon = { wire: '➖', resistor: '〰️', led: '💡', switch: '🔘', buzzer: '🔊', ldr: '☀️' };
-
-    let cellsHtml = '';
-    for (let y = 0; y < this.BB_ROWS; y++) {
-      for (let x = 0; x < this.BB_COLS; x++) {
-        const k = `${x},${y}`;
-        if (x === this.BB_PLUS.x && y === this.BB_PLUS.y) {
-          cellsHtml += `<div class="bb-cell bb-bat-plus">🔋 +${m.voltage}V</div>`;
-        } else if (x === this.BB_PLUS.x && y === 2) {
-          cellsHtml += `<div class="bb-cell bb-bat-mid">Pile</div>`;
-        } else if (x === this.BB_MINUS.x && y === this.BB_MINUS.y) {
-          cellsHtml += `<div class="bb-cell bb-bat-minus">− GND</div>`;
-        } else {
-          const item = st.grid[k];
-          const isLit = sim.litLeds.has(k) || sim.litBuzzers.has(k);
-          const isFlow = sim.activeNodes.has(k);
-          const extra = item?.type === 'switch' ? (item.closed ? 'ON' : 'OFF') : item?.type === 'resistor' ? '330Ω' : item?.type === 'ldr' ? `${sim.rLdr}Ω` : '';
-          cellsHtml += `
-            <button type="button" class="bb-cell ${item ? 'has-part' : ''} ${isFlow ? 'bb-flow' : ''} ${isLit ? 'bb-lit' : ''} ${sim.shortCircuit && isFlow ? 'bb-short' : ''}" data-bb="${k}">
-              <span>${item ? compIcon[item.type] : '·'}</span>
-              ${extra ? `<small>${extra}</small>` : ''}
-            </button>`;
-        }
-      }
-    }
 
     const opts = Array.from({ length: 10 }, (_, i) => {
       const n = i + 1;
@@ -663,12 +830,12 @@ window.Adilou.LabElectronics = {
     }).join('');
 
     const msg = sim.shortCircuit
-      ? '🔥 COURT-CIRCUIT détecté ! Ajoute une résistance 330Ω.'
+      ? '🔥 COURT-CIRCUIT détecté ! Coupe le fil rouge direct et ajoute une résistance 330Ω.'
       : sim.unprotectedLed
-        ? '⚠️ LED non protégée ! Ajoute une résistance 330Ω.'
+        ? '⚠️ LED non protégée ! Ajoute une résistance 330Ω sur la même branche.'
         : sim.closed
           ? `✅ Circuit fermé ! ${sim.ledsOn} LED(s) allumée(s), courant ${sim.currentMa} mA.`
-          : 'Circuit ouvert : relie la borne + à la borne −.';
+          : st.statusMsg || 'Tire un fil d’une borne ● à une autre (ou clique ● puis ●).';
 
     return `
       ${window.Adilou.Lab.renderMissionCard({
@@ -681,20 +848,23 @@ window.Adilou.LabElectronics = {
           <div class="lab-toolbar">
             <select id="bb-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="bb-rand-btn">🎲 Aléatoire</button>
+            <button type="button" class="lab-tool-btn ${st.cutMode ? 'active' : ''}" id="bb-cut-btn">${st.cutMode ? '✂️ Couper ACTIF' : '✂️ Couper fil'}</button>
           </div>
-          <div class="lab-toolbar">
-            ${[['wire', '➖ Fil'], ['resistor', '〰️ 330Ω'], ['led', '💡 LED'], ['switch', '🔘 Interr.'], ['ldr', '☀️ LDR'], ['buzzer', '🔊 Buzzer'], ['erase', '🗑️ Gomme']].map(([id, lbl]) =>
-              `<button type="button" class="lab-tool-btn ${st.tool === id ? 'active' : ''}" data-bb-tool="${id}">${lbl}</button>`
+          <div class="bb-add-bar">
+            <span class="lab-muted">Ajouter :</span>
+            ${Object.entries(this.COMP_META).map(([type, meta]) =>
+              `<button type="button" class="lab-tool-btn" data-bb-add="${type}">+ ${meta.icon} ${meta.label}</button>`
             ).join('')}
           </div>
-          <div class="bb-stage">
-            <div class="bb-grid">${cellsHtml}</div>
-            <canvas id="bb-electron-canvas" class="bb-electron-canvas" width="560" height="300"></canvas>
+          <div class="bb-wire-tip">🔌 <strong>Raccorder un fil :</strong> tire d’une borne <code>●</code> vers une autre (ou clique <code>●</code> puis <code>●</code>). Déplace un composant par son corps, clique un interrupteur pour ON/OFF !</div>
+          <div class="lab-canvas-wrap">
+            <canvas id="bb-wire-canvas" class="bb-wire-canvas" width="${this.BB_W}" height="${this.BB_H}"></canvas>
           </div>
           <div class="lab-controls-row">
             <button type="button" class="btn btn-green" id="bb-verify-btn">✅ Vérifier le défi</button>
             <button type="button" class="btn btn-orange" id="bb-example-btn">💡 Câbler exemple</button>
-            <button type="button" class="btn btn-cream" id="bb-clear-btn">🧹 Vider</button>
+            <button type="button" class="btn btn-cream" id="bb-clear-wires-btn">✂️ Enlever fils</button>
+            <button type="button" class="btn btn-cream" id="bb-clear-btn">🧹 Réinit</button>
           </div>
         </div>
         <div class="lab-side-col">
@@ -704,18 +874,68 @@ window.Adilou.LabElectronics = {
               <div class="elec-meter"><span>Tension</span><strong>${m.voltage.toFixed(1)} V</strong></div>
               <div class="elec-meter"><span>Résistance</span><strong>${sim.eqR === Infinity ? '∞ Ω' : sim.eqR + ' Ω'}</strong></div>
               <div class="elec-meter"><span>Courant</span><strong>${sim.currentMa} mA</strong></div>
-              <div class="elec-meter"><span>Branches</span><strong>${sim.pathCount}</strong></div>
+              <div class="elec-meter"><span>Fils posés</span><strong>${st.wires.length}</strong></div>
             </div>
-            <div class="lab-status-bar ${sim.shortCircuit || sim.unprotectedLed ? 'err' : sim.closed ? 'ok' : ''}" style="margin-top:10px;">${msg}</div>
+            <div class="lab-status-bar ${sim.shortCircuit || sim.unprotectedLed ? 'err' : sim.closed ? 'ok' : ''}" id="bb-status-bar" style="margin-top:10px;">${msg}</div>
           </div>
           <div class="lab-code-panel">
             <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (LDR : ${st.light}%)</label>
             <input type="range" id="bb-light" min="0" max="100" value="${st.light}" style="width:100%;">
-            <div class="lab-muted">R_ldr = <strong>${sim.rLdr} Ω</strong> — regarde les électrons accélérer quand le courant augmente !</div>
+            <div class="lab-muted">R_ldr = <strong>${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant augmente !</div>
           </div>
         </div>
       </div>
     `;
+  },
+
+  findTerminalAt(x, y, maxR = 23) {
+    for (const p of this.bbState.parts) {
+      const tc = this.getTerminalCoords(p);
+      for (const side of ['a', 'b']) {
+        if (Math.hypot(tc[side].x - x, tc[side].y - y) <= maxR) return `${p.id}:${side}`;
+      }
+    }
+    return null;
+  },
+
+  findPartBodyAt(x, y) {
+    for (let i = this.bbState.parts.length - 1; i >= 0; i--) {
+      const p = this.bbState.parts[i];
+      if (p.type === 'battery') {
+        if (Math.abs(p.x - x) <= 30 && Math.abs(p.y - y) <= 44) return p;
+      } else {
+        if (Math.abs(p.x - x) <= 30 && Math.abs(p.y - y) <= 20) return p;
+      }
+    }
+    return null;
+  },
+
+  findWireAt(x, y) {
+    const st = this.bbState;
+    for (let i = st.wires.length - 1; i >= 0; i--) {
+      const w = st.wires[i];
+      const p1 = this.getTerminalPos(w.from), p2 = this.getTerminalPos(w.to);
+      if (!p1 || !p2) continue;
+      const cp = this.wireControlPoint(p1, p2, i);
+      for (let t = 0.08; t <= 0.92; t += 0.06) {
+        const u = 1 - t;
+        const wx = u * u * p1.x + 2 * u * t * cp.x + t * t * p2.x;
+        const wy = u * u * p1.y + 2 * u * t * cp.y + t * t * p2.y;
+        if (Math.hypot(wx - x, wy - y) <= 13) return i;
+      }
+    }
+    return -1;
+  },
+
+  connectWire(from, to) {
+    if (!from || !to || from === to) return false;
+    const st = this.bbState;
+    const exists = st.wires.some(w => (w.from === from && w.to === to) || (w.from === to && w.to === from));
+    if (exists) return false;
+    const color = this.WIRE_COLORS[st.wires.length % this.WIRE_COLORS.length];
+    st.wires.push({ id: `w_${st.nextId++}`, from, to, color });
+    window.Adilou.Audio?.playPop();
+    return true;
   },
 
   bindBreadboard() {
@@ -725,30 +945,131 @@ window.Adilou.LabElectronics = {
     c.querySelector('#bb-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateBreadboardMission(st.tier, st.missionNum);
-      this.render();
+      this.loadBreadboardStarter(); this.render();
     });
     c.querySelector('#bb-rand-btn')?.addEventListener('click', () => {
       st.customSeed = Date.now() & 0xffffff;
       st.mission = this.generateBreadboardMission(st.tier, 1, st.customSeed);
-      this.render();
+      this.loadBreadboardStarter(); this.render();
     });
-    c.querySelectorAll('[data-bb-tool]').forEach(b => b.addEventListener('click', () => { st.tool = b.dataset.bbTool; this.render(); }));
-    c.querySelectorAll('[data-bb]').forEach(cell => cell.addEventListener('click', () => {
-      const k = cell.dataset.bb;
-      const cur = st.grid[k];
-      if (cur && cur.type === 'switch' && st.tool !== 'erase') cur.closed = !cur.closed;
-      else if (st.tool === 'erase') delete st.grid[k];
-      else st.grid[k] = { type: st.tool, closed: true };
+    c.querySelector('#bb-cut-btn')?.addEventListener('click', () => {
+      st.cutMode = !st.cutMode; st.selectedTerm = null; this.render();
+    });
+    c.querySelectorAll('[data-bb-add]').forEach(b => b.addEventListener('click', () => {
+      const type = b.dataset.bbAdd;
+      const idx = st.parts.length;
+      const x = Math.min(this.BB_W - 80, 220 + ((idx * 95) % 340));
+      const y = 100 + ((idx * 65) % 190);
+      st.parts.push({ id: `${type}_${st.nextId++}`, type, x, y, closed: true });
+      st.cutMode = false;
       window.Adilou.Audio?.playPop();
       this.render();
     }));
+
+    const canvas = c.querySelector('#bb-wire-canvas');
+    if (canvas) {
+      const pos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (e.clientX - r.left) / r.width * this.BB_W, y: (e.clientY - r.top) / r.height * this.BB_H };
+      };
+      let downPos = null;
+      let moved = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const pt = pos(e); downPos = pt; moved = false;
+
+        if (st.cutMode) {
+          const wIdx = this.findWireAt(pt.x, pt.y);
+          if (wIdx >= 0) { st.wires.splice(wIdx, 1); window.Adilou.Audio?.playPop(); this.render(); return; }
+          const body = this.findPartBodyAt(pt.x, pt.y);
+          if (body && body.type !== 'battery') {
+            st.wires = st.wires.filter(w => !w.from.startsWith(`${body.id}:`) && !w.to.startsWith(`${body.id}:`));
+            st.parts = st.parts.filter(p => p.id !== body.id);
+            window.Adilou.Audio?.playPop(); this.render();
+          }
+          return;
+        }
+
+        const term = this.findTerminalAt(pt.x, pt.y, 24);
+        if (term) {
+          st.dragWire = { from: term, x: pt.x, y: pt.y };
+          return;
+        }
+        const body = this.findPartBodyAt(pt.x, pt.y);
+        if (body && body.type !== 'battery') {
+          st.dragPart = { id: body.id, ox: pt.x - body.x, oy: pt.y - body.y };
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = pos(e);
+        if (downPos && Math.hypot(pt.x - downPos.x, pt.y - downPos.y) > 7) moved = true;
+        st.hoverTerm = this.findTerminalAt(pt.x, pt.y, 24);
+        if (st.dragWire) { st.dragWire.x = pt.x; st.dragWire.y = pt.y; }
+        else if (st.dragPart) {
+          const p = st.parts.find(x => x.id === st.dragPart.id);
+          if (p) {
+            p.x = Math.max(150, Math.min(this.BB_W - 60, pt.x - st.dragPart.ox));
+            p.y = Math.max(42, Math.min(this.BB_H - 42, pt.y - st.dragPart.oy));
+          }
+        }
+      });
+
+      const endPtr = (e) => {
+        const pt = pos(e);
+        if (st.dragWire) {
+          const from = st.dragWire.from;
+          const target = this.findTerminalAt(pt.x, pt.y, 26);
+          st.dragWire = null;
+          if (target && target !== from) {
+            this.connectWire(from, target);
+            st.selectedTerm = null;
+            this.render();
+          } else if (!moved) {
+            // Click-to-click terminal wiring (great for tablets!)
+            if (st.selectedTerm && st.selectedTerm !== from) {
+              this.connectWire(st.selectedTerm, from);
+              st.selectedTerm = null;
+              this.render();
+            } else {
+              st.selectedTerm = st.selectedTerm === from ? null : from;
+              st.statusMsg = st.selectedTerm ? `Borne sélectionnée — clique une autre borne ● pour tirer le fil !` : 'Annulé.';
+              const sb = c.querySelector('#bb-status-bar'); if (sb) sb.textContent = st.statusMsg;
+            }
+          }
+        } else if (st.dragPart) {
+          const pid = st.dragPart.id;
+          st.dragPart = null;
+          if (!moved) {
+            const p = st.parts.find(x => x.id === pid);
+            if (p && p.type === 'switch') {
+              p.closed = !p.closed;
+              window.Adilou.Audio?.playPop();
+              this.render();
+            }
+          }
+        }
+        downPos = null;
+      };
+      canvas.addEventListener('pointerup', endPtr);
+      canvas.addEventListener('pointercancel', endPtr);
+    }
+
     c.querySelector('#bb-light')?.addEventListener('input', (e) => { st.light = Number(e.target.value); this.render(); });
-    c.querySelector('#bb-example-btn')?.addEventListener('click', () => { st.grid = JSON.parse(JSON.stringify(st.mission.example)); this.render(); });
-    c.querySelector('#bb-clear-btn')?.addEventListener('click', () => { st.grid = {}; this.render(); });
+    c.querySelector('#bb-example-btn')?.addEventListener('click', () => {
+      st.parts = JSON.parse(JSON.stringify(st.mission.example.parts));
+      st.wires = JSON.parse(JSON.stringify(st.mission.example.wires));
+      st.selectedTerm = null; st.cutMode = false;
+      this.render();
+    });
+    c.querySelector('#bb-clear-wires-btn')?.addEventListener('click', () => { st.wires = []; st.selectedTerm = null; this.render(); });
+    c.querySelector('#bb-clear-btn')?.addEventListener('click', () => { this.loadBreadboardStarter(); this.render(); });
     c.querySelector('#bb-verify-btn')?.addEventListener('click', () => {
-      const sim = this.solveBreadboard(st.grid, st.light, st.mission.voltage);
-      if (st.mission.check(sim, st.grid)) {
-        this.award(st.mission.id, '🎉 Circuit validé !', 20);
+      const sim = this.solveBreadboard(st.parts, st.wires, st.light, st.mission.voltage);
+      if (st.mission.check(sim, st.parts)) {
+        this.award(st.mission.id, '🎉 Circuit câblé & validé !', 20);
         this.render();
       } else {
         window.Adilou.Audio?.playError();
