@@ -19,10 +19,14 @@ window.Adilou.Storage = {
     if (!Array.isArray(p.garden)) p.garden = [];
     if (!p.puzzlesDone || typeof p.puzzlesDone !== 'object') p.puzzlesDone = {};
     if (!p.voxelWorld || typeof p.voxelWorld !== 'object') {
-      p.voxelWorld = { seed: 42, edits: {}, missionsDone: [] };
+      p.voxelWorld = { seed: 42, edits: {}, missionsDone: [], mode: 'creative', monsters: false, bag: null, home: null };
     }
     if (!p.voxelWorld.edits || typeof p.voxelWorld.edits !== 'object') p.voxelWorld.edits = {};
     if (!Array.isArray(p.voxelWorld.missionsDone)) p.voxelWorld.missionsDone = [];
+    if (p.voxelWorld.mode !== 'adventure') p.voxelWorld.mode = 'creative';
+    if (typeof p.voxelWorld.monsters !== 'boolean') p.voxelWorld.monsters = false;
+    if (p.voxelWorld.bag !== null && typeof p.voxelWorld.bag !== 'object') p.voxelWorld.bag = null;
+    if (p.voxelWorld.home !== null && typeof p.voxelWorld.home !== 'object') p.voxelWorld.home = null;
     if (!p.kingdom || typeof p.kingdom !== 'object') {
       p.kingdom = {
         buildings: { chateau: 1 },
@@ -118,7 +122,7 @@ window.Adilou.Storage = {
       dailyChallenges: [], // completed daily keys `${YYYY-MM-DD}_${level}`
       totalSessions: 0,
       puzzlesDone: {},
-      voxelWorld: { seed: 42, edits: {}, missionsDone: [] },
+      voxelWorld: { seed: 42, edits: {}, missionsDone: [], mode: 'creative', monsters: false, bag: null, home: null },
       kingdom: {
         buildings: { chateau: 1 },
         timeMode: 'day',
@@ -473,11 +477,22 @@ window.Adilou.Storage = {
     });
   },
 
+  saveVoxelState(patch) {
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      if (patch && typeof patch === 'object') {
+        Object.assign(p.voxelWorld, patch);
+      }
+    });
+  },
+
   resetVoxelWorld(newSeed) {
     this.updateActive(p => {
       this.ensureMigrations(p);
       p.voxelWorld.seed = newSeed;
       p.voxelWorld.edits = {};
+      p.voxelWorld.home = null;
+      p.voxelWorld.bag = null;
     });
   },
 

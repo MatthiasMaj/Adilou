@@ -36,8 +36,77 @@ window.Adilou.Voxel = {
     { id: 17, name: 'Pavé', top: 20, side: 20, bot: 20, solid: true, mat: 'stone', col: [0.52, 0.55, 0.58] },
     { id: 18, name: 'Bouleau', top: 22, side: 21, bot: 22, solid: true, mat: 'wood', col: [0.90, 0.89, 0.86] },
     { id: 19, name: 'Glace', top: 23, side: 23, bot: 23, solid: true, trans: true, mat: 'glass', col: [0.64, 0.86, 1.0] },
-    { id: 20, name: 'Bibliothèque', top: 6, side: 24, bot: 6, solid: true, mat: 'wood', col: [0.76, 0.46, 0.22] }
+    { id: 20, name: 'Bibliothèque', top: 6, side: 24, bot: 6, solid: true, mat: 'wood', col: [0.76, 0.46, 0.22] },
+    // Mini-Mineclonia blocks (IDs 21..32)
+    { id: 21, name: 'Minerai Charbon', top: 25, side: 25, bot: 25, solid: true, mat: 'stone', drop: 102, hardness: 2.2, col: [0.35, 0.37, 0.40] },
+    { id: 22, name: 'Minerai Fer', top: 26, side: 26, bot: 26, solid: true, mat: 'stone', drop: 103, hardness: 2.6, col: [0.72, 0.62, 0.54] },
+    { id: 23, name: 'Table de Craft', top: 27, side: 28, bot: 6, solid: true, mat: 'wood', interactive: 'craft', col: [0.74, 0.48, 0.22] },
+    { id: 24, name: 'Four', top: 3, side: 29, bot: 3, solid: true, mat: 'stone', interactive: 'craft', col: [0.50, 0.52, 0.55] },
+    { id: 25, name: 'Coffre', top: 30, side: 31, bot: 6, solid: true, mat: 'wood', col: [0.72, 0.44, 0.16] },
+    { id: 26, name: 'Torche', top: 32, side: 32, bot: 32, solid: false, trans: true, glow: true, thin: 'torch', mat: 'wood', col: [1.0, 0.82, 0.28] },
+    { id: 27, name: 'Porte', top: 33, side: 33, bot: 33, solid: true, mat: 'wood', interactive: 'door', col: [0.64, 0.38, 0.18] },
+    { id: 28, name: 'Porte ouverte', top: 34, side: 34, bot: 34, solid: false, trans: true, mat: 'wood', interactive: 'door', drop: 27, hidden: true, col: [0.64, 0.38, 0.18] },
+    { id: 29, name: 'Lit', top: 35, side: 36, bot: 6, solid: true, mat: 'wood', interactive: 'bed', col: [0.88, 0.24, 0.24] },
+    { id: 30, name: 'Échelle', top: 37, side: 37, bot: 37, solid: false, trans: true, climbable: true, mat: 'wood', col: [0.78, 0.56, 0.28] },
+    { id: 31, name: 'TNT', top: 38, side: 39, bot: 38, solid: true, mat: 'tnt', explosive: true, col: [0.90, 0.20, 0.18] },
+    { id: 32, name: 'Lave', top: 40, side: 40, bot: 40, solid: false, glow: true, hazard: true, mat: 'water', col: [0.98, 0.42, 0.08] }
   ],
+
+  ITEMS: [
+    { id: 101, name: 'Bâton', kind: 'mat', color: '#8f5f30', glyph: 'stick' },
+    { id: 102, name: 'Charbon', kind: 'mat', color: '#1e293b', glyph: 'coal' },
+    { id: 103, name: 'Fer brut', kind: 'mat', color: '#b48d72', glyph: 'ore' },
+    { id: 104, name: 'Lingot Fer', kind: 'mat', color: '#e2e8f0', glyph: 'ingot' },
+    { id: 105, name: 'Lingot Or', kind: 'mat', color: '#facc15', glyph: 'ingot' },
+    { id: 106, name: 'Diamant', kind: 'mat', color: '#22d3ee', glyph: 'gem' },
+    { id: 107, name: 'Pomme', kind: 'food', heal: 4, color: '#ef4444', glyph: 'apple' },
+    { id: 110, name: 'Pioche Bois', kind: 'tool', tool: 'pickaxe', tier: 1, speed: 1.75, color: '#b47b3a', glyph: 'pickaxe' },
+    { id: 111, name: 'Pioche Pierre', kind: 'tool', tool: 'pickaxe', tier: 2, speed: 2.5, color: '#94a3b8', glyph: 'pickaxe' },
+    { id: 112, name: 'Pioche Fer', kind: 'tool', tool: 'pickaxe', tier: 3, speed: 4.0, color: '#e2e8f0', glyph: 'pickaxe' },
+    { id: 113, name: 'Pioche Diamant', kind: 'tool', tool: 'pickaxe', tier: 4, speed: 6.0, color: '#22d3ee', glyph: 'pickaxe' },
+    { id: 120, name: 'Hache Bois', kind: 'tool', tool: 'axe', tier: 1, speed: 2.0, color: '#b47b3a', glyph: 'axe' },
+    { id: 121, name: 'Hache Pierre', kind: 'tool', tool: 'axe', tier: 2, speed: 3.0, color: '#94a3b8', glyph: 'axe' },
+    { id: 130, name: 'Pelle Bois', kind: 'tool', tool: 'shovel', tier: 1, speed: 2.0, color: '#b47b3a', glyph: 'shovel' },
+    { id: 131, name: 'Pelle Pierre', kind: 'tool', tool: 'shovel', tier: 2, speed: 3.0, color: '#94a3b8', glyph: 'shovel' },
+    { id: 140, name: 'Épée Bois', kind: 'tool', tool: 'sword', tier: 1, damage: 1, color: '#b47b3a', glyph: 'sword' },
+    { id: 141, name: 'Épée Pierre', kind: 'tool', tool: 'sword', tier: 2, damage: 2, color: '#94a3b8', glyph: 'sword' },
+    { id: 142, name: 'Épée Fer', kind: 'tool', tool: 'sword', tier: 3, damage: 3, color: '#e2e8f0', glyph: 'sword' },
+    { id: 143, name: 'Épée Diamant', kind: 'tool', tool: 'sword', tier: 4, damage: 4, color: '#22d3ee', glyph: 'sword' }
+  ],
+
+  RECIPES: [
+    { out: 5, qty: 4, ing: [[4, 1]], cat: 'Base' },
+    { out: 5, qty: 4, ing: [[18, 1]], cat: 'Base' },
+    { out: 101, qty: 4, ing: [[5, 2]], cat: 'Base' },
+    { out: 26, qty: 4, ing: [[102, 1], [101, 1]], cat: 'Base' },
+    { out: 23, qty: 1, ing: [[5, 4]], cat: 'Base' },
+    { out: 24, qty: 1, ing: [[17, 6]], cat: 'Base' },
+    { out: 25, qty: 1, ing: [[5, 6]], cat: 'Base' },
+    { out: 27, qty: 1, ing: [[5, 4]], cat: 'Base' },
+    { out: 30, qty: 3, ing: [[101, 5]], cat: 'Base' },
+    { out: 29, qty: 1, ing: [[5, 3], [11, 2]], cat: 'Base' },
+    { out: 20, qty: 1, ing: [[5, 4]], cat: 'Base' },
+    { out: 31, qty: 1, ing: [[7, 4], [102, 2]], cat: 'Base' },
+    // Four (Smelting)
+    { out: 104, qty: 1, ing: [[103, 1], [102, 1]], cat: 'Four' },
+    { out: 105, qty: 1, ing: [[12, 1], [102, 1]], cat: 'Four' },
+    { out: 8, qty: 2, ing: [[7, 2], [102, 1]], cat: 'Four' },
+    // Outils
+    { out: 110, qty: 1, ing: [[5, 3], [101, 2]], cat: 'Outils' },
+    { out: 111, qty: 1, ing: [[17, 3], [101, 2]], cat: 'Outils' },
+    { out: 112, qty: 1, ing: [[104, 3], [101, 2]], cat: 'Outils' },
+    { out: 113, qty: 1, ing: [[106, 3], [101, 2]], cat: 'Outils' },
+    { out: 120, qty: 1, ing: [[5, 3], [101, 2]], cat: 'Outils' },
+    { out: 121, qty: 1, ing: [[17, 3], [101, 2]], cat: 'Outils' },
+    { out: 130, qty: 1, ing: [[5, 1], [101, 2]], cat: 'Outils' },
+    { out: 131, qty: 1, ing: [[17, 1], [101, 2]], cat: 'Outils' },
+    { out: 140, qty: 1, ing: [[5, 2], [101, 1]], cat: 'Outils' },
+    { out: 141, qty: 1, ing: [[17, 2], [101, 1]], cat: 'Outils' },
+    { out: 142, qty: 1, ing: [[104, 2], [101, 1]], cat: 'Outils' },
+    { out: 143, qty: 1, ing: [[106, 2], [101, 1]], cat: 'Outils' }
+  ],
+
+  STARTER_BAG: { 5: 16, 26: 10, 23: 1, 29: 1, 110: 1, 140: 1, 107: 6 },
 
   MISSIONS: [
     { id: 'place_5', text: 'Pose 5 blocs', goal: 5, reward: 10 },
@@ -47,10 +116,15 @@ window.Adilou.Voxel = {
     { id: 'place_diamant', text: 'Pose 1 bloc Diamant ou Or', anyOf: [12, 13], goal: 1, reward: 10 },
     { id: 'place_lampe', text: 'Pose une Lampe la nuit', blockId: 14, requireNight: true, goal: 1, reward: 10 },
     { id: 'build_high', text: 'Pose un bloc en hauteur', requireY: 12, goal: 1, reward: 10 },
-    { id: 'festive_pop', text: 'Utilise le bloc Confetti !', blockId: 16, goal: 1, reward: 10 }
+    { id: 'festive_pop', text: 'Utilise le bloc Confetti !', blockId: 16, goal: 1, reward: 10 },
+    { id: 'craft_tool', text: 'Fabrique un objet au Craft', special: 'craft', goal: 1, reward: 15 },
+    { id: 'place_torch', text: 'Pose une Torche', blockId: 26, goal: 1, reward: 10 },
+    { id: 'sleep_bed', text: 'Dors dans un Lit', special: 'sleep', goal: 1, reward: 15 },
+    { id: 'explode_tnt', text: 'Fais exploser un bloc TNT !', special: 'tnt', goal: 1, reward: 20 }
   ],
 
-  DEFAULT_HOTBAR: [1, 3, 4, 5, 6, 8, 14, 17, 16],
+  DEFAULT_HOTBAR: [1, 3, 4, 5, 6, 8, 26, 23, 31],
+  ADVENTURE_HOTBAR: [110, 140, 5, 17, 26, 23, 29, 107, 101],
 
   state: null,
   rafId: null,
@@ -65,6 +139,20 @@ window.Adilou.Voxel = {
 
   getBlock(id) {
     return this.BLOCKS[id - 1] || null;
+  },
+
+  getItem(id) {
+    if (id < 100) return this.getBlock(id);
+    return this.ITEMS.find(it => it.id === id) || null;
+  },
+
+  getBlockDrop(blockId) {
+    if (blockId === 3) return 17; // Stone -> Cobblestone
+    if (blockId === 12) return 12; // Gold ore (smelt in Four)
+    if (blockId === 13) return 106; // Diamond gem
+    const b = this.getBlock(blockId);
+    if (b && b.drop) return b.drop;
+    return blockId;
   },
 
   isTouchDevice() {
@@ -308,11 +396,126 @@ window.Adilou.Voxel = {
       });
     });
 
+    // 25: Minerai Charbon
+    tile(25, () => {
+      noise(['#94a3b8', '#64748b', '#cbd5e1', '#475569'], 251);
+      const spots = [[3,3],[4,3],[3,4],[10,4],[11,4],[11,5],[6,9],[7,9],[6,10],[12,11],[13,12],[2,12],[3,12]];
+      for (const [x,y] of spots) px(x, y, '#0f172a');
+      px(3,3,'#334155'); px(10,4,'#334155');
+    });
+    // 26: Minerai Fer
+    tile(26, () => {
+      noise(['#94a3b8', '#64748b', '#cbd5e1', '#475569'], 263);
+      const spots = [[2,3],[3,3],[4,4],[9,3],[10,4],[11,4],[5,8],[6,8],[6,9],[11,10],[12,11],[3,12],[4,12]];
+      for (const [x,y] of spots) px(x, y, '#d6b094');
+      px(3,3,'#a16207'); px(10,4,'#a16207'); px(6,8,'#a16207');
+    });
+    // 27: Table de Craft top
+    tile(27, () => {
+      noise(['#d97706', '#b45309', '#f59e0b'], 271);
+      ctx.fillStyle = '#451a03'; ctx.fillRect(0, 0, 16, 1); ctx.fillRect(0, 15, 16, 1);
+      ctx.fillRect(0, 0, 1, 16); ctx.fillRect(15, 0, 1, 16);
+      ctx.fillRect(5, 1, 1, 14); ctx.fillRect(10, 1, 1, 14);
+      ctx.fillRect(1, 5, 14, 1); ctx.fillRect(1, 10, 14, 1);
+    });
+    // 28: Table de Craft side
+    tile(28, () => {
+      noise(['#f59e0b', '#d97706', '#b45309'], 281);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(0, 0, 16, 2);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(3, 4, 2, 7); ctx.fillRect(11, 5, 2, 6);
+      ctx.fillStyle = '#475569'; ctx.fillRect(2, 4, 4, 2); ctx.fillRect(10, 4, 4, 2);
+    });
+    // 29: Four front
+    tile(29, () => {
+      noise(['#64748b', '#475569', '#94a3b8'], 293);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(3, 3, 10, 4); ctx.fillRect(4, 9, 8, 5);
+      ctx.fillStyle = '#f97316'; ctx.fillRect(5, 11, 6, 3);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(6, 12, 4, 2);
+    });
+    // 30: Coffre top
+    tile(30, () => {
+      ctx.fillStyle = '#5c2d0c'; ctx.fillRect(0, 0, 16, 16);
+      noise(['#d97706', '#b45309', '#f59e0b'], 307);
+      ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
+    });
+    // 31: Coffre front
+    tile(31, () => {
+      noise(['#d97706', '#b45309', '#ca8a04'], 311);
+      ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
+      ctx.fillStyle = '#451a03'; ctx.fillRect(0, 6, 16, 1);
+      ctx.fillStyle = '#fde047'; ctx.fillRect(6, 5, 4, 4);
+    });
+    // 32: Torche
+    tile(32, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = '#92400e'; ctx.fillRect(6, 5, 4, 11);
+      ctx.fillStyle = '#f97316'; ctx.fillRect(5, 2, 6, 4);
+      ctx.fillStyle = '#fde047'; ctx.fillRect(6, 1, 4, 4);
+      ctx.fillStyle = '#fffbeb'; ctx.fillRect(7, 2, 2, 2);
+    });
+    // 33: Porte fermée
+    tile(33, () => {
+      noise(['#92400e', '#78350f', '#b45309'], 331);
+      ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(4, 3, 8, 4);
+      ctx.fillStyle = '#fde047'; ctx.fillRect(11, 9, 2, 2);
+    });
+    // 34: Porte ouverte
+    tile(34, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = 'rgba(146,64,14,0.65)'; ctx.fillRect(0, 0, 3, 16);
+      ctx.fillStyle = 'rgba(253,224,71,0.85)'; ctx.fillRect(2, 8, 1, 2);
+    });
+    // 35: Lit top
+    tile(35, () => {
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 8, 16, 2);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(1, 1, 14, 5);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(1, 5, 14, 1);
+    });
+    // 36: Lit side
+    tile(36, () => {
+      ctx.fillStyle = '#b45309'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(0, 0, 16, 8);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 5, 5);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(0, 12, 3, 4); ctx.fillRect(13, 12, 3, 4);
+    });
+    // 37: Échelle
+    tile(37, () => {
+      ctx.clearRect(0, 0, 16, 16);
+      ctx.fillStyle = '#b45309'; ctx.fillRect(2, 0, 2, 16); ctx.fillRect(12, 0, 2, 16);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(2, 2, 12, 2); ctx.fillRect(2, 7, 12, 2); ctx.fillRect(2, 12, 12, 2);
+    });
+    // 38: TNT top
+    tile(38, () => {
+      ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(2, 2, 12, 12);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(6, 6, 4, 4);
+    });
+    // 39: TNT side
+    tile(39, () => {
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 16, 16);
+      ctx.fillStyle = '#991b1b'; for (let x = 0; x < 16; x += 4) ctx.fillRect(x, 0, 1, 16);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 5, 16, 6);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(2, 6, 3, 1); ctx.fillRect(3, 6, 1, 4); // T
+      ctx.fillRect(6, 6, 1, 4); ctx.fillRect(9, 6, 1, 4); ctx.fillRect(7, 7, 1, 1); ctx.fillRect(8, 8, 1, 1); // N
+      ctx.fillRect(11, 6, 3, 1); ctx.fillRect(12, 6, 1, 4); // T
+    });
+    // 40: Lave
+    tile(40, () => {
+      noise(['#f97316', '#ef4444', '#fb923c', '#facc15', '#dc2626'], 401);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(3, 4, 4, 2); ctx.fillRect(9, 10, 4, 2);
+    });
+
     this.atlasCanvas = c;
     return c;
   },
 
   getBlockIconUrl(block) {
+    if (!block) return '';
+    if (block.id >= 100) return this.getItemIconUrl(block);
     if (!this.blockIcons) this.blockIcons = {};
     if (this.blockIcons[block.id]) return this.blockIcons[block.id];
     const atlas = this.buildAtlas();
@@ -328,10 +531,63 @@ window.Adilou.Voxel = {
     return url;
   },
 
-  // Isometric 3D held block rendered on a 96x96 canvas
+  getItemIconUrl(item) {
+    if (!this.blockIcons) this.blockIcons = {};
+    if (this.blockIcons[item.id]) return this.blockIcons[item.id];
+    const c = document.createElement('canvas');
+    c.width = 48; c.height = 48;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const p = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 3, y * 3, w * 3, h * 3); };
+    const col = item.color || '#cbd5e1';
+    if (item.glyph === 'pickaxe') {
+      for (let i = 0; i < 8; i++) p(3 + i, 12 - i, 2, 2, '#78350f');
+      p(4, 2, 8, 2, col); p(10, 3, 3, 2, col); p(12, 5, 2, 5, col); p(2, 3, 2, 2, col);
+    } else if (item.glyph === 'axe') {
+      for (let i = 0; i < 9; i++) p(3 + i, 12 - i, 2, 2, '#78350f');
+      p(8, 2, 5, 4, col); p(7, 3, 2, 4, col); p(11, 5, 2, 3, col);
+    } else if (item.glyph === 'shovel') {
+      for (let i = 0; i < 8; i++) p(3 + i, 12 - i, 2, 2, '#78350f');
+      p(10, 1, 5, 5, col); p(9, 2, 2, 4, col);
+    } else if (item.glyph === 'sword') {
+      p(2, 12, 3, 3, '#78350f'); p(4, 10, 3, 3, '#78350f');
+      p(3, 8, 6, 2, '#451a03'); p(6, 7, 2, 6, '#451a03');
+      for (let i = 0; i < 7; i++) p(6 + i, 8 - i, 2, 2, col);
+    } else if (item.glyph === 'stick') {
+      for (let i = 0; i < 10; i++) p(3 + i, 12 - i, 2, 2, i % 2 === 0 ? '#92400e' : '#b45309');
+    } else if (item.glyph === 'coal') {
+      p(4, 5, 8, 7, '#0f172a'); p(5, 3, 6, 2, '#1e293b'); p(6, 5, 2, 2, '#475569');
+    } else if (item.glyph === 'ore') {
+      p(3, 5, 10, 7, '#78716c'); p(5, 3, 6, 2, '#a8a29e'); p(5, 6, 4, 3, col); p(9, 9, 2, 2, col);
+    } else if (item.glyph === 'ingot') {
+      p(3, 6, 10, 5, col); p(4, 5, 8, 2, '#fff'); p(3, 10, 10, 2, 'rgba(0,0,0,0.28)');
+    } else if (item.glyph === 'gem') {
+      p(6, 2, 4, 2, '#cffafe'); p(4, 4, 8, 4, col); p(5, 8, 6, 4, col); p(6, 12, 4, 2, '#0891b2');
+    } else if (item.glyph === 'apple') {
+      p(7, 2, 2, 2, '#78350f'); p(9, 2, 3, 2, '#22c55e');
+      p(4, 4, 8, 9, '#ef4444'); p(3, 5, 10, 7, '#dc2626'); p(5, 6, 2, 3, '#fecaca');
+    }
+    const url = c.toDataURL();
+    this.blockIcons[item.id] = url;
+    return url;
+  },
+
+  // Isometric 3D held block OR pixel-art tool/item rendered on a 96x96 canvas
   drawHeldBlock(canvas, block) {
     if (!canvas || !block) return;
     const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    if (block.id >= 100 || block.thin === 'torch') {
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 10, 10, 76, 76);
+      };
+      img.src = this.getBlockIconUrl(block);
+      return;
+    }
     const atlas = this.buildAtlas();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
@@ -632,16 +888,20 @@ window.Adilou.Voxel = {
         }
       }
     }
-    // Cave lantern + Gold & Diamond ore veins
-    set(11, 4, 12, 14);
+    // Cave torch + Coal, Iron, Gold & Diamond ore veins
+    set(11, 4, 12, 26);
     set(9, 4, 11, 12); set(9, 5, 12, 12); set(10, 3, 13, 12);
     set(10, 4, 10, 13); set(11, 3, 10, 13); set(12, 5, 9, 13);
-    // Scattered underground ores in stone layer (exact core range)
-    for (let i = 0; i < 18; i++) {
+    set(13, 4, 11, 21); set(13, 5, 11, 21); set(14, 3, 15, 22); set(13, 4, 15, 22);
+    // Scattered underground ores (coal, iron, gold, diamond) in stone layer
+    for (let i = 0; i < 42; i++) {
       const ox = 2 + Math.floor(rnd() * (CORE - 4));
       const oz = 2 + Math.floor(rnd() * (CORE - 4));
       const oy = 1 + Math.floor(rnd() * 4);
-      if (get(ox, oy, oz) === 3) set(ox, oy, oz, rnd() < 0.42 ? 13 : 12);
+      if (get(ox, oy, oz) === 3) {
+        const rv = rnd();
+        set(ox, oy, oz, rv < 0.35 ? 21 : (rv < 0.65 ? 22 : (rv < 0.85 ? 12 : 13)));
+      }
     }
 
     // ------------------------------------------------------------------
@@ -683,8 +943,8 @@ window.Adilou.Voxel = {
       set(cx0, y, cz1, 4);
       set(cx1, y, cz1, 4);
     }
-    // Front doorway (open 1-wide, 2-tall facing spawn)
-    set(24, fy + 1, cz0, 0);
+    // Front wooden door (interactive open/close!)
+    set(24, fy + 1, cz0, 27);
     set(24, fy + 2, cz0, 0);
     // Glass windows
     set(22, fy + 2, cz0, 8); set(26, fy + 2, cz0, 8);
@@ -692,11 +952,15 @@ window.Adilou.Voxel = {
     set(cx1, fy + 2, 22, 8); set(cx1, fy + 2, 24, 8);
     set(23, fy + 2, cz1, 8); set(24, fy + 2, cz1, 8); set(25, fy + 2, cz1, 8);
 
-    // Cozy interior: bookshelf, table & glowing lantern
+    // Cozy Mineclonia interior: bookshelf, crafting table, furnace, chest, bed & torches
     set(22, fy + 1, 25, 20); set(23, fy + 1, 25, 20);
     set(22, fy + 2, 25, 20);
-    set(26, fy + 1, 25, 14);
-    set(25, fy + 1, 23, 5);
+    set(22, fy + 1, 23, 23); // Table de Craft
+    set(22, fy + 1, 22, 24); // Four
+    set(26, fy + 1, 25, 25); // Coffre
+    set(26, fy + 1, 23, 29); // Lit
+    set(25, fy + 2, 25, 26); // Torche
+    set(23, fy + 2, 21, 26); // Torche
 
     // Pitched plank roof with overhang & brick chimney
     for (let z = cz0 - 1; z <= cz1 + 1; z++) {
@@ -1021,10 +1285,14 @@ window.Adilou.Voxel = {
             setL(lx, y, lz, 3);
             continue;
           }
-          // Deterministic underground cave pockets
-          if (y >= 2 && y <= Math.min(8, h - 3)) {
-            const cv = Math.sin(x * 0.23 + y * 0.31 + seed) + Math.cos(z * 0.22 - y * 0.27);
-            if (cv > 1.48) continue;
+          // Deterministic underground cave pockets + deep lava pools
+          if (y >= 2 && y <= Math.min(10, h - 3)) {
+            const cv = Math.sin(x * 0.21 + y * 0.29 + seed) + Math.cos(z * 0.20 - y * 0.25);
+            if (cv > 1.38) continue;
+          }
+          if (y === 1) {
+            const lv = Math.sin(x * 0.17 + seed) + Math.cos(z * 0.19 - seed);
+            if (lv > 1.55) { setL(lx, y, lz, 32); continue; }
           }
 
           if (biome === 'snow') {
@@ -1047,11 +1315,13 @@ window.Adilou.Voxel = {
             else setL(lx, y, lz, 3);
           }
 
-          // Deterministic gold & diamond ores in stone layer
-          if (y >= 1 && y <= Math.min(10, h - 2) && getL(lx, y, lz) === 3) {
+          // Deterministic coal, iron, gold & diamond ores in stone layer
+          if (y >= 1 && y <= Math.min(12, h - 2) && getL(lx, y, lz) === 3) {
             const oh = this.hash3(x, y, z, seed + 313);
-            if (oh < 0.012) setL(lx, y, lz, 13); // diamond
-            else if (oh < 0.032) setL(lx, y, lz, 12); // gold
+            if (oh < 0.012 && y <= 6) setL(lx, y, lz, 13);       // diamond (deep)
+            else if (oh < 0.032 && y <= 8) setL(lx, y, lz, 12);  // gold
+            else if (oh < 0.068) setL(lx, y, lz, 22);             // iron ore
+            else if (oh < 0.125) setL(lx, y, lz, 21);             // coal ore
           }
         }
 
@@ -1114,13 +1384,21 @@ window.Adilou.Voxel = {
     const container = document.getElementById('screen-minigames');
     if (!container) return;
 
-    const invHtml = this.BLOCKS.map(b => `
+    const invBlocks = this.BLOCKS.filter(b => !b.hidden);
+    const invHtml = invBlocks.map(b => `
       <button type="button" class="voxel-inv-item" data-inv-block="${b.id}" title="${b.name}">
         <img src="${this.getBlockIconUrl(b)}" alt="${b.name}">
         <span>${b.name}</span>
       </button>
+    `).join('') + this.ITEMS.map(it => `
+      <button type="button" class="voxel-inv-item" data-inv-block="${it.id}" title="${it.name}">
+        <img src="${this.getItemIconUrl(it)}" alt="${it.name}">
+        <span>${it.name}</span>
+      </button>
     `).join('');
 
+    const vxSave = profile.voxelWorld || {};
+    const startMode = vxSave.mode === 'adventure' ? 'adventure' : 'creative';
     const isTouch = this.isTouchDevice();
 
     container.innerHTML = `
@@ -1128,7 +1406,10 @@ window.Adilou.Voxel = {
         <div class="voxel-topbar">
           <button type="button" class="btn btn-cream btn-sm" id="vx-back">⬅️ Fête Foraine</button>
           <span class="voxel-mission-pill" id="vx-mission">🎯 Défi…</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn ${startMode === 'adventure' ? 'btn-orange' : 'btn-green'} btn-sm" id="vx-mode">${startMode === 'adventure' ? '⚔️ Aventure' : '🎨 Créatif'}</button>
+            <button type="button" class="btn btn-cream btn-sm" id="vx-craft-btn">🔨 Craft</button>
+            <button type="button" class="btn btn-cream btn-sm ${startMode === 'adventure' ? '' : 'hidden'}" id="vx-mobs-btn">${vxSave.monsters ? '🧟 ON' : '🧟 OFF'}</button>
             <button type="button" class="btn btn-yellow btn-sm" id="vx-daynight">☀️ Jour</button>
             <button type="button" class="btn btn-purple btn-sm" id="vx-fly">🪽 Voler</button>
             <button type="button" class="btn btn-cream btn-sm" id="vx-reset">🔄 Monde</button>
@@ -1175,14 +1456,18 @@ window.Adilou.Voxel = {
             <button type="button" class="vx-act-btn vx-down hidden" id="vx-down-btn">⬇️<span>Bas</span></button>
           </div>
 
-          <!-- Creative 20-block inventory overlay (toggle with E or 🎒 Blocs) -->
+          <!-- Creative / Adventure Inventory & Crafting Book overlay (E / C) -->
           <div class="voxel-inv-overlay hidden" id="vx-inventory">
             <div class="voxel-inv-card">
               <div class="voxel-inv-head">
-                <h3>🎒 Choisis un bloc (20 blocs)</h3>
+                <div class="voxel-inv-tabs">
+                  <button type="button" class="btn btn-sm btn-yellow" id="vx-tab-items">🎒 Blocs &amp; Outils</button>
+                  <button type="button" class="btn btn-sm btn-cream" id="vx-tab-craft">🔨 Craft &amp; Four</button>
+                </div>
                 <button type="button" class="btn btn-cream btn-sm" id="vx-inv-close">✕ Fermer</button>
               </div>
-              <div class="voxel-inv-grid">${invHtml}</div>
+              <div class="voxel-inv-grid" id="vx-inv-grid">${invHtml}</div>
+              <div class="voxel-craft-list hidden" id="vx-craft-list"></div>
             </div>
           </div>
 
@@ -1192,6 +1477,7 @@ window.Adilou.Voxel = {
           </div>
         </div>
 
+        <div class="voxel-hearts ${startMode === 'adventure' ? '' : 'hidden'}" id="vx-hearts" aria-label="Points de vie"></div>
         <div class="voxel-hotbar" id="voxel-hotbar"></div>
       </div>
     `;
@@ -1389,9 +1675,22 @@ window.Adilou.Voxel = {
       });
     }
 
+    const initMode = vxData.mode === 'adventure' ? 'adventure' : 'creative';
+    const initBag = vxData.bag && typeof vxData.bag === 'object' ? Object.assign({}, vxData.bag) : Object.assign({}, this.STARTER_BAG);
+    const initHotbar = initMode === 'adventure' ? this.ADVENTURE_HOTBAR.slice() : this.DEFAULT_HOTBAR.slice();
+
     const state = {
       active: true,
       gl,
+      mode: initMode,
+      monsters: !!vxData.monsters,
+      bag: initBag,
+      home: vxData.home || null,
+      hp: 20,
+      maxHp: 20,
+      hurtCooldown: 0,
+      fallStartY: null,
+      invTab: 'items',
       touchMode: this.isTouchDevice(),
       touchSprint: false,
       lastFwdTap: 0,
@@ -1399,9 +1698,9 @@ window.Adilou.Voxel = {
       seed: worldSeed,
       originData: originRegion.data,
       editsIndex,
-      hotbar: this.DEFAULT_HOTBAR.slice(),
-      hotbarIdx: 4, // Briques
-      selectedBlock: this.DEFAULT_HOTBAR[4],
+      hotbar: initHotbar,
+      hotbarIdx: initMode === 'adventure' ? 0 : 4,
+      selectedBlock: initMode === 'adventure' ? initHotbar[0] : initHotbar[4],
       inventoryOpen: false,
       pointerLocked: false,
       night: false,
@@ -1448,7 +1747,10 @@ window.Adilou.Voxel = {
         { x: 24, z: 51, ang: 2.5, speed: 0.75, kind: 'chicken', legPhase: 1.4 },
         { x: 32, z: 56, ang: 0.2, speed: 0.82, kind: 'pig', legPhase: 2.8 },
         { x: 22, z: -9, ang: 4.6, speed: 0.72, kind: 'cow', legPhase: 0.3 },
-        { x: 54, z: 18, ang: 2.0, speed: 0.76, kind: 'sheep', legPhase: 1.7 }
+        { x: 54, z: 18, ang: 2.0, speed: 0.76, kind: 'sheep', legPhase: 1.7 },
+        // Friendly tameable wolves!
+        { x: 21, z: 16, ang: 1.4, speed: 1.1, kind: 'wolf', tamed: false, legPhase: 0.8 },
+        { x: 14, z: 26, ang: 3.4, speed: 1.05, kind: 'wolf', tamed: false, legPhase: 2.2 }
       ],
       dragId: null,
       dragPointerType: '',
@@ -1620,6 +1922,29 @@ window.Adilou.Voxel = {
             const x = x0 + lx;
             const target = b.trans ? tr : op;
             const glow = b.glow ? 1.0 : 0.0;
+
+            // Thin centered 3D stick geometry for Torches!
+            if (b.thin === 'torch') {
+              const tIdx = b.side;
+              const u0 = (tIdx % 16) * UV_UNIT + EPS;
+              const v0 = Math.floor(tIdx / 16) * UV_UNIT + EPS;
+              const u1 = u0 + UV_UNIT - EPS * 2;
+              const v1 = v0 + UV_UNIT - EPS * 2;
+              for (let fi = 0; fi < 6; fi++) {
+                const f = FACES[fi];
+                for (let k = 0; k < 6; k++) {
+                  const qi = QUAD_IDX[k];
+                  const v = f.verts[qi];
+                  const uv = UVS[qi];
+                  target.push(
+                    x + 0.40 + v[0] * 0.20, y + v[1] * 0.68, z + 0.40 + v[2] * 0.20,
+                    uv[0] ? u1 : u0, uv[1] ? v1 : v0,
+                    1.0, 1.0
+                  );
+                }
+              }
+              continue;
+            }
 
             for (let fi = 0; fi < 6; fi++) {
               const f = FACES[fi];
@@ -1848,29 +2173,73 @@ window.Adilou.Voxel = {
     const hintEl = document.getElementById('vx-pc-hint');
     const underwaterEl = document.getElementById('vx-underwater');
     const invOverlay = document.getElementById('vx-inventory');
+    const invGridEl = document.getElementById('vx-inv-grid');
+    const craftListEl = document.getElementById('vx-craft-list');
+    const heartsEl = document.getElementById('vx-hearts');
     const worldEl = document.getElementById('voxel-world');
     const breakRing = document.getElementById('vx-break-ring');
     const ringFg = document.getElementById('vx-ring-fg');
     const dpadEl = document.getElementById('vx-dpad');
 
+    const bagCount = (id) => (state.bag && state.bag[id]) || 0;
+    const addBag = (id, delta) => {
+      if (!state.bag) state.bag = {};
+      state.bag[id] = Math.max(0, (state.bag[id] || 0) + delta);
+      if (state.bag[id] === 0) delete state.bag[id];
+      window.Adilou.Storage.saveVoxelState({ bag: state.bag });
+    };
+
+    const renderHearts = () => {
+      if (!heartsEl) return;
+      heartsEl.classList.toggle('hidden', state.mode !== 'adventure');
+      if (state.mode !== 'adventure') return;
+      let html = '';
+      for (let i = 0; i < 10; i++) {
+        const full = state.hp >= (i + 1) * 2;
+        const half = !full && state.hp >= i * 2 + 1;
+        html += `<span class="vx-heart ${full ? 'full' : (half ? 'half' : 'empty')}">${full ? '❤️' : (half ? '💔' : '🤍')}</span>`;
+      }
+      heartsEl.innerHTML = html;
+    };
+
+    const damagePlayer = (amount, msg) => {
+      if (state.mode !== 'adventure' || state.flying || state.hurtCooldown > 0) return;
+      state.hp = Math.max(0, state.hp - amount);
+      state.hurtCooldown = 0.85;
+      window.Adilou.Audio.playError();
+      renderHearts();
+      if (msg) window.Adilou.App.toast(msg);
+      if (state.hp <= 0) {
+        state.hp = state.maxHp;
+        const h = state.home || { x: 24.5, y: 9.52, z: 23.5 };
+        state.px = h.x; state.py = h.y; state.pz = h.z;
+        state.vy = 0; state.fallStartY = null;
+        renderHearts();
+        window.Adilou.App.toast('💚 De retour à la maison sain et sauf ! Tu as gardé tous tes objets.');
+      }
+    };
+
     const updateHeldBlock = () => {
-      const b = this.getBlock(state.selectedBlock);
+      const b = this.getItem(state.selectedBlock);
       if (b) this.drawHeldBlock(heldCanvas, b);
     };
 
     const renderHotbar = () => {
       if (!hotbarEl) return;
       const slotsHtml = state.hotbar.map((id, i) => {
-        const b = this.getBlock(id) || this.BLOCKS[0];
+        const b = this.getItem(id) || this.BLOCKS[0];
+        const showQty = state.mode === 'adventure' && b.kind !== 'tool';
+        const qty = showQty ? bagCount(id) : null;
         return `
-          <button type="button" class="voxel-slot ${i === state.hotbarIdx ? 'active' : ''}" data-slot-idx="${i}" title="${i + 1}. ${b.name}">
+          <button type="button" class="voxel-slot ${i === state.hotbarIdx ? 'active' : ''} ${qty === 0 ? 'empty-slot' : ''}" data-slot-idx="${i}" title="${i + 1}. ${b.name}">
             <span class="voxel-slot-num">${i + 1}</span>
             <img src="${this.getBlockIconUrl(b)}" alt="${b.name}">
             <span>${b.name}</span>
+            ${showQty ? `<span class="vx-slot-count">${qty}</span>` : ''}
           </button>
         `;
       }).join('');
-      hotbarEl.innerHTML = `${slotsHtml}<button type="button" class="voxel-slot voxel-inv-btn" id="vx-inv-btn" title="Ouvrir tous les blocs (E)"><span class="voxel-inv-emoji">🎒</span><span>Blocs (E)</span></button>`;
+      hotbarEl.innerHTML = `${slotsHtml}<button type="button" class="voxel-slot voxel-inv-btn" id="vx-inv-btn" title="Blocs, outils & Craft (E / C)"><span class="voxel-inv-emoji">🎒</span><span>Sac (E)</span></button>`;
       hotbarEl.querySelectorAll('[data-slot-idx]').forEach(btn => {
         btn.addEventListener('click', () => {
           window.Adilou.Audio.playClick();
@@ -1879,7 +2248,56 @@ window.Adilou.Voxel = {
       });
       document.getElementById('vx-inv-btn')?.addEventListener('click', () => {
         window.Adilou.Audio.playClick();
-        toggleInventory();
+        toggleInventory(undefined, 'items');
+      });
+    };
+
+    const renderCraftList = () => {
+      if (!craftListEl) return;
+      const html = this.RECIPES.map((rec, idx) => {
+        const outItem = this.getItem(rec.out);
+        if (!outItem) return '';
+        const isFree = state.mode === 'creative';
+        const canCraft = isFree || rec.ing.every(([id, q]) => bagCount(id) >= q);
+        const ingHtml = rec.ing.map(([id, q]) => {
+          const it = this.getItem(id);
+          const have = isFree ? '∞' : bagCount(id);
+          const ok = isFree || bagCount(id) >= q;
+          return `<span class="vx-ing ${ok ? 'ok' : 'no'}">${q}× ${it ? it.name : id} (${have})</span>`;
+        }).join('');
+        return `
+          <div class="vx-recipe-row ${canCraft ? 'ready' : ''}">
+            <img src="${this.getBlockIconUrl(outItem)}" alt="${outItem.name}">
+            <div class="vx-recipe-info">
+              <strong>${rec.qty > 1 ? `${rec.qty}× ` : ''}${outItem.name} <span class="vx-rcat">${rec.cat}</span></strong>
+              <div class="vx-recipe-ings">${ingHtml}</div>
+            </div>
+            <button type="button" class="btn btn-sm ${canCraft ? 'btn-green' : 'btn-cream'} vx-craft-btn" data-craft-idx="${idx}" ${canCraft ? '' : 'disabled'}>${rec.cat === 'Four' ? '🔥 Fondre' : '🔨 Créer'}</button>
+          </div>`;
+      }).join('');
+      craftListEl.innerHTML = html;
+      craftListEl.querySelectorAll('[data-craft-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = this.RECIPES[Number(btn.dataset.craftIdx)];
+          if (!rec) return;
+          if (state.mode === 'adventure') {
+            if (!rec.ing.every(([id, q]) => bagCount(id) >= q)) return;
+            rec.ing.forEach(([id, q]) => addBag(id, -q));
+          }
+          addBag(rec.out, rec.qty);
+          // Put crafted item on hotbar if not already there
+          if (!state.hotbar.includes(rec.out)) {
+            state.hotbar[state.hotbarIdx] = rec.out;
+            state.selectedBlock = rec.out;
+          }
+          const outIt = this.getItem(rec.out);
+          window.Adilou.Audio.playSuccess();
+          window.Adilou.App.toast(`✨ Fabriqué : ${rec.qty}× ${outIt ? outIt.name : ''}`);
+          renderHotbar();
+          updateHeldBlock();
+          renderCraftList();
+          checkMissions('craft', rec.out, state.py);
+        });
       });
     };
 
@@ -1942,11 +2360,24 @@ window.Adilou.Voxel = {
       document.querySelectorAll('.vx-pad-btn.pressed').forEach(b => b.classList.remove('pressed'));
     };
 
-    const toggleInventory = (forceState) => {
-      const next = typeof forceState === 'boolean' ? forceState : !state.inventoryOpen;
+    const setInvTab = (tab) => {
+      state.invTab = tab === 'craft' ? 'craft' : 'items';
+      invGridEl?.classList.toggle('hidden', state.invTab !== 'items');
+      craftListEl?.classList.toggle('hidden', state.invTab !== 'craft');
+      const tI = document.getElementById('vx-tab-items');
+      const tC = document.getElementById('vx-tab-craft');
+      if (tI) tI.className = `btn btn-sm ${state.invTab === 'items' ? 'btn-yellow' : 'btn-cream'}`;
+      if (tC) tC.className = `btn btn-sm ${state.invTab === 'craft' ? 'btn-yellow' : 'btn-cream'}`;
+      if (state.invTab === 'craft') renderCraftList();
+    };
+
+    const toggleInventory = (forceState, tab) => {
+      const next = typeof forceState === 'boolean' ? forceState : (!state.inventoryOpen || (tab && tab !== state.invTab));
       state.inventoryOpen = next;
       invOverlay?.classList.toggle('hidden', !next);
       if (next) {
+        if (tab) setInvTab(tab);
+        else setInvTab(state.invTab || 'items');
         clearHeldInputs();
         if (document.pointerLockElement && document.exitPointerLock) {
           try { document.exitPointerLock(); } catch (_) {}
@@ -1956,6 +2387,7 @@ window.Adilou.Voxel = {
     };
     state.toggleInventory = toggleInventory;
 
+    renderHearts();
     renderHotbar();
     updateHeldBlock();
     updateHint();
@@ -2154,6 +2586,7 @@ window.Adilou.Voxel = {
       }
       if (m.anyOf && action === 'place' && m.anyOf.includes(blockId)) ok = true;
       if (m.requireY && action === 'place' && yVal >= m.requireY) ok = true;
+      if (m.special && action === m.special) ok = true;
       if (ok) {
         window.Adilou.Storage.completeVoxelMission(m.id, m.reward);
         window.Adilou.App.updateHUD(true);
@@ -2165,19 +2598,92 @@ window.Adilou.Voxel = {
     };
     updateMissionUI();
 
+    const detonateTNT = (tx, ty, tz) => {
+      const cleared = [];
+      const rad = 2.6;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            if (Math.hypot(dx, dy, dz) > rad) continue;
+            const nx = tx + dx, ny = ty + dy, nz = tz + dz;
+            if (ny <= 0 || !this.inBounds(nx, ny, nz)) continue;
+            const nid = getV(nx, ny, nz);
+            if (nid && nid !== 10 && nid !== 32) {
+              setV(nx, ny, nz, 0, true);
+              recordEditInIndex(nx, ny, nz, 0);
+              state.waterDist.delete(`${nx},${ny},${nz}`);
+              window.Adilou.Storage.saveVoxelEdit(nx, ny, nz, 0);
+              cleared.push([nx, ny, nz]);
+            }
+          }
+        }
+      }
+      for (let i = 0; i < cleared.length; i++) triggerWaterAround(cleared[i][0], cleared[i][1], cleared[i][2]);
+      triggerWaterAround(tx, ty, tz);
+      spawnParticles(tx, ty, tz, this.getBlock(31), 38, false);
+      this.playBlockSound('tnt', true);
+      state.swingT = 1.0;
+      state.vy = Math.max(state.vy, 3.5);
+      rebuildDirty(16);
+      checkMissions('tnt', 31, ty);
+      window.Adilou.App.toast('💥 BOUM !');
+    };
+
+    const tryInteractEntity = () => {
+      let best = null, bestD = 3.8;
+      for (const m of state.mobs) {
+        const d = Math.hypot(m.x - state.px, m.z - state.pz);
+        if (d < bestD && (m.kind === 'zombie' || (m.kind === 'wolf' && !m.tamed))) {
+          bestD = d; best = m;
+        }
+      }
+      return best;
+    };
+
     const triggerSwing = () => { state.swingT = 1.0; };
 
     const doBreak = (customHit) => {
       if (state.inventoryOpen) return;
+      // Hit nearby zombie with sword/hand first!
+      const targetMob = tryInteractEntity();
+      if (targetMob && targetMob.kind === 'zombie') {
+        const held = this.getItem(state.selectedBlock);
+        const dmg = (held && held.tool === 'sword') ? (held.damage + 1) : 1;
+        targetMob.hp -= dmg;
+        targetMob.x += Math.sin(state.yaw) * 1.4;
+        targetMob.z += Math.cos(state.yaw) * 1.4;
+        triggerSwing();
+        this.playBlockSound('stone', true);
+        spawnParticles(targetMob.x, getLiveGroundY(targetMob.x, targetMob.z), targetMob.z, { col: [0.22, 0.72, 0.28] }, 12, false);
+        if (targetMob.hp <= 0) {
+          state.mobs = state.mobs.filter(x => x !== targetMob);
+          if (state.mode === 'adventure') { addBag(104, 1); renderHotbar(); }
+          window.Adilou.Storage.updateActive(p => { p.coins = (p.coins || 0) + 5; });
+          window.Adilou.App.updateHUD(true);
+          window.Adilou.App.toast('⚔️ Zombie vaincu ! +5 ☀️ & +1 Lingot Fer');
+        }
+        return;
+      }
+
       const hit = customHit !== undefined ? customHit : raycast();
       if (!hit || hit.y === 0) return;
       const block = this.getBlock(hit.id);
       triggerSwing();
+      if (hit.id === 31) {
+        detonateTNT(hit.x, hit.y, hit.z);
+        return;
+      }
       setV(hit.x, hit.y, hit.z, 0, true);
       recordEditInIndex(hit.x, hit.y, hit.z, 0);
       state.waterDist.delete(`${hit.x},${hit.y},${hit.z}`);
       window.Adilou.Storage.saveVoxelEdit(hit.x, hit.y, hit.z, 0);
       window.Adilou.Storage.unlockSticker('petit_batisseur');
+
+      if (state.mode === 'adventure' && hit.id !== 10 && hit.id !== 32) {
+        const dropId = this.getBlockDrop(hit.id);
+        addBag(dropId, 1);
+        renderHotbar();
+      }
 
       if (hit.id === 16) {
         // Festive Confetti TNT burst: gentle 1-block dig + rainbow cubes!
@@ -2218,10 +2724,74 @@ window.Adilou.Voxel = {
 
     const doPlace = (customHit) => {
       if (state.inventoryOpen) return;
+      // 1. Tame nearby wolf on right-click / quick-tap!
+      const wolf = tryInteractEntity();
+      if (wolf && wolf.kind === 'wolf' && !wolf.tamed) {
+        wolf.tamed = true;
+        spawnParticles(wolf.x, getLiveGroundY(wolf.x, wolf.z) + 0.8, wolf.z, { col: [0.96, 0.28, 0.56] }, 14);
+        window.Adilou.Audio.playSuccess();
+        window.Adilou.App.toast('🐺 Loup apprivoisé ! Il va te suivre partout !');
+        return;
+      }
+
       const hit = customHit !== undefined ? customHit : raycast();
+      // 2. Interact with doors, crafting table, furnace, bed, TNT
+      if (hit) {
+        if (hit.id === 27 || hit.id === 28) {
+          const nextDoor = hit.id === 27 ? 28 : 27;
+          setV(hit.x, hit.y, hit.z, nextDoor, true);
+          recordEditInIndex(hit.x, hit.y, hit.z, nextDoor);
+          window.Adilou.Storage.saveVoxelEdit(hit.x, hit.y, hit.z, nextDoor);
+          this.playBlockSound('wood', nextDoor === 28);
+          rebuildDirty(8);
+          return;
+        }
+        if (hit.id === 23 || hit.id === 24) {
+          window.Adilou.Audio.playClick();
+          toggleInventory(true, 'craft');
+          return;
+        }
+        if (hit.id === 29) {
+          state.home = { x: hit.x + 0.5, y: hit.y + 2.52, z: hit.z + 0.5 };
+          state.hp = state.maxHp;
+          window.Adilou.Storage.saveVoxelState({ home: state.home });
+          renderHearts();
+          setDayNight(false);
+          state.timeOfDay = 0.16;
+          window.Adilou.Audio.playSuccess();
+          window.Adilou.App.toast('😴 Bonne nuit ! C’est le matin et ton lit est enregistré.');
+          checkMissions('sleep', 29, hit.y);
+          return;
+        }
+        if (hit.id === 31) {
+          detonateTNT(hit.x, hit.y, hit.z);
+          return;
+        }
+      }
+
+      // 3. Eat Apple (food) to restore hearts
+      const heldItem = this.getItem(state.selectedBlock);
+      if (heldItem && heldItem.kind === 'food') {
+        if (state.mode === 'adventure') {
+          if (bagCount(heldItem.id) <= 0) { window.Adilou.App.toast('Plus de pommes !'); return; }
+          addBag(heldItem.id, -1);
+          renderHotbar();
+        }
+        state.hp = Math.min(state.maxHp, state.hp + (heldItem.heal || 4));
+        renderHearts();
+        window.Adilou.Audio.playPop();
+        window.Adilou.App.toast('🍎 Miam ! +2 cœurs ❤️');
+        return;
+      }
+      if (!heldItem || heldItem.id >= 100) return;
+
       if (!hit) return;
       const { placeX: tx, placeY: ty, placeZ: tz } = hit;
       if (!this.inBounds(tx, ty, tz)) return;
+      if (state.mode === 'adventure' && bagCount(state.selectedBlock) <= 0) {
+        window.Adilou.App.toast(`Tu n’as plus de ${heldItem.name} ! Mine ou fabrique-en.`);
+        return;
+      }
       // Avoid trapping player inside newly placed solid block
       const b = this.getBlock(state.selectedBlock);
       if (b && b.solid) {
@@ -2231,6 +2801,10 @@ window.Adilou.Voxel = {
         if (overlapsX && overlapsZ && overlapsY) return;
       }
 
+      if (state.mode === 'adventure') {
+        addBag(state.selectedBlock, -1);
+        renderHotbar();
+      }
       triggerSwing();
       setV(tx, ty, tz, state.selectedBlock, true);
       recordEditInIndex(tx, ty, tz, state.selectedBlock);
@@ -2457,13 +3031,46 @@ window.Adilou.Voxel = {
       selectHotbarIdx(state.hotbarIdx + dir);
     }, { passive: false });
 
-    // Creative 20-block inventory clicks
+    // Creative / Adventure Inventory & Craft Book clicks
     invOverlay?.addEventListener('click', (e) => {
       if (e.target === invOverlay) toggleInventory(false);
     });
     document.getElementById('vx-inv-close')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       toggleInventory(false);
+    });
+    document.getElementById('vx-tab-items')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); setInvTab('items'); });
+    document.getElementById('vx-tab-craft')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); setInvTab('craft'); });
+    document.getElementById('vx-craft-btn')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); toggleInventory(true, 'craft'); });
+    document.getElementById('vx-mode')?.addEventListener('click', () => {
+      window.Adilou.Audio.playClick();
+      const next = state.mode === 'creative' ? 'adventure' : 'creative';
+      state.mode = next;
+      state.hp = state.maxHp;
+      if (next === 'adventure' && (!state.bag || Object.keys(state.bag).length === 0)) {
+        state.bag = Object.assign({}, this.STARTER_BAG);
+      }
+      state.hotbar = next === 'adventure' ? this.ADVENTURE_HOTBAR.slice() : this.DEFAULT_HOTBAR.slice();
+      state.hotbarIdx = 0;
+      state.selectedBlock = state.hotbar[0];
+      if (next === 'adventure' && state.flying) setFlying(false);
+      window.Adilou.Storage.saveVoxelState({ mode: next, bag: state.bag });
+      const mb = document.getElementById('vx-mode');
+      if (mb) { mb.textContent = next === 'adventure' ? '⚔️ Aventure' : '🎨 Créatif'; mb.className = `btn btn-sm ${next === 'adventure' ? 'btn-orange' : 'btn-green'}`; }
+      document.getElementById('vx-mobs-btn')?.classList.toggle('hidden', next !== 'adventure');
+      renderHearts();
+      renderHotbar();
+      updateHeldBlock();
+      window.Adilou.App.toast(next === 'adventure' ? '⚔️ Mode Aventure activé ! Mine, fabrique et survie douce.' : '🎨 Mode Créatif : tous les blocs en illimité !');
+    });
+    document.getElementById('vx-mobs-btn')?.addEventListener('click', () => {
+      window.Adilou.Audio.playClick();
+      state.monsters = !state.monsters;
+      window.Adilou.Storage.saveVoxelState({ monsters: state.monsters });
+      const btn = document.getElementById('vx-mobs-btn');
+      if (btn) btn.textContent = state.monsters ? '🧟 ON' : '🧟 OFF';
+      if (!state.monsters) state.mobs = state.mobs.filter(m => m.kind !== 'zombie');
+      window.Adilou.App.toast(state.monsters ? '🧟 Zombies activés la nuit (en Aventure)' : '☮️ Mode paisible : aucun monstre');
     });
     invOverlay?.querySelectorAll('[data-inv-block]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2674,10 +3281,15 @@ window.Adilou.Voxel = {
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
 
-      // Water detection (feet/torso + camera eye)
-      const bodyInWater = getV(Math.floor(state.px), Math.floor(state.py - 0.9), Math.floor(state.pz)) === 10;
+      // Water, Ladder & Lava detection
+      const footBlock = getV(Math.floor(state.px), Math.floor(state.py - 1.2), Math.floor(state.pz));
+      const bodyBlock = getV(Math.floor(state.px), Math.floor(state.py - 0.9), Math.floor(state.pz));
       const eyeInWater = getV(Math.floor(state.px), Math.floor(state.py), Math.floor(state.pz)) === 10;
-      state.inWater = bodyInWater || eyeInWater;
+      const onLadder = (footBlock === 30 || bodyBlock === 30);
+      const inLava = (footBlock === 32 || bodyBlock === 32);
+      state.inWater = (bodyBlock === 10) || eyeInWater;
+      if (state.hurtCooldown > 0) state.hurtCooldown = Math.max(0, state.hurtCooldown - dt);
+      if (inLava) damagePlayer(2, '🔥 Aïe, la lave brûle !');
       if (underwaterEl) underwaterEl.classList.toggle('active', eyeInWater);
 
       // Movement input
@@ -2731,7 +3343,15 @@ window.Adilou.Voxel = {
         if (downHeld) state.py = Math.max(2.2, state.py - 6.4 * dt);
         state.vy = 0;
         state.onGround = false;
+        state.fallStartY = null;
+      } else if (onLadder) {
+        if (jumpHeld || f > 0.2) state.py += 4.2 * dt;
+        else if (downHeld) state.py = Math.max(2.2, state.py - 4.0 * dt);
+        state.vy = 0;
+        state.onGround = false;
+        state.fallStartY = null;
       } else if (state.inWater) {
+        state.fallStartY = null;
         if (jumpHeld) state.vy = Math.min(3.8, state.vy + 14 * dt);
         else state.vy = Math.max(-2.2, state.vy - 5.5 * dt);
         const ny = state.py + state.vy * dt;
@@ -2759,6 +3379,11 @@ window.Adilou.Voxel = {
           state.py = Math.floor(ny + HEAD) - HEAD - 0.002;
           state.vy = 0;
         } else if (state.vy <= 0 && collidesFloor(state.px, ny, state.pz)) {
+          if (state.fallStartY !== null) {
+            const drop = state.fallStartY - ny;
+            if (drop > 5.5) damagePlayer(Math.min(8, Math.floor((drop - 4.5) * 1.5)), '💫 Ouch ! Chute un peu haute !');
+            state.fallStartY = null;
+          }
           state.py = Math.floor(ny - FEET - 0.001) + 1 + FEET;
           state.vy = 0;
           state.onGround = true;
@@ -2766,7 +3391,9 @@ window.Adilou.Voxel = {
           state.py = 2.2;
           state.vy = 0;
           state.onGround = true;
+          state.fallStartY = null;
         } else {
+          if (state.vy < -1.0 && state.fallStartY === null) state.fallStartY = state.py;
           state.py = ny;
           state.onGround = false;
         }
@@ -2793,23 +3420,61 @@ window.Adilou.Voxel = {
       // Dynamic geometry buffer: mobs + clouds + stars + sun/moon + debris particles
       const dynVerts = [];
 
-      // Articulated 4-legged wandering mobs
+      // Spawn / despawn optional night zombies in Adventure mode
+      if (state.mode === 'adventure' && state.monsters && state.night) {
+        const zCount = state.mobs.filter(m => m.kind === 'zombie').length;
+        if (zCount < 3 && Math.random() < 0.015) {
+          const za = Math.random() * Math.PI * 2;
+          const zd = 15 + Math.random() * 10;
+          state.mobs.push({ x: state.px + Math.cos(za) * zd, z: state.pz + Math.sin(za) * zd, ang: 0, speed: 1.5, kind: 'zombie', hp: 3, legPhase: 0 });
+        }
+      } else {
+        const zIdx = state.mobs.findIndex(m => m.kind === 'zombie');
+        if (zIdx !== -1) state.mobs.splice(zIdx, 1);
+      }
+
+      // Articulated 4-legged wandering mobs, tameable wolves & night zombies
       for (const m of state.mobs) {
-        m.x += Math.cos(m.ang) * m.speed * dt;
-        m.z += Math.sin(m.ang) * m.speed * dt;
-        m.legPhase += dt * m.speed * 8.5;
-        if (Math.hypot(m.x - state.px, m.z - state.pz) > 52) {
-          const ang = Math.random() * Math.PI * 2;
-          const dist = 16 + Math.random() * 18;
-          m.x = state.px + Math.cos(ang) * dist;
-          m.z = state.pz + Math.sin(ang) * dist;
-        } else if (Math.random() < 0.007) {
-          m.ang += (Math.random() - 0.5) * 2.2;
+        const dPlayer = Math.hypot(m.x - state.px, m.z - state.pz);
+        if (m.kind === 'wolf' && m.tamed) {
+          if (dPlayer > 2.6) {
+            m.ang = Math.atan2(state.pz - m.z, state.px - m.x);
+            m.x += Math.cos(m.ang) * 3.1 * dt;
+            m.z += Math.sin(m.ang) * 3.1 * dt;
+            m.legPhase += dt * 14;
+          }
+          if (dPlayer > 28) { m.x = state.px - 2; m.z = state.pz - 2; }
+        } else if (m.kind === 'zombie') {
+          m.ang = Math.atan2(state.pz - m.z, state.px - m.x);
+          m.x += Math.cos(m.ang) * m.speed * dt;
+          m.z += Math.sin(m.ang) * m.speed * dt;
+          m.legPhase += dt * 9;
+          if (dPlayer < 1.35) damagePlayer(2, '🧟 Aïe ! Un zombie !');
+        } else {
+          m.x += Math.cos(m.ang) * m.speed * dt;
+          m.z += Math.sin(m.ang) * m.speed * dt;
+          m.legPhase += dt * m.speed * 8.5;
+          if (dPlayer > 52) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 16 + Math.random() * 18;
+            m.x = state.px + Math.cos(ang) * dist;
+            m.z = state.pz + Math.sin(ang) * dist;
+          } else if (Math.random() < 0.007) {
+            m.ang += (Math.random() - 0.5) * 2.2;
+          }
         }
         const my = getLiveGroundY(m.x, m.z);
         const legSw = Math.sin(m.legPhase) * 0.14;
 
-        if (m.kind === 'chicken') {
+        if (m.kind === 'zombie') {
+          // Boxy Minecraft-style green zombie with outstretched arms!
+          pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.18, 0.72, -0.24, 0.18, 1.44, 0.24, [0.16, 0.56, 0.68]);
+          pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.24, 1.44, -0.24, 0.24, 1.92, 0.24, [0.28, 0.64, 0.26]);
+          pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, 0.14, 1.15, -0.36, 0.68, 1.36, -0.20, [0.28, 0.64, 0.26]);
+          pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, 0.14, 1.15, 0.20, 0.68, 1.36, 0.36, [0.28, 0.64, 0.26]);
+          pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.14, 0.0, -0.20, 0.14, 0.72, -0.02, [0.24, 0.28, 0.52], legSw);
+          pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.14, 0.0, 0.02, 0.14, 0.72, 0.20, [0.24, 0.28, 0.52], -legSw);
+        } else if (m.kind === 'chicken') {
           // Compact white body, red comb, orange beak, 2 legs
           pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.18, 0.22, -0.16, 0.18, 0.52, 0.16, [0.98, 0.98, 0.96]);
           pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, 0.10, 0.45, -0.11, 0.28, 0.68, 0.11, [0.98, 0.98, 0.96]);
@@ -2819,16 +3484,20 @@ window.Adilou.Voxel = {
           pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.03, 0.0, 0.03, 0.03, 0.24, 0.09, [0.95, 0.62, 0.15], -legSw);
         } else {
           const isFox = m.kind === 'fox';
+          const isWolf = m.kind === 'wolf';
           const isPig = m.kind === 'pig';
           const isCow = m.kind === 'cow';
-          const bodyCol = isFox ? [0.96, 0.48, 0.14] : isPig ? [0.98, 0.66, 0.74] : isCow ? [0.42, 0.28, 0.20] : [0.96, 0.96, 0.94];
-          const headCol = isFox ? [0.98, 0.52, 0.16] : isPig ? [0.98, 0.60, 0.68] : isCow ? [0.38, 0.24, 0.18] : [0.90, 0.86, 0.80];
-          const legCol = isFox ? [0.24, 0.18, 0.16] : isPig ? [0.92, 0.54, 0.64] : isCow ? [0.32, 0.22, 0.16] : [0.35, 0.32, 0.30];
+          const bodyCol = isWolf ? [0.76, 0.78, 0.80] : (isFox ? [0.96, 0.48, 0.14] : isPig ? [0.98, 0.66, 0.74] : isCow ? [0.42, 0.28, 0.20] : [0.96, 0.96, 0.94]);
+          const headCol = isWolf ? [0.72, 0.74, 0.76] : (isFox ? [0.98, 0.52, 0.16] : isPig ? [0.98, 0.60, 0.68] : isCow ? [0.38, 0.24, 0.18] : [0.90, 0.86, 0.80]);
+          const legCol = isWolf ? [0.58, 0.60, 0.62] : (isFox ? [0.24, 0.18, 0.16] : isPig ? [0.92, 0.54, 0.64] : isCow ? [0.32, 0.22, 0.16] : [0.35, 0.32, 0.30]);
           const legH = isPig ? 0.32 : 0.40;
           const bH = isPig ? 0.72 : 0.90;
 
           // Body
           pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.44, legH, -0.28, 0.42, bH, 0.28, bodyCol);
+          if (isWolf && m.tamed) {
+            pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, 0.28, legH + 0.16, -0.24, 0.42, bH + 0.04, 0.24, [0.92, 0.18, 0.22]); // red collar!
+          }
           if (isCow) {
             pushOrientedBox(dynVerts, m.x, my, m.z, m.ang, -0.22, legH + 0.12, -0.29, 0.14, bH - 0.06, 0.29, [0.94, 0.94, 0.94]);
           }
@@ -3060,10 +3729,15 @@ window.Adilou.Voxel = {
     const code = e.code;
     const lk = e.key ? e.key.toLowerCase() : '';
 
-    // Creative 20-block inventory toggle (E) or close (Escape)
+    // Inventory toggle (E), Craft Book (C), or close (Escape)
     if (code === 'KeyE' && !e.repeat) {
       e.preventDefault();
-      if (st.toggleInventory) st.toggleInventory();
+      if (st.toggleInventory) st.toggleInventory(undefined, 'items');
+      return;
+    }
+    if (code === 'KeyC' && !e.repeat) {
+      e.preventDefault();
+      if (st.toggleInventory) st.toggleInventory(undefined, 'craft');
       return;
     }
     if (code === 'Escape' && st.inventoryOpen) {
