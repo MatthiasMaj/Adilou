@@ -5062,6 +5062,9 @@ body.puzzle-fullscreen .puzzle-play-world {
   font-weight: 800;
   font-size: 1.05rem;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 .fac-erase-btn small { font-size: 0.68rem; }
 .fac-erase-btn.active {
