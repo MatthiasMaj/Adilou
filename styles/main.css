@@ -5130,3 +5130,149 @@ body.puzzle-fullscreen .puzzle-play-world {
   color: #fca5a5;
   font-weight: 900;
 }
+
+/* Pedagogical Upgrades: Chapter pills, Real-life line, Victory banner, Diagnostics */
+.lab-chapter-pill {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid #475569;
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.lab-reallife-line {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.45);
+  border-left: 3px solid #38bdf8;
+  padding: 4px 10px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 7px;
+}
+
+.lab-victory-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.25), rgba(14, 165, 233, 0.2));
+  border: 2px solid #4ade80;
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin: 8px 0;
+  color: #f8fafc;
+}
+
+.lab-victory-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.lab-victory-reward {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.lab-victory-lesson {
+  font-size: 0.84rem;
+  color: #dcfce7;
+}
+
+.lab-analogy-box {
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid #0284c7;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  color: #e0f2fe;
+  line-height: 1.45;
+  margin-top: 8px;
+}
+
+.fac-mismatch-box {
+  background: rgba(220, 38, 38, 0.2);
+  border: 1.5px solid #ef4444;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fecaca;
+  margin-top: 6px;
+}
+
+.ai-neighbors-box {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #334155;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.ai-nb-chip {
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.ai-lr-presets {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.ai-q-inspector {
+  margin-top: 6px;
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #bae6fd;
+  min-height: 30px;
+}
+
+.cyb-spy-banner {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.cyb-spy-banner.unsafe {
+  background: rgba(220, 38, 38, 0.24);
+  border: 1.5px solid #ef4444;
+  color: #fecaca;
+}
+.cyb-spy-banner.safe {
+  background: rgba(22, 163, 74, 0.22);
+  border: 1.5px solid #4ade80;
+  color: #bbf7d0;
+}
+
+.mcu-rule-pill {
+  margin-top: 8px;
+  background: #020617;
+  border: 1px solid #38bdf8;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #7dd3fc;
+  text-align: center;
+}
