@@ -22,4 +22,10 @@ Deux options simples (aucune installation requise, fonctionne hors ligne) :
   - 🧩 *L’Atelier des Puzzles* (40 puzzles illustrés en plein écran, tas interactif, choix 12 / 30 / 70 / 100 pièces)
   - 🎨 *L’Atelier de Peinture* (grand canevas libre, tampons et export PNG)
   - ⛏️ *AdilouCraft 3D* (monde infini par chunks, **mode Créatif & Aventure** avec 10 cœurs, **craft & four**, outils/pioches/épées, grottes avec charbon/fer/or/diamant/lave, **portes, torches, lits, échelles & TNT**, **Mini-Redstone** avec câbles/leviers/plaques/lampes/portes logiques `NON`/`ET`/`XOR`/clignotant, **Robot-Bâtisseur programmable** par blocs ou JS adapté de la **GS jusqu’à la 3ᵉ**, eau qui s’écoule, cycle jour/nuit, loups apprivoisables, zombies optionnels la nuit, clavier/souris + tactile)
-- **🏆 Mon Carnet d’Aventures** : suivi des progrès, Défi du Jour adapté à chaque niveau (suite d’exercices multi-matières), album de **40 autocollants** et **Diplôme de Champion d’Adilou** téléchargeable en PNG.
+- **🔬 Le Labo des Inventeurs (GS → 3ᵉ+)** : **44 missions** progressives réparties en 5 ateliers STEM :
+  - 🏭 *L’Usine d’Adilou* (tapis roulants, peintres, transformateurs, trieurs programmables **Blocs ↔ JS**, débogueur pas-à-pas)
+  - 🔌 *Labo Électronique & Microcontrôleur* (platine électrique avec loi d’Ohm, portes logiques `NAND`/`XOR`/demi-additionneur, calculatrice binaire 4 bits + **afficheur 7 segments**, **carte Micro:bit / Arduino virtuelle**)
+  - 🧠 *L’Atelier IA & Données* (classifieur **k-NN** dessinable + laboratoire de biais de données, **réseau de neurones MLP `2→4→1`** avec rétropropagation réelle, agent **Q-Learning** de renforcement)
+  - 🤖 *Mission Rover Autonome* (capteurs laser, suiveur de ligne, batterie solaire, régulation proportionnelle type **PID**)
+  - 🔐 *Chasse aux Bugs & Mission Cyber* (débogueur pas-à-pas, binaire ASCII, César/force brute, XOR, Diffie-Hellman, routage TCP & chiffrement **TLS**)
+- **🏆 Mon Carnet d’Aventures** : suivi des progrès, Défi du Jour adapté à chaque niveau (suite d’exercices multi-matières), album de **46 autocollants** et **Diplôme de Champion d’Adilou** téléchargeable en PNG.
