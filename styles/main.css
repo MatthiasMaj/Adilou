@@ -4539,3 +4539,140 @@ body.puzzle-fullscreen .puzzle-play-world {
 @media (max-width: 920px) {
   .lab-split { grid-template-columns: 1fr; }
 }
+
+/* Labo v2 — Procedural mission controls & live animations */
+.lab-hub-meta {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.lab-mission-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lab-rand-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid #facc15;
+  background: linear-gradient(135deg, #f59e0b, #eab308);
+  color: #0f172a;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.lab-rand-btn:hover { filter: brightness(1.08); }
+
+.lab-speed-pills {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.lab-speed-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.lab-speed-btn.active { background: #0ea5e9; border-color: #7dd3fc; color: #fff; }
+
+.bb-stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.bb-electron-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.logic-wire-svg {
+  width: 100%;
+  max-height: 120px;
+  background: #0f172a;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.mcu-scene-svg {
+  width: 100%;
+  background: #0f172a;
+  border-radius: 12px;
+  border: 2px solid #334155;
+  margin-bottom: 8px;
+}
+
+.ai-robot-panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ai-robot-face {
+  font-size: 3.1rem;
+  width: 66px;
+  height: 66px;
+  border-radius: 18px;
+  background: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ai-robot-face.happy { animation: popBump 0.45s ease; }
+.ai-robot-face.wow { animation: gentleShake 0.4s ease; }
+
+.ai-loss-svg {
+  width: 100%;
+  background: #020617;
+  border-radius: 10px;
+}
+
+@keyframes synapsePulse {
+  0%, 100% { stroke-opacity: 0.55; }
+  50% { stroke-opacity: 1; }
+}
+.synapse-pulse { animation: synapsePulse 0.65s infinite ease-in-out; }
+
+.ql-agent-cell {
+  outline: 3px solid #facc15;
+  transform: scale(1.06);
+}
+
+.bug-scene-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #0f172a;
+  border: 2px solid #334155;
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+.bug-scene-emoji { font-size: 2.3rem; }
+.bug-scene-box.launched { border-color: #22c55e; background: rgba(34, 197, 94, 0.14); }
+.bug-scene-box.shaking .bug-scene-emoji { display: inline-block; animation: gentleShake 1.4s infinite ease-in-out; }
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+.caesar-wheel-svg {
+  width: 146px;
+  height: 146px;
+  flex-shrink: 0;
+}
