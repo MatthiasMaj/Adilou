@@ -944,20 +944,17 @@ window.Adilou.LabFactory = {
 
         <div class="lab-split">
           <div class="lab-canvas-col">
+            <div class="lab-toolbar" aria-label="Outils de la grille">
+              <button type="button" class="lab-tool-btn bb-move-btn ${st.moveMode ? 'active' : ''}" id="fac-move-btn" draggable="false" title="Mode Déplacer : glisse n’importe quel bloc posé">${st.moveMode ? '✋ Déplacer ON' : '✋ Déplacer'}</button>
+              <button type="button" class="lab-tool-btn fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="fac-erase-btn" draggable="false" title="Mode Gomme (clic uniquement) : clique chaque bloc à effacer">${st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
+              <button type="button" class="lab-tool-btn" id="fac-rotate-btn" draggable="false" title="Pivoter direction par défaut">🔄 ${this.DIRS[st.dir].name}</button>
+              <button type="button" class="lab-tool-btn ${st.showGhost ? 'active' : ''}" id="fac-ghost-btn" draggable="false" title="Guide fantôme">👻 Guide</button>
+            </div>
             <div class="fac-palette" aria-label="Palette de machines à glisser-déposer">
               ${palItems.map(([id, icon, lbl]) => `
                 <button type="button" class="fac-pal-item ${!st.eraseMode && !st.moveMode && st.tool === id ? 'active' : ''}" data-pal-tool="${id}" title="Glisse sur la grille ou clique">
                   <span>${icon}</span><small>${lbl}</small>
                 </button>`).join('')}
-              <span class="fac-pal-sep" aria-hidden="true"></span>
-              <button type="button" class="fac-pal-item bb-move-btn ${st.moveMode ? 'active' : ''}" id="fac-move-btn" title="Mode Déplacer : glisse n’importe quel bloc posé">
-                <span>✋</span><small>${st.moveMode ? 'Dépl. ON' : 'Déplacer'}</small>
-              </button>
-              <button type="button" class="fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="fac-erase-btn" title="Mode Gomme : clique les blocs à effacer">
-                <span>🗑️</span><small>${st.eraseMode ? 'Gomme ON' : 'Gomme'}</small>
-              </button>
-              <button type="button" class="fac-pal-item" id="fac-rotate-btn" title="Pivoter direction par défaut"><span>🔄</span><small>${this.DIRS[st.dir].name}</small></button>
-              <button type="button" class="fac-pal-item ${st.showGhost ? 'active' : ''}" id="fac-ghost-btn" title="Guide fantôme"><span>👻</span><small>Guide</small></button>
             </div>
 
             <div class="lab-canvas-wrap">
@@ -1009,7 +1006,8 @@ window.Adilou.LabFactory = {
 
   startPaletteDrag(toolId, startEvent) {
     const st = this.state;
-    const meta = this.MACHINE_META[toolId] || { icon: '🗑️', name: 'Gomme' };
+    const meta = this.MACHINE_META[toolId];
+    if (!meta) return;
     let moved = false;
     const ghost = document.createElement('div');
     ghost.className = 'fac-drag-ghost';
@@ -1067,14 +1065,12 @@ window.Adilou.LabFactory = {
     const mv = c.querySelector('#fac-move-btn');
     if (mv) {
       mv.classList.toggle('active', st.moveMode);
-      const sm = mv.querySelector('small');
-      if (sm) sm.textContent = st.moveMode ? 'Dépl. ON' : 'Déplacer';
+      mv.textContent = st.moveMode ? '✋ Déplacer ON' : '✋ Déplacer';
     }
     const er = c.querySelector('#fac-erase-btn');
     if (er) {
       er.classList.toggle('active', st.eraseMode);
-      const sm = er.querySelector('small');
-      if (sm) sm.textContent = st.eraseMode ? 'Gomme ON' : 'Gomme';
+      er.textContent = st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme';
     }
     if (this.canvas) {
       this.canvas.style.cursor = st.eraseMode ? 'not-allowed' : st.moveMode ? 'grab' : 'crosshair';
@@ -1157,6 +1153,9 @@ window.Adilou.LabFactory = {
       });
     });
 
+    c.querySelector('#fac-move-btn')?.addEventListener('dragstart', (e) => e.preventDefault());
+    c.querySelector('#fac-erase-btn')?.addEventListener('dragstart', (e) => e.preventDefault());
+
     c.querySelector('#fac-move-btn')?.addEventListener('click', () => {
       st.moveMode = !st.moveMode;
       if (st.moveMode) st.eraseMode = false;
@@ -1181,8 +1180,8 @@ window.Adilou.LabFactory = {
 
     c.querySelector('#fac-rotate-btn')?.addEventListener('click', () => {
       st.dir = (st.dir + 1) % 4;
-      const sm = c.querySelector('#fac-rotate-btn small');
-      if (sm) sm.textContent = this.DIRS[st.dir].name;
+      const btn = c.querySelector('#fac-rotate-btn');
+      if (btn) btn.textContent = `🔄 ${this.DIRS[st.dir].name}`;
     });
     c.querySelector('#fac-ghost-btn')?.addEventListener('click', () => {
       st.showGhost = !st.showGhost;
