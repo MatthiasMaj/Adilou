@@ -2205,13 +2205,17 @@ window.Adilou.Voxel = {
       for (let i = 0; i < n; i++) rebuildChunkObj(dirtyList[i]);
     };
 
+    const isMobilePerf = /Mobi|iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '') || window.innerWidth <= 900;
+    const activeRenderRad = isMobilePerf ? 3 : this.RENDER_RADIUS;
+    const activeUnloadRad = isMobilePerf ? 4 : this.UNLOAD_RADIUS;
+
     const streamChunks = (eager = false) => {
       const pcx = Math.floor(state.px / CS);
       const pcz = Math.floor(state.pz / CS);
 
       // Unload distant chunks to keep memory & GPU buffers bounded
       for (const [ck, ch] of state.chunks.entries()) {
-        if (Math.max(Math.abs(ch.cx - pcx), Math.abs(ch.cz - pcz)) > this.UNLOAD_RADIUS) {
+        if (Math.max(Math.abs(ch.cx - pcx), Math.abs(ch.cz - pcz)) > activeUnloadRad) {
           gl.deleteBuffer(ch.opaqueBuf);
           gl.deleteBuffer(ch.transBuf);
           state.chunks.delete(ck);
@@ -2219,7 +2223,7 @@ window.Adilou.Voxel = {
       }
 
       const missing = [];
-      const rad = this.RENDER_RADIUS;
+      const rad = activeRenderRad;
       for (let dz = -rad; dz <= rad; dz++) {
         for (let dx = -rad; dx <= rad; dx++) {
           const cx = pcx + dx;

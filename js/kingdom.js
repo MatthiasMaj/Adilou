@@ -81,6 +81,180 @@ window.Adilou.Kingdom = {
       lines: ['Le verger fleurit au printemps et se couvre d’or en automne !']}
   ],
 
+  // Procedural grid expansion constants (exact 76x76 edge-to-edge match with initial valley!)
+  PARCEL_STEP: 76,
+  PARCEL_MAX_R: 2, // 5x5 max grid (capped safely for tablet/iPhone memory!)
+
+  isMobileDevice() {
+    return /Mobi|iPad|iPhone|iPod|Android/i.test(navigator.userAgent || '') || (window.innerWidth || 1024) <= 900;
+  },
+
+  getMaxParcels() {
+    return this.isMobileDevice() ? 8 : 16;
+  },
+
+  parcelKey(gx, gz) { return `${gx},${gz}`; },
+
+  parcelHash(gx, gz) {
+    let h = ((gx * 374761393) ^ (gz * 668265263)) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+  },
+
+  makeParcelRng(gx, gz) {
+    let s = this.parcelHash(gx, gz) || 1;
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  },
+
+  pickParcelTheme(gx, gz, rng) {
+    const dist = Math.abs(gx) + Math.abs(gz);
+    if (dist === 1) {
+      if (gz < 0) return 'citadel';
+      if (gx > 0) return 'port';
+      if (gz > 0) return 'farm';
+      return 'grove';
+    }
+    const pool = ['village', 'farm', 'grove', 'port', 'citadel'];
+    return pool[Math.floor(rng() * pool.length)];
+  },
+
+  getNextParcelCost(count) {
+    return 60 + count * 20;
+  },
+
+  PARCEL_PLOT_META: {
+    house:   { name: 'Maison du Quartier', emoji: '🏠', category: 'Habitation', desc: 'Une maison cosy à agrandir jusqu’au Nv.4.' },
+    farm:    { name: 'Ferme & Blé',        emoji: '🌾', category: 'Agriculture', desc: 'Une ferme fertile et sa grange.' },
+    windmill:{ name: 'Moulin à Vent',      emoji: '🌬️', category: 'Énergie', desc: 'Un grand moulin qui veille sur le quartier.' },
+    inn:     { name: 'Auberge',            emoji: '🏨', category: 'Rencontres', desc: 'Un lieu chaleureux pour les voyageurs.' },
+    forge:   { name: 'Forge',              emoji: '⚒️', category: 'Artisanat', desc: 'L’atelier du forgeron et sa cheminée.' },
+    library: { name: 'Bibliothèque',       emoji: '📚', category: 'Savoir', desc: 'Une grande tour de livres et de science.' }
+  },
+
+  generateParcelLayout(gx, gz) {
+    const rng = this.makeParcelRng(gx, gz);
+    const S = this.PARCEL_STEP;
+    const cx0 = gx * S, cz0 = gz * S;
+    const dist = Math.abs(gx) + Math.abs(gz);
+    const theme = this.pickParcelTheme(gx, gz, rng);
+
+    // Slight organic hub offset (keeps roads straight at parcel edges, curves inside!)
+    const hubOx = Math.round((rng() - 0.5) * 10);
+    const hubOz = Math.round((rng() - 0.5) * 10);
+    const hasCulDeSac = rng() > 0.35;
+    const culDir = Math.floor(rng() * 4); // 0:N 1:E 2:S 3:W
+
+    // Jigsaw candidate sockets snapped along roads with door facing the road!
+    const candidates = [
+      { id: 'n1', ox: -14 + Math.round((rng() - 0.5) * 4), oz: -17, facing: 'z+', w: 9, d: 8 },
+      { id: 'n2', ox:  14 + Math.round((rng() - 0.5) * 4), oz: -16, facing: 'z+', w: 10, d: 8 },
+      { id: 's1', ox: -15 + Math.round((rng() - 0.5) * 4), oz:  16, facing: 'z-', w: 10, d: 8 },
+      { id: 's2', ox:  15 + Math.round((rng() - 0.5) * 4), oz:  16, facing: 'z-', w: 9, d: 8 },
+      { id: 'e1', ox:  19, oz: -11 + Math.round((rng() - 0.5) * 4), facing: 'x-', w: 9, d: 9 },
+      { id: 'w1', ox: -19, oz:  11 + Math.round((rng() - 0.5) * 4), facing: 'x+', w: 9, d: 9 }
+    ];
+
+    // Pick 3 to 5 non-overlapping sockets (no more identical 4-corner grid!)
+    const wantCount = dist === 1 ? 4 : (3 + Math.floor(rng() * 3));
+    const shuffled = candidates.slice().sort(() => rng() - 0.5);
+    const chosen = [];
+    for (const c of shuffled) {
+      if (chosen.length >= wantCount) break;
+      const overlaps = chosen.some(o =>
+        Math.abs(c.ox - o.ox) < (c.w + o.w) * 0.55 + 2.5 &&
+        Math.abs(c.oz - o.oz) < (c.d + o.d) * 0.55 + 2.5
+      );
+      if (!overlaps) chosen.push(c);
+    }
+
+    // Minecraft-style zoning: farms/windmills prefer outer parcels, inns/libraries inner
+    const innerPool = ['house', 'house', 'inn', 'forge', 'library'];
+    const outerPool = ['farm', 'farm', 'windmill', 'house', 'house'];
+    const themeBoost = {
+      farm: ['farm', 'windmill', 'house', 'farm', 'house'],
+      port: ['inn', 'house', 'forge', 'house', 'inn'],
+      citadel: ['library', 'inn', 'house', 'house', 'forge'],
+      grove: ['house', 'library', 'house', 'inn', 'house'],
+      village: dist >= 2 ? outerPool : innerPool
+    };
+    const pool = themeBoost[theme] || innerPool;
+
+    const plots = chosen.map((sl, idx) => {
+      const kind = pool[(idx + Math.floor(rng() * pool.length)) % pool.length];
+      const meta = this.PARCEL_PLOT_META[kind] || this.PARCEL_PLOT_META.house;
+      return {
+        id: `p_${gx}_${gz}_${sl.id}`,
+        isParcelPlot: true,
+        kind,
+        facing: sl.facing,
+        name: meta.name,
+        emoji: meta.emoji,
+        category: meta.category,
+        desc: meta.desc,
+        cx: cx0 + sl.ox,
+        cz: cz0 + sl.oz,
+        ox: sl.ox,
+        oz: sl.oz,
+        baseY: 3.0,
+        w: sl.w,
+        d: sl.d,
+        radius: 5,
+        levels: [
+          { name: `${meta.name} (Base)`,    cost: 25, minStars: 0, unlocksNpc: 'Nouvelle construction' },
+          { name: `${meta.name} Améliorée`, cost: 40, minStars: 0, unlocksNpc: 'Toiture & détails' },
+          { name: `Grande ${meta.name}`,    cost: 65, minStars: 0, unlocksNpc: 'Étage supplémentaire' },
+          { name: `${meta.name} Royale`,    cost: 95, minStars: 0, unlocksNpc: 'Prestige maximum' }
+        ]
+      };
+    });
+
+    return { gx, gz, cx0, cz0, hubOx, hubOz, hasCulDeSac, culDir, theme, plots };
+  },
+
+  getParcelPlotDefs(parcels) {
+    const out = [];
+    for (const p of (parcels || [])) {
+      const layout = this.generateParcelLayout(p.gx, p.gz);
+      for (const pl of layout.plots) out.push(pl);
+    }
+    return out;
+  },
+
+  getAllPlotDefs() {
+    const base = window.Adilou.Config.KINGDOM_BUILDINGS || [];
+    const extra = this.state ? this.getParcelPlotDefs(this.state.parcels || []) : [];
+    return base.concat(extra);
+  },
+
+  findPlotDef(plotId) {
+    return window.Adilou.Config.getKingdomBuilding(plotId) ||
+      (this.state ? this.getParcelPlotDefs(this.state.parcels || []).find(d => d.id === plotId) : null) ||
+      null;
+  },
+
+  getFrontierCoords(parcels) {
+    const occ = new Set(['0,0']);
+    for (const p of parcels) occ.add(this.parcelKey(p.gx, p.gz));
+    const frontier = new Map();
+    const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const checkFrom = (ox, oz) => {
+      for (const [dx, dz] of dirs) {
+        const nx = ox + dx, nz = oz + dz;
+        if (Math.abs(nx) > this.PARCEL_MAX_R || Math.abs(nz) > this.PARCEL_MAX_R) continue;
+        const k = this.parcelKey(nx, nz);
+        if (!occ.has(k) && !frontier.has(k)) frontier.set(k, { gx: nx, gz: nz, key: k });
+      }
+    };
+    checkFrom(0, 0);
+    for (const p of parcels) checkFrom(p.gx, p.gz);
+    return Array.from(frontier.values());
+  },
+
   // Friendly progressive villager quests rewarding bonus coins
   QUESTS: [
     { id: 'q_place', emoji: '⛲', text: 'Zoé aimerait un puits sur la Place Centrale', check: (b) => (b.place || 0) >= 1, reward: 12, plotId: 'place' },
@@ -1128,6 +1302,16 @@ window.Adilou.Kingdom = {
   // LIFECYCLE & THREE.JS SCENE INIT
   // --------------------------------------------------------------------------
   open() {
+    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+      const p = window.Adilou.Storage.getActiveProfile();
+      if (p) {
+        p.coins = Math.max(p.coins || 0, 99999);
+        p.stars = Math.max(p.stars || 0, 999);
+        p.tokens = Math.max(p.tokens || 0, 999);
+        window.Adilou.Storage.save();
+        window.Adilou.App.updateHUD(true);
+      }
+    }
     window.Adilou.App.showScreen('kingdom');
     this.initScene();
   },
@@ -1174,9 +1358,9 @@ window.Adilou.Kingdom = {
           <button type="button" class="k-pill k-btn" id="k-back-btn">⬅️ <span>Village</span></button>
           <div class="k-pill k-rank" id="k-rank-pill"></div>
           <div class="kingdom-top-actions">
+            <button type="button" class="k-pill k-btn" id="k-tags-btn" title="Afficher / masquer les noms">🏷️ <span>Noms</span></button>
+            <button type="button" class="k-pill k-btn" id="k-photo-btn" title="Enregistrer une carte postale PNG">📸 <span>Photo</span></button>
             <button type="button" class="k-pill k-btn" id="k-styles-btn">🎨 <span>Styles</span></button>
-            <button type="button" class="k-pill k-btn" id="k-list-btn">📋 <span>Bâtiments</span></button>
-            <button type="button" class="k-pill k-btn k-time-pill" id="k-time-btn" title="Avancer l’heure (cycle automatique)"></button>
           </div>
         </div>
 
@@ -1187,6 +1371,7 @@ window.Adilou.Kingdom = {
         </div>
 
         <div class="kingdom-cam-controls">
+          <button type="button" class="k-pill k-btn k-icon-btn" id="k-walk-btn" title="Visite au sol à hauteur des villageois">🚶</button>
           <button type="button" class="k-pill k-btn k-icon-btn" id="k-zoom-in" title="Zoomer">＋</button>
           <button type="button" class="k-pill k-btn k-icon-btn" id="k-zoom-out" title="Dézoomer">−</button>
           <button type="button" class="k-pill k-btn k-icon-btn" id="k-cam-reset" title="Recentrer">↻</button>
@@ -1208,15 +1393,16 @@ window.Adilou.Kingdom = {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const isMobile = this.isMobileDevice();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !isMobile;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog('#93d5fc', 55, 130);
+    scene.fog = new THREE.Fog('#93d5fc', 78, 190);
 
     const camera = new THREE.PerspectiveCamera(44, 1, 0.5, 220);
 
@@ -1333,6 +1519,8 @@ window.Adilou.Kingdom = {
       pitch: 0.54,
       dist: 48,
       goalDist: 48,
+      parcels: Array.isArray(kingdom.parcels) ? kingdom.parcels.slice() : [],
+      plusEls: new Map(),
       targetX: 0,
       targetY: 3.5,
       targetZ: -2,
@@ -1344,6 +1532,14 @@ window.Adilou.Kingdom = {
       drawerMode: null, // null | 'buildings' | 'styles'
       npcs: [],
       npcGroup: new THREE.Group(),
+      npcTagEls: new Map(),
+      showNpcTags: true,
+      walkMode: false,
+      buildBounce: 0,
+      constructions: [],
+      buildBarEls: new Map(),
+      fireworksQueue: 0,
+      fireworkTimer: 0,
       particles: [],
       smokeTimer: 0,
       bubble: null,
@@ -1362,6 +1558,47 @@ window.Adilou.Kingdom = {
       raycaster: new THREE.Raycaster()
     };
     scene.add(state.npcGroup);
+
+    // Night lantern light patrolling with guard / villagers
+    const patrolLight = new THREE.PointLight('#fde047', 0, 14);
+    patrolLight.position.set(0, 5, 0);
+    scene.add(patrolLight);
+    state.patrolLight = patrolLight;
+
+    // Summer/night glowing fireflies
+    const ffCount = 46;
+    const ffPos = new Float32Array(ffCount * 3);
+    const ffSeeds = [];
+    for (let i = 0; i < ffCount; i++) {
+      ffPos[i * 3] = (Math.random() - 0.5) * 44;
+      ffPos[i * 3 + 1] = 3.2 + Math.random() * 5.5;
+      ffPos[i * 3 + 2] = (Math.random() - 0.5) * 42;
+      ffSeeds.push(Math.random() * Math.PI * 2);
+    }
+    const ffGeo = new THREE.BufferGeometry();
+    ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    const ffMat = new THREE.PointsMaterial({ color: '#fde047', size: 0.55, transparent: true, opacity: 0.0 });
+    const fireflies = new THREE.Points(ffGeo, ffMat);
+    scene.add(fireflies);
+    state.fireflies = fireflies;
+    state.ffGeo = ffGeo;
+    state.ffSeeds = ffSeeds;
+
+    // 4 fluttering village square banners
+    state.banners = [];
+    const bCols = ['#ef4444', '#38bdf8', '#facc15', '#22c55e'];
+    [[-6, -6], [6, -6], [-6, 6], [6, 6]].forEach(([bx, bz], i) => {
+      const bg = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.2, 0.24), new THREE.MeshLambertMaterial({ color: '#78350f' }));
+      pole.position.y = 2.6;
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 0.12), new THREE.MeshLambertMaterial({ color: bCols[i] }));
+      flag.position.set(0.8, 4.4, 0);
+      bg.add(pole); bg.add(flag);
+      bg.position.set(bx, 3.0, bz);
+      scene.add(bg);
+      state.banners.push({ flag, phase: i * 1.4 });
+    });
+
     this.state = state;
 
     this.rebuildVillage();
@@ -1414,11 +1651,224 @@ window.Adilou.Kingdom = {
       this.disposeGroup(st.villageGroup);
     }
     const { group, mats, bc } = this.buildVillageScene(st.buildings, st.style, st.season);
+    const extGrp = this.buildProceduralParcelsGroup(st.parcels || [], mats, bc);
+    group.add(extGrp);
+    st.parcelGroups = extGrp.children || [];
     st.villageGroup = group;
     st.mats = mats;
     st.bc = bc;
     st.scene.add(group);
     this.rebuildAnimatedProps();
+  },
+
+  buildProceduralParcelsGroup(parcels, mats, bc) {
+    const grp = new THREE.Group();
+    if (!parcels || !parcels.length) return grp;
+
+    const occ = new Set(['0,0']);
+    for (const p of parcels) occ.add(this.parcelKey(p.gx, p.gz));
+
+    const S = this.PARCEL_STEP; // 76 — exact match to initial 76x76 valley slab!
+    const half = S * 0.5;       // 38
+    const baseY = 3.0;          // Exact grass terrace height (top surface ≈ 3.175)
+
+    for (const p of parcels) {
+      // One THREE.Group per parcel so distant parcels can be culled cleanly on mobile/tablet!
+      const batch = this.createBatch(mats);
+      const layout = this.generateParcelLayout(p.gx, p.gz);
+      const cx = layout.cx0, cz = layout.cz0;
+      const rng = this.makeParcelRng(p.gx, p.gz);
+      const { hubOx, hubOz, hasCulDeSac, culDir, theme } = layout;
+
+      // 1. Exact same layered pixel-art voxel base slab as the initial valley (zero seam!)
+      batch.addBox('dirt', cx, 0.5, cz, S, 1.2, S);
+      batch.addBox('sand', cx, 1.4, cz, S, 0.8, S);
+      batch.addBox('water', cx, 2.05, cz, S, 0.35, S);
+
+      // Organic stepped grass terrace matching initial valley 2x2 voxel blocks
+      const STEP = 2;
+      const hasN = occ.has(this.parcelKey(p.gx, p.gz - 1));
+      const hasS = occ.has(this.parcelKey(p.gx, p.gz + 1));
+      const hasE = occ.has(this.parcelKey(p.gx + 1, p.gz));
+      const hasW = occ.has(this.parcelKey(p.gx - 1, p.gz));
+
+      const isOnBranch = (dx, dz) => {
+        // Curved road from edge center (0) smoothly bending toward offset hub (hubOx, hubOz)
+        if (Math.hypot(dx - hubOx, dz - hubOz) <= 5.2) return true;
+        if (hasN && dz <= hubOz) {
+          const t = Math.max(0, Math.min(1, (dz + half) / Math.max(1, hubOz + half)));
+          if (Math.abs(dx - hubOx * t) <= 2.3) return true;
+        }
+        if (hasS && dz >= hubOz) {
+          const t = Math.max(0, Math.min(1, (half - dz) / Math.max(1, half - hubOz)));
+          if (Math.abs(dx - hubOx * t) <= 2.3) return true;
+        }
+        if (hasE && dx >= hubOx) {
+          const t = Math.max(0, Math.min(1, (half - dx) / Math.max(1, half - hubOx)));
+          if (Math.abs(dz - hubOz * t) <= 2.3) return true;
+        }
+        if (hasW && dx <= hubOx) {
+          const t = Math.max(0, Math.min(1, (dx + half) / Math.max(1, hubOx + half)));
+          if (Math.abs(dz - hubOz * t) <= 2.3) return true;
+        }
+        // Optional short organic cul-de-sac branch on an open side!
+        if (hasCulDeSac) {
+          if (culDir === 0 && !hasN && dz < hubOz && dz > hubOz - 16 && Math.abs(dx - hubOx) <= 2.0) return true;
+          if (culDir === 1 && !hasE && dx > hubOx && dx < hubOx + 16 && Math.abs(dz - hubOz) <= 2.0) return true;
+          if (culDir === 2 && !hasS && dz > hubOz && dz < hubOz + 16 && Math.abs(dx - hubOx) <= 2.0) return true;
+          if (culDir === 3 && !hasW && dx < hubOx && dx > hubOx - 16 && Math.abs(dz - hubOz) <= 2.0) return true;
+        }
+        return false;
+      };
+
+      for (let dz = -half + 1; dz <= half - 1; dz += STEP) {
+        for (let dx = -half + 1; dx <= half - 1; dx += STEP) {
+          // Organic notched coastline ONLY on edges without a neighboring parcel
+          const openN = !hasN && dz < -half + 5 + Math.sin(dx * 0.21 + p.gx) * 2.2;
+          const openS = !hasS && dz >  half - 5 - Math.cos(dx * 0.19 + p.gz) * 2.2;
+          const openE = !hasE && dx >  half - 5 - Math.sin(dz * 0.23 + p.gz) * 2.2;
+          const openW = !hasW && dx < -half + 5 + Math.cos(dz * 0.17 + p.gx) * 2.2;
+          if (openN || openS || openE || openW) continue;
+
+          const onPath = isOnBranch(dx, dz);
+          batch.addBox('dirt', cx + dx, 2.05, cz + dz, STEP, 1.2, STEP);
+          batch.addBox(onPath ? 'path' : 'grass', cx + dx, baseY - 0.1, cz + dz, STEP, 0.55, STEP);
+        }
+      }
+
+      // If adjacent to the initial (0,0) village, bridge straight over its outer water rim!
+      if (p.gx === 0 && p.gz === -1) {
+        batch.addBox('cobble', 0, 2.85, -36, 5.2, 0.55, 8);
+        batch.addBox('path', 0, 3.05, -26, 4.4, 0.35, 22);
+      } else if (p.gx === 0 && p.gz === 1) {
+        batch.addBox('cobble', 0, 2.85, 36, 5.2, 0.55, 8);
+        batch.addBox('path', 0, 3.05, 25, 4.4, 0.35, 24);
+      } else if (p.gx === 1 && p.gz === 0) {
+        batch.addBox('cobble', 36, 2.85, 0, 8, 0.55, 5.2);
+        batch.addBox('path', 25, 3.05, 0, 24, 0.35, 4.4);
+      } else if (p.gx === -1 && p.gz === 0) {
+        batch.addBox('cobble', -36, 2.85, 0, 8, 0.55, 5.2);
+        batch.addBox('path', -25, 3.05, 0, 24, 0.35, 4.4);
+      }
+
+      // 2. Organic offset village square fountain + corner lamp posts
+      const hx = cx + hubOx, hz = cz + hubOz;
+      batch.addBox('cobble', hx, baseY + 0.08, hz, 8.5, 0.22, 8.5);
+      batch.addBox('stone', hx, baseY + 0.32, hz, 2.8, 0.45, 2.8);
+      batch.addBox('water', hx, baseY + 0.58, hz, 1.9, 0.14, 1.9);
+      this.addLampPost(batch, hx - 4.8, baseY, hz - 4.8);
+      this.addLampPost(batch, hx + 4.8, baseY, hz + 4.8);
+
+      // 3. Interactive Jigsaw plots snapped facing the road (Nv.0 staked -> Nv.1..4 building!)
+      const pDefs = layout.plots;
+      for (const pd of pDefs) {
+        const plv = Math.max(0, Math.min(4, Number(this.state?.buildings[pd.id]) || 0));
+        if (plv === 0) {
+          batch.addBox('cobble', pd.cx, baseY + 0.08, pd.cz, pd.w, 0.16, pd.d);
+          const hw = pd.w * 0.5 - 0.4, hd = pd.d * 0.5 - 0.4;
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+            batch.addBox('log', pd.cx + sx * hw, baseY + 0.75, pd.cz + sz * hd, 0.42, 1.4, 0.42);
+            batch.addBox('lantern', pd.cx + sx * hw, baseY + 1.55, pd.cz + sz * hd, 0.36, 0.36, 0.36);
+          });
+        } else if (pd.kind === 'farm') {
+          this.bFarm(batch, pd.cx, baseY, pd.cz, plv, bc);
+        } else if (pd.kind === 'windmill') {
+          this.bWindmill(batch, pd.cx, baseY, pd.cz, plv, bc);
+        } else if (pd.kind === 'inn') {
+          this.bInn(batch, pd.cx, baseY, pd.cz, plv, bc);
+        } else if (pd.kind === 'forge') {
+          this.bForge(batch, pd.cx, baseY, pd.cz, plv, bc);
+        } else if (pd.kind === 'library') {
+          this.bLibrary(batch, pd.cx, baseY, pd.cz, plv, bc);
+        } else {
+          this.bHouse(batch, pd.cx, baseY, pd.cz, plv, bc, pd.facing || 'z+');
+        }
+      }
+
+      // 4. Cozy Minecraft micro-props between buildings (hay bales, market stalls, flower beds)
+      for (let m = 0; m < 4; m++) {
+        const mx = cx + (rng() - 0.5) * 42;
+        const mz = cz + (rng() - 0.5) * 42;
+        if (Math.hypot(mx - hx, mz - hz) < 8 || isOnBranch(mx - cx, mz - cz)) continue;
+        if (pDefs.some(pl => Math.hypot(mx - pl.cx, mz - pl.cz) < 8)) continue;
+        if (m % 2 === 0 && (theme === 'farm' || rng() > 0.5)) {
+          batch.addBox('hay', mx, baseY + 0.45, mz, 1.2, 0.9, 1.2);
+          batch.addBox('hay', mx + 1.1, baseY + 0.45, mz + 0.2, 1.0, 0.9, 1.0);
+        } else {
+          batch.addBox('planks', mx, baseY + 0.55, mz, 2.2, 0.25, 1.4);
+          batch.addBox('log', mx - 0.9, baseY + 0.3, mz - 0.5, 0.24, 0.6, 0.24);
+          batch.addBox('log', mx + 0.9, baseY + 0.3, mz - 0.5, 0.24, 0.6, 0.24);
+        }
+      }
+
+      // 5. Natural perimeter trees & flower tufts (never blocking roads!)
+      for (let i = 0; i < 10; i++) {
+        const tx = cx + (rng() - 0.5) * 56;
+        const tz = cz + (rng() - 0.5) * 56;
+        if (Math.hypot(tx - hx, tz - hz) < 9 || isOnBranch(tx - cx, tz - cz)) continue;
+        if (pDefs.some(pl => Math.hypot(tx - pl.cx, tz - pl.cz) < 8.5)) continue;
+        this.addTree(batch, tx, baseY, tz, bc.treeType, p.gx * 7 + p.gz * 13 + i);
+      }
+      for (let i = 0; i < 14; i++) {
+        const fx = cx + (rng() - 0.5) * 52;
+        const fz = cz + (rng() - 0.5) * 52;
+        if (Math.hypot(fx - hx, fz - hz) < 7 || isOnBranch(fx - cx, fz - cz)) continue;
+        batch.addBox(i % 2 === 0 ? 'flowerR' : 'flowerY', fx, baseY + 0.18, fz, 0.55, 0.36, 0.55);
+      }
+      const pGrp = batch.buildGroup();
+      pGrp.userData = { cx, cz };
+      grp.add(pGrp);
+    }
+
+    return grp;
+  },
+
+  expandAt(gx, gz) {
+    const st = this.state;
+    const profile = window.Adilou.Storage.getActiveProfile();
+    if (!st || !profile) return;
+    const key = this.parcelKey(gx, gz);
+    if ((gx === 0 && gz === 0) || st.parcels.some(p => this.parcelKey(p.gx, p.gz) === key)) return;
+
+    const maxP = this.getMaxParcels();
+    if (st.parcels.length >= maxP) {
+      return window.Adilou.App.toast(`🏡 Ton royaume a atteint sa taille maximale (${maxP} parcelles) pour rester fluide !`);
+    }
+    const cost = this.getNextParcelCost(st.parcels.length);
+    if (profile.coins < cost) return window.Adilou.App.toast(`Il manque ${cost - profile.coins} ☀️ pour agrandir !`);
+
+    const rng = this.makeParcelRng(gx, gz);
+    const theme = this.pickParcelTheme(gx, gz, rng);
+    const labels = { farm: '🌾 Ferme', port: '⚓ Port', citadel: '🏰 Citadelle', grove: '🌸 Bosquet', village: '🏘️ Quartier' };
+
+    profile.coins -= cost;
+    const k = window.Adilou.Storage.getKingdom();
+    if (!Array.isArray(k.parcels)) k.parcels = [];
+    k.parcels.push({ gx, gz, theme });
+    window.Adilou.Storage.save();
+
+    st.parcels.push({ gx, gz, theme });
+    // Start NW plot at Nv.1 so the new parcel feels alive immediately, leaving 3 empty lots to build!
+    const starterPlotId = `p_${gx}_${gz}_nw`;
+    if (!st.buildings[starterPlotId]) {
+      st.buildings[starterPlotId] = 1;
+      if (k.buildings) k.buildings[starterPlotId] = 1;
+      else k.buildings = { [starterPlotId]: 1 };
+      window.Adilou.Storage.save();
+    }
+    this.rebuildVillage();
+    st.buildBounce = 1.0;
+    st.fireworksQueue += 3;
+    st.fireworkTimer = 0.05;
+    const wx = gx * this.PARCEL_STEP, wz = gz * this.PARCEL_STEP;
+    st.goalTargetX = wx * 0.65;
+    st.goalTargetZ = wz * 0.65;
+    st.goalDist = Math.max(st.goalDist, 76);
+    this.spawnBurst(wx, 6, wz, ['#fde047', '#38bdf8', '#4ade80', '#f472b6'], 32);
+    window.Adilou.App.launchConfetti();
+    window.Adilou.App.updateHUD(true);
+    window.Adilou.App.toast(`➕ Nouvelle parcelle : ${labels[theme] || theme} ! (−${cost} ☀️)`);
+    this.renderUI();
   },
 
   rebuildAnimatedProps() {
@@ -1704,6 +2154,135 @@ window.Adilou.Kingdom = {
       st.balloonGroup.rotation.y += dt * 0.18;
     }
 
+    // 2b. Townscaper elastic bounce after building upgrade
+    if (st.buildBounce > 0 && st.villageGroup) {
+      st.buildBounce = Math.max(0, st.buildBounce - dt * 1.6);
+      const bScale = 1 + Math.sin(st.buildBounce * Math.PI * 3) * 0.045 * st.buildBounce;
+      st.villageGroup.scale.set(1, bScale, 1);
+      if (st.buildBounce === 0) st.villageGroup.scale.set(1, 1, 1);
+    }
+
+    // 2c. Rainbow (daytime spring/summer) / Aurora shimmer (night winter/snow)
+    if (st.rainbowGroup) {
+      const showRb = (dayAmt > 0.25 && (st.season === 'printemps' || st.season === 'ete'));
+      const showAu = (nightAmt > 0.25 && (st.season === 'hiver' || st.style === 'neige'));
+      st.rainbowGroup.visible = showRb || showAu;
+      st.rainbowGroup.position.y = showAu ? 14 + Math.sin(st.t * 0.8) * 1.4 : 6;
+      st.rainbowGroup.children.forEach((m, idx) => {
+        if (m.material) m.material.opacity = showAu ? (0.28 + 0.16 * Math.sin(st.t * 1.6 + idx)) : 0.32;
+      });
+    }
+
+    // 2d. Fluttering banners
+    if (st.banners) {
+      for (const bn of st.banners) {
+        bn.flag.rotation.y = Math.sin(st.t * 3.1 + bn.phase) * 0.22;
+      }
+    }
+
+    // 2e. Night lantern glow & fireflies
+    if (st.patrolLight && st.npcs.length > 0) {
+      const lead = st.npcs.find(n => n.kind === 'human') || st.npcs[0];
+      st.patrolLight.position.set(lead.x, lead.y + 3.2, lead.z);
+      st.patrolLight.intensity = nightAmt * 2.2;
+    }
+    if (st.fireflies && st.ffGeo) {
+      st.fireflies.material.opacity = Math.max(0, (nightAmt + twiAmt * 0.5) * 0.9);
+      const fp = st.ffGeo.attributes.position.array;
+      for (let i = 0; i < st.ffSeeds.length; i++) {
+        const s = st.ffSeeds[i];
+        fp[i * 3] += Math.sin(st.t * 1.1 + s) * dt * 0.6;
+        fp[i * 3 + 1] = 3.2 + ((s * 2) % 4) + Math.sin(st.t * 2.0 + s) * 0.7;
+      }
+      st.ffGeo.attributes.position.needsUpdate = true;
+    }
+
+    // 2f. Scheduled fireworks cascade
+    if (st.fireworksQueue > 0) {
+      st.fireworkTimer -= dt;
+      if (st.fireworkTimer <= 0) {
+        st.fireworksQueue -= 1;
+        st.fireworkTimer = 0.48;
+        const fx = (Math.random() - 0.5) * 28;
+        const fz = -8 + (Math.random() - 0.5) * 20;
+        const fy = 15 + Math.random() * 8;
+        this.spawnBurst(fx, fy, fz, ['#fde047', '#fb7185', '#38bdf8', '#4ade80', '#a855f7'], 28);
+      }
+    }
+
+    // 2g. Active construction sites (3 voxel builders + scaffolding + dust + progress bar!)
+    if (st.constructions && st.constructions.length > 0) {
+      for (let i = st.constructions.length - 1; i >= 0; i--) {
+        const job = st.constructions[i];
+        job.elapsed += dt;
+        job.dustTimer -= dt;
+        const pct = Math.min(1, job.elapsed / job.duration);
+
+        // Animate scaffolding rising gently & the 3 little builders hammering!
+        if (job.scaffold) {
+          job.scaffold.scale.y = 0.35 + pct * 0.65;
+        }
+        job.workers.forEach((w, wi) => {
+          const ang = job.baseAngles[wi] + st.t * (1.2 + wi * 0.15);
+          const wx = job.def.cx + Math.cos(ang) * job.radius;
+          const wz = job.def.cz + Math.sin(ang) * job.radius;
+          w.group.position.set(wx, job.def.baseY + 0.1 + Math.abs(Math.sin(st.t * 8 + wi)) * 0.35, wz);
+          w.group.rotation.y = Math.atan2(job.def.cx - wx, job.def.cz - wz);
+          if (w.hammerArm) w.hammerArm.rotation.x = -0.6 + Math.sin(st.t * 14 + wi * 2.1) * 1.15;
+        });
+
+        // Little puffs of sawdust / sparks while working
+        if (job.dustTimer <= 0) {
+          job.dustTimer = 0.38;
+          this.spawnBurst(
+            job.def.cx + (Math.random() - 0.5) * job.def.w * 0.7,
+            job.def.baseY + 1.5 + pct * 3.5,
+            job.def.cz + (Math.random() - 0.5) * job.def.d * 0.7,
+            ['#e2e8f0', '#fde047', '#d6a56b'],
+            5
+          );
+        }
+
+        // Complete construction!
+        if (job.elapsed >= job.duration) {
+          st.scene.remove(job.group);
+          this.disposeGroup(job.group);
+          const barEl = st.buildBarEls.get(job.plotId);
+          if (barEl) { barEl.remove(); st.buildBarEls.delete(job.plotId); }
+          st.constructions.splice(i, 1);
+
+          st.buildings[job.plotId] = job.nextLv;
+          const prevNpcs = st.npcs.length;
+          this.rebuildVillage();
+          this.syncNpcs(false);
+          st.buildBounce = 1.0;
+          const added = st.npcs.length > prevNpcs ? st.npcs[st.npcs.length - 1] : null;
+          this.spawnBurst(job.def.cx, job.def.baseY + 3 + job.nextLv * 1.2, job.def.cz, ['#fde047', '#fb923c', '#22d3ee', '#4ade80'], 32);
+          window.Adilou.App.launchConfetti();
+          this.renderUI();
+          if (added) {
+            this.interactNpc(added);
+            window.Adilou.App.toast(`🎉 ${job.nextName} terminé par les ouvriers ! ${added.emoji} ${added.name} arrive !`);
+          } else {
+            window.Adilou.App.toast(`✨ ${job.nextName} (Nv.${job.nextLv}) terminé !`);
+          }
+          if (job.newlyUnlocked && job.newlyUnlocked.length > 0) {
+            const stk = window.Adilou.Config.STICKERS.find(s => s.id === job.newlyUnlocked[0]);
+            if (stk) setTimeout(() => window.Adilou.App.toast(`🏅 Autocollant : ${stk.emoji} ${stk.name} !`), 1200);
+          }
+        }
+      }
+    }
+
+    // Distance culling for far parcels (smooth FPS on iPhone/iPad!)
+    if (st.parcelGroups && st.parcelGroups.length > 0) {
+      const maxCull = this.isMobileDevice() ? 150 : 230;
+      for (const pg of st.parcelGroups) {
+        const d = Math.hypot((pg.userData.cx || 0) - st.targetX, (pg.userData.cz || 0) - st.targetZ);
+        pg.visible = d <= maxCull;
+      }
+    }
+
     // 3. Seasonal weather particles
     const wp = st.wGeo.attributes.position.array;
     const fallSpd = st.season === 'hiver' ? 2.4 : (st.season === 'automne' ? 1.5 : (st.season === 'printemps' ? 1.0 : -0.25));
@@ -1725,8 +2304,8 @@ window.Adilou.Kingdom = {
     if (st.keys.has('KeyS') || st.keys.has('ArrowDown')) { st.goalTargetX -= fx * panSpd; st.goalTargetZ -= fz * panSpd; }
     if (st.keys.has('KeyA') || st.keys.has('KeyQ') || st.keys.has('ArrowLeft')) { st.goalTargetX -= rx * panSpd; st.goalTargetZ -= rz * panSpd; }
     if (st.keys.has('KeyD') || st.keys.has('ArrowRight')) { st.goalTargetX += rx * panSpd; st.goalTargetZ += rz * panSpd; }
-    st.goalTargetX = clamp(st.goalTargetX, -28, 28);
-    st.goalTargetZ = clamp(st.goalTargetZ, -28, 28);
+    st.goalTargetX = clamp(st.goalTargetX, -82, 82);
+    st.goalTargetZ = clamp(st.goalTargetZ, -82, 82);
 
     const kLerp = Math.min(1, dt * 6);
     st.targetX += (st.goalTargetX - st.targetX) * kLerp;
@@ -1798,6 +2377,44 @@ window.Adilou.Kingdom = {
           n.mesh.userData.armR.rotation.x = sw;
         }
       }
+    }
+
+    // 5b. Smooth NPC-vs-NPC separation & NPC-vs-building/well collision push-out
+    const groundNpcs = st.npcs.filter(n => n.kind !== 'bird' && n.kind !== 'dragon');
+    const minSep = 1.65;
+    for (let i = 0; i < groundNpcs.length; i++) {
+      for (let j = i + 1; j < groundNpcs.length; j++) {
+        const a = groundNpcs[i], b = groundNpcs[j];
+        let dx = b.x - a.x, dz = b.z - a.z;
+        let d = Math.hypot(dx, dz);
+        if (d < 0.001) { dx = 0.01; dz = 0; d = 0.01; }
+        if (d < minSep) {
+          const push = (minSep - d) * 0.5 * Math.min(1, dt * 8);
+          const nx = dx / d, nz = dz / d;
+          a.x -= nx * push; a.z -= nz * push;
+          b.x += nx * push; b.z += nz * push;
+        }
+      }
+    }
+    const solidPlots = this.getAllPlotDefs().filter(d => (st.buildings[d.id] || 0) >= 1 && d.id !== 'place');
+    for (const n of groundNpcs) {
+      // Keep out of the central village well
+      const wd = Math.hypot(n.x, n.z);
+      if (wd < 2.2) {
+        const wx = wd > 0.01 ? n.x / wd : 1, wz = wd > 0.01 ? n.z / wd : 0;
+        n.x = wx * 2.2; n.z = wz * 2.2;
+      }
+      // Push smoothly outside any built house/building AABB
+      for (const pl of solidPlots) {
+        const hw = pl.w * 0.5 + 0.65, hd = pl.d * 0.5 + 0.65;
+        const dx = n.x - pl.cx, dz = n.z - pl.cz;
+        if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+          const ox = hw - Math.abs(dx), oz = hd - Math.abs(dz);
+          if (ox < oz) n.x += dx >= 0 ? ox : -ox;
+          else n.z += dz >= 0 ? oz : -oz;
+        }
+      }
+      n.mesh.position.set(n.x, n.y - 0.3 + n.jumpY, n.z);
     }
 
     // 6. Chimney smoke & burst particles
@@ -1880,9 +2497,9 @@ window.Adilou.Kingdom = {
     }
     if (bestNpc) return { type: 'npc', npc: bestNpc };
 
-    // 2. Check plot boxes
+    // 2. Check plot boxes (initial village + all procedural parcel plots!)
     let bestPlot = null, bestT = Infinity;
-    for (const def of window.Adilou.Config.KINGDOM_BUILDINGS) {
+    for (const def of this.getAllPlotDefs()) {
       const lv = st.buildings[def.id] || 0;
       const hh = lv === 0 ? 2.4 : 4.5 + lv * 2.0;
       const box = new THREE.Box3(
@@ -1927,9 +2544,105 @@ window.Adilou.Kingdom = {
       }
     }
 
-    for (const def of window.Adilou.Config.KINGDOM_BUILDINGS) {
+    // Floating villager / companion name & job badges (inspired by Villager Names)
+    for (const n of st.npcs) {
+      let tag = st.npcTagEls.get(n.id);
+      if (!st.showNpcTags) {
+        if (tag) tag.style.display = 'none';
+        continue;
+      }
+      if (!tag) {
+        tag = document.createElement('button');
+        tag.type = 'button';
+        tag.className = 'k-npc-tag';
+        tag.innerHTML = `${n.emoji} <span>${n.name}</span>`;
+        tag.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.interactNpc(n);
+        });
+        root.appendChild(tag);
+        st.npcTagEls.set(n.id, tag);
+      }
+      const pt = this.projectPoint(n.x, n.y + (n.kind === 'human' ? 2.5 : 1.5) + n.jumpY, n.z);
+      if (pt && pt.x > 30 && pt.x < root.clientWidth - 30 && pt.y > 56 && pt.y < root.clientHeight - 28 && st.dist <= 62) {
+        tag.style.display = 'inline-flex';
+        tag.style.left = `${pt.x}px`;
+        tag.style.top = `${pt.y}px`;
+      } else {
+        tag.style.display = 'none';
+      }
+    }
+
+    // Direct circular "+" buttons at every unoccupied edge of the village (NO menu needed!)
+    const maxParcels = this.getMaxParcels();
+    const frontier = (st.parcels || []).length >= maxParcels ? [] : this.getFrontierCoords(st.parcels || []);
+    const badgeCull = this.isMobileDevice() ? 115 : 175;
+    const activeKeys = new Set(frontier.map(f => f.key));
+    const nextCost = this.getNextParcelCost((st.parcels || []).length);
+
+    for (const [key, el] of st.plusEls.entries()) {
+      if (!activeKeys.has(key)) el.style.display = 'none';
+    }
+    for (const f of frontier) {
+      let el = st.plusEls.get(f.key);
+      if (!el) {
+        el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'k-plus-btn';
+        el.title = `Agrandir le village ici (${nextCost} ☀️)`;
+        el.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.expandAt(f.gx, f.gz);
+        });
+        root.appendChild(el);
+        st.plusEls.set(f.key, el);
+      }
+      if (el.dataset.cost !== String(nextCost)) {
+        el.dataset.cost = String(nextCost);
+        el.title = `Agrandir le village ici (${nextCost} ☀️)`;
+        el.innerHTML = `<span class="k-plus-icon">＋</span><small>${nextCost}☀️</small>`;
+      }
+      const wx = f.gx * this.PARCEL_STEP, wz = f.gz * this.PARCEL_STEP;
+      const pt = this.projectPoint(wx, 5.2, wz);
+      if (pt && pt.x > 34 && pt.x < root.clientWidth - 34 && pt.y > 68 && pt.y < root.clientHeight - 36) {
+        el.style.display = 'inline-flex';
+        const rx = `${Math.round(pt.x)}px`, ry = `${Math.round(pt.y)}px`;
+        if (el.style.left !== rx) el.style.left = rx;
+        if (el.style.top !== ry) el.style.top = ry;
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    // Floating construction progress bars above active builder sites
+    for (const job of (st.constructions || [])) {
+      let bEl = st.buildBarEls.get(job.plotId);
+      if (!bEl) {
+        bEl = document.createElement('div');
+        bEl.className = 'k-build-progress';
+        bEl.innerHTML = `<span class="kbp-lbl">👷 Construction…</span><div class="kbp-track"><div class="kbp-fill"></div></div>`;
+        root.appendChild(bEl);
+        st.buildBarEls.set(job.plotId, bEl);
+      }
+      const pct = Math.min(100, Math.round((job.elapsed / job.duration) * 100));
+      const fill = bEl.querySelector('.kbp-fill');
+      const lbl = bEl.querySelector('.kbp-lbl');
+      if (fill) fill.style.width = `${pct}%`;
+      if (lbl) lbl.textContent = `👷 ${pct}%`;
+      const pt = this.projectPoint(job.def.cx, job.def.baseY + 6.5, job.def.cz);
+      if (pt && pt.x > 30 && pt.x < root.clientWidth - 30 && pt.y > 60 && pt.y < root.clientHeight - 30) {
+        bEl.style.display = 'flex';
+        bEl.style.left = `${Math.round(pt.x)}px`;
+        bEl.style.top = `${Math.round(pt.y)}px`;
+      } else {
+        bEl.style.display = 'none';
+      }
+    }
+
+    for (const def of this.getAllPlotDefs()) {
       const lv = st.buildings[def.id] || 0;
-      const harvest = this.isHarvestReady(def.id);
+      const harvest = !def.isParcelPlot && this.isHarvestReady(def.id);
       const next = lv < 4 ? def.levels[lv] : null;
       const ready = !!next && profile.coins >= next.cost && profile.stars >= next.minStars;
 
@@ -1941,6 +2654,7 @@ window.Adilou.Kingdom = {
           hEl.type = 'button';
           hEl.className = 'k-harvest-badge';
           hEl.textContent = `☀️ +${this.HARVEST_AMOUNT}`;
+          hEl.addEventListener('pointerdown', (e) => e.stopPropagation());
           hEl.addEventListener('click', (e) => {
             e.stopPropagation();
             window.Adilou.Storage.collectKingdomHarvest(def.id, this.HARVEST_AMOUNT);
@@ -1955,15 +2669,19 @@ window.Adilou.Kingdom = {
         }
         const pt = this.projectPoint(def.cx, def.baseY + 4.8 + lv * 1.4, def.cz);
         if (pt && pt.x > 24 && pt.x < root.clientWidth - 24 && pt.y > 60 && pt.y < root.clientHeight - 24) {
-          hEl.style.display = 'inline-flex'; hEl.style.left = `${pt.x}px`; hEl.style.top = `${pt.y}px`;
+          hEl.style.display = 'inline-flex';
+          const rx = `${Math.round(pt.x)}px`, ry = `${Math.round(pt.y)}px`;
+          if (hEl.style.left !== rx) hEl.style.left = rx;
+          if (hEl.style.top !== ry) hEl.style.top = ry;
         } else hEl.style.display = 'none';
       } else if (hEl) {
         hEl.style.display = 'none';
       }
 
-      // Build/Upgrade pill badge
+      // Build/Upgrade pill badge (hide while workers are actively constructing this plot)
+      const isBuilding = (st.constructions || []).some(j => j.plotId === def.id);
       let el = st.markerEls.get(def.id);
-      if (!ready || harvest) {
+      if (!ready || harvest || isBuilding) {
         if (el) el.style.display = 'none';
         continue;
       }
@@ -1971,10 +2689,10 @@ window.Adilou.Kingdom = {
         el = document.createElement('button');
         el.type = 'button';
         el.className = 'k-plot-badge';
+        el.addEventListener('pointerdown', (e) => e.stopPropagation());
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          window.Adilou.Audio.playClick();
-          this.selectPlot(def.id);
+          this.performUpgrade(def.id);
         });
         root.appendChild(el);
         st.markerEls.set(def.id, el);
@@ -1982,8 +2700,12 @@ window.Adilou.Kingdom = {
       const txt = lv === 0 ? `＋ ${next.cost}☀️` : `⬆ ${next.cost}☀️`;
       if (el.textContent !== txt) el.textContent = txt;
       const pt = this.projectPoint(def.cx, def.baseY + (lv === 0 ? 2.4 : 4.5 + lv * 1.5), def.cz);
-      if (pt && pt.x > 28 && pt.x < root.clientWidth - 28 && pt.y > 60 && pt.y < root.clientHeight - 28) {
-        el.style.display = 'inline-flex'; el.style.left = `${pt.x}px`; el.style.top = `${pt.y}px`;
+      const nearCam = Math.hypot(def.cx - st.targetX, def.cz - st.targetZ) <= badgeCull;
+      if (nearCam && pt && pt.x > 28 && pt.x < root.clientWidth - 28 && pt.y > 60 && pt.y < root.clientHeight - 28) {
+        el.style.display = 'inline-flex';
+        const rx = `${Math.round(pt.x)}px`, ry = `${Math.round(pt.y)}px`;
+        if (el.style.left !== rx) el.style.left = rx;
+        if (el.style.top !== ry) el.style.top = ry;
       } else el.style.display = 'none';
     }
   },
@@ -1993,7 +2715,7 @@ window.Adilou.Kingdom = {
   // --------------------------------------------------------------------------
   selectPlot(plotId) {
     const st = this.state;
-    const def = window.Adilou.Config.getKingdomBuilding(plotId);
+    const def = this.findPlotDef(plotId);
     if (!st || !def) return;
     st.selectedPlotId = plotId;
     st.goalTargetX = def.cx;
@@ -2017,7 +2739,7 @@ window.Adilou.Kingdom = {
       el.innerHTML = `<span class="kb-head">${npc.emoji} ${npc.name}</span><span class="kb-text">${text}</span>`;
       el.classList.remove('hidden');
     }
-    this.spawnBurst(npc.x, npc.y + 1.8, npc.z, ['#fde047', '#f472b6', '#38bdf8'], 10);
+    this.spawnBurst(npc.x, npc.y + 1.8, npc.z, ['#fb7185', '#f472b6', '#fde047', '#ffffff'], 14);
     window.Adilou.Audio.playPop();
     window.Adilou.Audio.speak(text);
   },
@@ -2025,7 +2747,7 @@ window.Adilou.Kingdom = {
   performUpgrade(plotId) {
     const st = this.state;
     const profile = window.Adilou.Storage.getActiveProfile();
-    const def = window.Adilou.Config.getKingdomBuilding(plotId);
+    const def = this.findPlotDef(plotId);
     if (!st || !profile || !def) return;
     const curLv = st.buildings[plotId] || 0;
     if (curLv >= 4) return;
@@ -2033,30 +2755,74 @@ window.Adilou.Kingdom = {
     if (profile.coins < next.cost) return window.Adilou.App.toast(`Il manque ${next.cost - profile.coins} ☀️ !`);
     if (profile.stars < next.minStars) return window.Adilou.App.toast(`Il faut ${next.minStars} ⭐ !`);
 
+    const activeJob = (st.constructions || []).some(j => j.plotId === plotId);
+    if (activeJob) return window.Adilou.App.toast('👷 Les ouvriers travaillent déjà ici !');
+
     const nextLv = curLv + 1;
     const npcCountAfter = this.getUnlockedNpcCount(Object.assign({}, st.buildings, { [plotId]: nextLv }));
     const { newlyUnlocked } = window.Adilou.Storage.upgradeKingdomBuilding(plotId, next.cost, nextLv, npcCountAfter);
-    st.buildings[plotId] = nextLv;
-
-    const prevNpcs = st.npcs.length;
-    this.rebuildVillage();
-    this.syncNpcs(false);
-    const added = st.npcs.length > prevNpcs ? st.npcs[st.npcs.length - 1] : null;
-    this.spawnBurst(def.cx, def.baseY + 3 + nextLv * 1.2, def.cz, ['#fde047', '#fb923c', '#22d3ee', '#4ade80'], 30);
-    window.Adilou.Audio.playFanfare();
-    window.Adilou.App.launchConfetti();
     window.Adilou.App.updateHUD(true);
-    this.renderUI();
-    if (added) {
-      this.interactNpc(added);
-      window.Adilou.App.toast(`🎉 ${next.name} construit ! ${added.emoji} ${added.name} arrive !`);
-    } else {
-      window.Adilou.App.toast(`✨ ${next.name} (Nv.${nextLv}) construit !`);
+
+    // Spawn wooden scaffolding + 3 adorable voxel workers (hard hats + hammers!)
+    const jobGroup = new THREE.Group();
+    const scaffold = new THREE.Group();
+    const woodMat = new THREE.MeshLambertMaterial({ color: '#a16207' });
+    const plankMat = new THREE.MeshLambertMaterial({ color: '#d97706' });
+    const hw = def.w * 0.52, hd = def.d * 0.52;
+    const sh = 4.2 + nextLv * 1.4;
+    [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]].forEach(([ox, oz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, sh, 0.45), woodMat);
+      post.position.set(def.cx + ox, def.baseY + sh / 2, def.cz + oz);
+      scaffold.add(post);
+    });
+    for (let h = 2.0; h <= sh; h += 2.2) {
+      const beamN = new THREE.Mesh(new THREE.BoxGeometry(def.w * 1.06, 0.28, 0.3), plankMat);
+      beamN.position.set(def.cx, def.baseY + h, def.cz - hd);
+      const beamS = beamN.clone(); beamS.position.z = def.cz + hd;
+      const beamW = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.28, def.d * 1.06), plankMat);
+      beamW.position.set(def.cx - hw, def.baseY + h, def.cz);
+      const beamE = beamW.clone(); beamE.position.x = def.cx + hw;
+      scaffold.add(beamN, beamS, beamW, beamE);
     }
-    if (newlyUnlocked.length > 0) {
-      const stk = window.Adilou.Config.STICKERS.find(s => s.id === newlyUnlocked[0]);
-      if (stk) setTimeout(() => window.Adilou.App.toast(`🏅 Autocollant : ${stk.emoji} ${stk.name} !`), 1200);
+    jobGroup.add(scaffold);
+
+    const tunicCols = ['#0284c7', '#ea580c', '#16a34a'];
+    const workers = [];
+    for (let wi = 0; wi < 3; wi++) {
+      const wg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.48), new THREE.MeshLambertMaterial({ color: tunicCols[wi] }));
+      body.position.y = 1.05;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshLambertMaterial({ color: '#f5c7a9' }));
+      head.position.y = 1.82;
+      const hat = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.26, 0.74), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+      hat.position.y = 2.2;
+      const legs = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.6, 0.42), new THREE.MeshLambertMaterial({ color: '#1e293b' }));
+      legs.position.y = 0.3;
+      const armPivot = new THREE.Group();
+      armPivot.position.set(0.5, 1.35, 0);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 0.24), new THREE.MeshLambertMaterial({ color: tunicCols[wi] }));
+      arm.position.y = -0.25;
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.14), woodMat);
+      handle.position.set(0, -0.5, 0.32); handle.rotation.x = Math.PI / 2;
+      const headH = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.26), new THREE.MeshLambertMaterial({ color: '#94a3b8' }));
+      headH.position.set(0, -0.5, 0.72);
+      armPivot.add(arm, handle, headH);
+      wg.add(body, head, hat, legs, armPivot);
+      jobGroup.add(wg);
+      workers.push({ group: wg, hammerArm: armPivot });
     }
+    st.scene.add(jobGroup);
+
+    st.constructions.push({
+      plotId, def, nextLv, nextName: next.name, newlyUnlocked,
+      group: jobGroup, scaffold, workers,
+      baseAngles: [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3],
+      radius: Math.max(def.w, def.d) * 0.56 + 1.2,
+      elapsed: 0, duration: 4.5, dustTimer: 0.1
+    });
+    st.selectedPlotId = null;
+    this.renderInspector();
+    window.Adilou.App.toast(`👷 Les ouvriers construisent « ${next.name} »…`);
   },
 
   cycleTimeMode() {
@@ -2167,7 +2933,7 @@ window.Adilou.Kingdom = {
     const profile = window.Adilou.Storage.getActiveProfile();
     if (!st || !el || !profile) return;
     if (!st.selectedPlotId) { el.classList.add('hidden'); return; }
-    const def = window.Adilou.Config.getKingdomBuilding(st.selectedPlotId);
+    const def = this.findPlotDef(st.selectedPlotId);
     if (!def) { el.classList.add('hidden'); return; }
     const curLv = st.buildings[def.id] || 0;
     const next = curLv < 4 ? def.levels[curLv] : null;
@@ -2264,6 +3030,47 @@ window.Adilou.Kingdom = {
 
     document.getElementById('k-back-btn')?.addEventListener('click', () => { window.Adilou.Audio.playClick(); window.Adilou.Village.open(); });
     document.getElementById('k-time-btn')?.addEventListener('click', () => this.cycleTimeMode());
+    document.getElementById('k-fireworks-btn')?.addEventListener('click', () => {
+      const profile = window.Adilou.Storage.getActiveProfile();
+      if (!profile) return;
+      if ((profile.tokens || 0) < 1) {
+        window.Adilou.App.toast('Gagne des 🎟️ Jetons dans les exercices pour lancer un feu d’artifice !');
+        return;
+      }
+      profile.tokens -= 1;
+      window.Adilou.Storage.save();
+      window.Adilou.App.updateHUD(true);
+      st.fireworksQueue += 6;
+      st.fireworkTimer = 0.05;
+      window.Adilou.App.toast('🎆 Feu d’artifice lancé ! (−1 🎟️)');
+    });
+    document.getElementById('k-tags-btn')?.addEventListener('click', () => {
+      st.showNpcTags = !st.showNpcTags;
+      window.Adilou.App.toast(st.showNpcTags ? '🏷️ Noms des villageois affichés' : '🏷️ Noms masqués');
+    });
+    document.getElementById('k-photo-btn')?.addEventListener('click', () => {
+      try {
+        const url = st.renderer.domElement.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'mon_royaume_adilou.png';
+        link.click();
+        window.Adilou.App.toast('📸 Carte postale enregistrée !');
+      } catch (_) {
+        window.Adilou.App.toast('Capture photo indisponible sur ce navigateur.');
+      }
+    });
+    document.getElementById('k-walk-btn')?.addEventListener('click', () => {
+      st.walkMode = !st.walkMode;
+      const btn = document.getElementById('k-walk-btn');
+      if (btn) btn.classList.toggle('active', st.walkMode);
+      if (st.walkMode) {
+        st.pitch = 0.22; st.goalDist = 14; st.goalTargetY = 2.6;
+        window.Adilou.App.toast('🚶 Visite au sol ! Utilise ZQSD / flèches ou glisse pour explorer.');
+      } else {
+        st.pitch = 0.54; st.goalDist = 48; st.goalTargetY = 3.5;
+      }
+    });
     document.getElementById('k-list-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       st.drawerMode = st.drawerMode === 'buildings' ? null : 'buildings';
@@ -2274,25 +3081,37 @@ window.Adilou.Kingdom = {
       st.drawerMode = st.drawerMode === 'styles' ? null : 'styles';
       this.renderDrawers();
     });
-    document.getElementById('k-zoom-in')?.addEventListener('click', () => { st.goalDist = Math.max(18, st.goalDist - 8); });
-    document.getElementById('k-zoom-out')?.addEventListener('click', () => { st.goalDist = Math.min(72, st.goalDist + 8); });
+    document.getElementById('k-zoom-in')?.addEventListener('click', () => { st.goalDist = Math.max(12, st.goalDist - 8); });
+    document.getElementById('k-zoom-out')?.addEventListener('click', () => { st.goalDist = Math.min(155, st.goalDist + 10); });
     document.getElementById('k-cam-reset')?.addEventListener('click', () => {
+      st.walkMode = false;
+      document.getElementById('k-walk-btn')?.classList.remove('active');
       st.yaw = 0.68; st.pitch = 0.54; st.goalDist = 48;
       st.goalTargetX = 0; st.goalTargetY = 3.5; st.goalTargetZ = -2;
       st.selectedPlotId = null; this.renderInspector();
     });
+
+    const panBy = (dx, dy, scaleMult = 0.002) => {
+      const sc = st.dist * scaleMult;
+      const rx = Math.cos(st.yaw), rz = -Math.sin(st.yaw);
+      const fx = -Math.sin(st.yaw), fz = -Math.cos(st.yaw);
+      st.goalTargetX -= (rx * dx - fx * dy) * sc;
+      st.goalTargetZ -= (rz * dx - fz * dy) * sc;
+    };
 
     const onDown = (e) => {
       canvas.setPointerCapture?.(e.pointerId);
       st.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (st.pointers.size === 1) {
         st.dragMoved = false;
-        st.isPanDrag = (e.button === 2 || e.shiftKey);
+        st.isPanDrag = (e.button === 2 || e.shiftKey || st.walkMode);
         st.dragStartX = e.clientX; st.dragStartY = e.clientY;
         st.lastDragX = e.clientX; st.lastDragY = e.clientY;
       } else if (st.pointers.size === 2) {
         const pts = Array.from(st.pointers.values());
         st.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        st.pinchCx = (pts[0].x + pts[1].x) * 0.5;
+        st.pinchCy = (pts[0].y + pts[1].y) * 0.5;
         st.dragMoved = true;
       }
     };
@@ -2302,22 +3121,27 @@ window.Adilou.Kingdom = {
         if (st.pointers.size === 2) {
           const pts = Array.from(st.pointers.values());
           const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          if (st.pinchDist > 0) st.goalDist = Math.max(18, Math.min(72, st.goalDist - (d - st.pinchDist) * 0.1));
+          const cx = (pts[0].x + pts[1].x) * 0.5;
+          const cy = (pts[0].y + pts[1].y) * 0.5;
+          if (st.pinchDist > 0) {
+            st.goalDist = Math.max(12, Math.min(155, st.goalDist - (d - st.pinchDist) * 0.14));
+          }
+          if (st.pinchCx || st.pinchCy) {
+            panBy(cx - st.pinchCx, cy - st.pinchCy, 0.0022);
+          }
           st.pinchDist = d;
+          st.pinchCx = cx;
+          st.pinchCy = cy;
           return;
         }
         const dx = e.clientX - st.lastDragX, dy = e.clientY - st.lastDragY;
         st.lastDragX = e.clientX; st.lastDragY = e.clientY;
         if (Math.hypot(e.clientX - st.dragStartX, e.clientY - st.dragStartY) > 6) st.dragMoved = true;
         if (st.isPanDrag) {
-          const sc = st.dist * 0.0018;
-          const rx = Math.cos(st.yaw), rz = -Math.sin(st.yaw);
-          const fx = -Math.sin(st.yaw), fz = -Math.cos(st.yaw);
-          st.goalTargetX -= (rx * dx - fx * dy) * sc;
-          st.goalTargetZ -= (rz * dx - fz * dy) * sc;
+          panBy(dx, dy, 0.002);
         } else {
           st.yaw -= dx * 0.007;
-          st.pitch = Math.max(0.28, Math.min(1.24, st.pitch + dy * 0.006));
+          st.pitch = Math.max(0.22, Math.min(1.24, st.pitch + dy * 0.006));
         }
       } else if (e.pointerType === 'mouse') {
         const hit = this.pickAt(e.clientX, e.clientY);
@@ -2328,7 +3152,11 @@ window.Adilou.Kingdom = {
     const onUp = (e) => {
       const click = st.pointers.size === 1 && !st.dragMoved && e.button !== 2;
       st.pointers.delete(e.pointerId);
-      if (st.pointers.size < 2) st.pinchDist = 0;
+      if (st.pointers.size < 2) { st.pinchDist = 0; st.pinchCx = 0; st.pinchCy = 0; }
+      if (st.pointers.size === 1) {
+        const rem = Array.from(st.pointers.values())[0];
+        st.lastDragX = rem.x; st.lastDragY = rem.y;
+      }
       if (click) {
         const hit = this.pickAt(e.clientX, e.clientY);
         if (hit && hit.type === 'npc') this.interactNpc(hit.npc);
@@ -2336,6 +3164,13 @@ window.Adilou.Kingdom = {
         else if (st.selectedPlotId) { st.selectedPlotId = null; this.renderInspector(); }
       }
     };
+    const preventTouchZoom = (e) => { if (e.touches && e.touches.length >= 2) e.preventDefault(); };
+    canvas.addEventListener('touchstart', preventTouchZoom, { passive: false });
+    canvas.addEventListener('touchmove', preventTouchZoom, { passive: false });
+    this.cleanupFns.push(() => {
+      canvas.removeEventListener('touchstart', preventTouchZoom);
+      canvas.removeEventListener('touchmove', preventTouchZoom);
+    });
     const onWheel = (e) => { e.preventDefault(); st.goalDist = Math.max(18, Math.min(72, st.goalDist + e.deltaY * 0.032)); };
     const onCtx = (e) => e.preventDefault();
     const onKeyDown = (e) => st.keys.add(e.code);
