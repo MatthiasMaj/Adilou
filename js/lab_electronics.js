@@ -33,7 +33,8 @@ window.Adilou.LabElectronics = {
     tier: null, missionNum: 1, customSeed: null, mission: null,
     light: 50, parts: [], wires: [], nextId: 1,
     selectedTerm: null, dragWire: null, dragPart: null, hoverTerm: null,
-    cutMode: false, statusMsg: 'Tire un fil d’une borne ● à une autre — ou clique une borne puis une autre !'
+    cutMode: false, moveMode: false,
+    statusMsg: 'Tire un fil d’une borne ● à une autre — ou déplace librement les blocs !'
   },
   logicState: { tier: null, missionNum: 1, customSeed: null, mission: null, inputs: { A: 0, B: 0, C: 0 }, gates: { G1: 'AND', G2: 'AND', G3: 'AND' }, binA: 5, binB: 4, binTarget: 9 },
   mcuState: {
@@ -383,14 +384,15 @@ window.Adilou.LabElectronics = {
     st.dragWire = null;
     st.dragPart = null;
     st.cutMode = false;
-    st.statusMsg = 'Tire un fil d’une borne ● à une autre — ou clique ● puis ● !';
+    st.moveMode = false;
+    st.statusMsg = 'Tire un fil d’une borne ● à une autre — ou déplace librement les blocs !';
   },
 
   getTerminalCoords(part) {
     if (part.type === 'battery') {
-      return { a: { x: part.x, y: part.y - 54 }, b: { x: part.x, y: part.y + 54 } };
+      return { a: { x: part.x, y: part.y - 58 }, b: { x: part.x, y: part.y + 58 } };
     }
-    return { a: { x: part.x - 42, y: part.y }, b: { x: part.x + 42, y: part.y } };
+    return { a: { x: part.x - 46, y: part.y }, b: { x: part.x + 46, y: part.y } };
   },
 
   getTerminalPos(termKey) {
@@ -848,6 +850,7 @@ window.Adilou.LabElectronics = {
           <div class="lab-toolbar">
             <select id="bb-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="bb-rand-btn">🎲 Aléatoire</button>
+            <button type="button" class="lab-tool-btn bb-move-btn ${st.moveMode ? 'active' : ''}" id="bb-move-btn">${st.moveMode ? '✋ Déplacer ON' : '✋ Déplacer'}</button>
             <button type="button" class="lab-tool-btn ${st.cutMode ? 'active' : ''}" id="bb-cut-btn">${st.cutMode ? '✂️ Couper ACTIF' : '✂️ Couper fil'}</button>
           </div>
           <div class="bb-add-bar">
@@ -872,23 +875,46 @@ window.Adilou.LabElectronics = {
             <div class="lab-panel-label">📟 Multimètre en direct</div>
             <div class="elec-meter-grid">
               <div class="elec-meter"><span>Tension</span><strong>${m.voltage.toFixed(1)} V</strong></div>
-              <div class="elec-meter"><span>Résistance</span><strong>${sim.eqR === Infinity ? '∞ Ω' : sim.eqR + ' Ω'}</strong></div>
-              <div class="elec-meter"><span>Courant</span><strong>${sim.currentMa} mA</strong></div>
-              <div class="elec-meter"><span>Fils posés</span><strong>${st.wires.length}</strong></div>
+              <div class="elec-meter"><span>Résistance</span><strong id="bb-meter-r">${sim.eqR === Infinity ? '∞ Ω' : sim.eqR + ' Ω'}</strong></div>
+              <div class="elec-meter"><span>Courant</span><strong id="bb-meter-i">${sim.currentMa} mA</strong></div>
+              <div class="elec-meter"><span>Fils posés</span><strong id="bb-meter-wires">${st.wires.length}</strong></div>
             </div>
             <div class="lab-status-bar ${sim.shortCircuit || sim.unprotectedLed ? 'err' : sim.closed ? 'ok' : ''}" id="bb-status-bar" style="margin-top:10px;">${msg}</div>
           </div>
           <div class="lab-code-panel">
-            <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (LDR : ${st.light}%)</label>
+            <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (LDR : <span id="bb-light-val">${st.light}</span>%)</label>
             <input type="range" id="bb-light" min="0" max="100" value="${st.light}" style="width:100%;">
-            <div class="lab-muted">R_ldr = <strong>${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant augmente !</div>
+            <div class="lab-muted">R_ldr = <strong id="bb-ldr-val">${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant augmente !</div>
           </div>
         </div>
       </div>
     `;
   },
 
-  findTerminalAt(x, y, maxR = 23) {
+  syncBreadboardReadouts() {
+    const c = this.container, st = this.bbState;
+    if (!c || !st.mission) return;
+    const sim = this.solveBreadboard(st.parts, st.wires, st.light, st.mission.voltage);
+    const elLight = c.querySelector('#bb-light-val'); if (elLight) elLight.textContent = st.light;
+    const elLdr = c.querySelector('#bb-ldr-val'); if (elLdr) elLdr.textContent = `${sim.rLdr} Ω`;
+    const elR = c.querySelector('#bb-meter-r'); if (elR) elR.textContent = sim.eqR === Infinity ? '∞ Ω' : `${sim.eqR} Ω`;
+    const elI = c.querySelector('#bb-meter-i'); if (elI) elI.textContent = `${sim.currentMa} mA`;
+    const elW = c.querySelector('#bb-meter-wires'); if (elW) elW.textContent = st.wires.length;
+    const sb = c.querySelector('#bb-status-bar');
+    if (sb) {
+      sb.classList.toggle('err', sim.shortCircuit || sim.unprotectedLed);
+      sb.classList.toggle('ok', !sim.shortCircuit && !sim.unprotectedLed && sim.closed);
+      sb.textContent = sim.shortCircuit
+        ? '🔥 COURT-CIRCUIT détecté ! Coupe le fil rouge direct et ajoute une résistance 330Ω.'
+        : sim.unprotectedLed
+          ? '⚠️ LED non protégée ! Ajoute une résistance 330Ω sur la même branche.'
+          : sim.closed
+            ? `✅ Circuit fermé ! ${sim.ledsOn} LED(s) allumée(s), courant ${sim.currentMa} mA.`
+            : (st.statusMsg || 'Tire un fil d’une borne ● à une autre (ou clique ● puis ●).');
+    }
+  },
+
+  findTerminalAt(x, y, maxR = 15) {
     for (const p of this.bbState.parts) {
       const tc = this.getTerminalCoords(p);
       for (const side of ['a', 'b']) {
@@ -902,9 +928,9 @@ window.Adilou.LabElectronics = {
     for (let i = this.bbState.parts.length - 1; i >= 0; i--) {
       const p = this.bbState.parts[i];
       if (p.type === 'battery') {
-        if (Math.abs(p.x - x) <= 30 && Math.abs(p.y - y) <= 44) return p;
+        if (Math.abs(p.x - x) <= 32 && Math.abs(p.y - y) <= 44) return p;
       } else {
-        if (Math.abs(p.x - x) <= 30 && Math.abs(p.y - y) <= 20) return p;
+        if (Math.abs(p.x - x) <= 34 && Math.abs(p.y - y) <= 26) return p;
       }
     }
     return null;
@@ -952,8 +978,17 @@ window.Adilou.LabElectronics = {
       st.mission = this.generateBreadboardMission(st.tier, 1, st.customSeed);
       this.loadBreadboardStarter(); this.render();
     });
+    c.querySelector('#bb-move-btn')?.addEventListener('click', () => {
+      st.moveMode = !st.moveMode;
+      if (st.moveMode) st.cutMode = false;
+      st.selectedTerm = null;
+      this.render();
+    });
     c.querySelector('#bb-cut-btn')?.addEventListener('click', () => {
-      st.cutMode = !st.cutMode; st.selectedTerm = null; this.render();
+      st.cutMode = !st.cutMode;
+      if (st.cutMode) st.moveMode = false;
+      st.selectedTerm = null;
+      this.render();
     });
     c.querySelectorAll('[data-bb-add]').forEach(b => b.addEventListener('click', () => {
       const type = b.dataset.bbAdd;
@@ -980,40 +1015,61 @@ window.Adilou.LabElectronics = {
         canvas.setPointerCapture(e.pointerId);
         const pt = pos(e); downPos = pt; moved = false;
 
+        // Cut mode only cuts wires — NEVER deletes exercise components!
         if (st.cutMode) {
           const wIdx = this.findWireAt(pt.x, pt.y);
-          if (wIdx >= 0) { st.wires.splice(wIdx, 1); window.Adilou.Audio?.playPop(); this.render(); return; }
-          const body = this.findPartBodyAt(pt.x, pt.y);
-          if (body && body.type !== 'battery') {
-            st.wires = st.wires.filter(w => !w.from.startsWith(`${body.id}:`) && !w.to.startsWith(`${body.id}:`));
-            st.parts = st.parts.filter(p => p.id !== body.id);
-            window.Adilou.Audio?.playPop(); this.render();
+          if (wIdx >= 0) { st.wires.splice(wIdx, 1); window.Adilou.Audio?.playPop(); this.render(); }
+          return;
+        }
+
+        // Move mode: grab ANY component anywhere (including near terminals & battery!)
+        if (st.moveMode) {
+          const body = this.findPartBodyAt(pt.x, pt.y) || (() => {
+            const t = this.findTerminalAt(pt.x, pt.y, 18);
+            return t ? st.parts.find(x => x.id === t.split(':')[0]) : null;
+          })();
+          if (body) {
+            st.dragPart = { id: body.id, ox: pt.x - body.x, oy: pt.y - body.y };
+            canvas.style.cursor = 'grabbing';
           }
           return;
         }
 
-        const term = this.findTerminalAt(pt.x, pt.y, 24);
+        // Normal mode: terminal post starts a wire, body drags ANY component (including battery!)
+        const term = this.findTerminalAt(pt.x, pt.y, 15);
         if (term) {
           st.dragWire = { from: term, x: pt.x, y: pt.y };
           return;
         }
         const body = this.findPartBodyAt(pt.x, pt.y);
-        if (body && body.type !== 'battery') {
+        if (body) {
           st.dragPart = { id: body.id, ox: pt.x - body.x, oy: pt.y - body.y };
+          canvas.style.cursor = 'grabbing';
         }
       });
 
       canvas.addEventListener('pointermove', (e) => {
         const pt = pos(e);
         if (downPos && Math.hypot(pt.x - downPos.x, pt.y - downPos.y) > 7) moved = true;
-        st.hoverTerm = this.findTerminalAt(pt.x, pt.y, 24);
-        if (st.dragWire) { st.dragWire.x = pt.x; st.dragWire.y = pt.y; }
-        else if (st.dragPart) {
+        st.hoverTerm = st.moveMode ? null : this.findTerminalAt(pt.x, pt.y, 15);
+        if (st.dragWire) {
+          st.dragWire.x = pt.x; st.dragWire.y = pt.y;
+          canvas.style.cursor = 'crosshair';
+        } else if (st.dragPart) {
           const p = st.parts.find(x => x.id === st.dragPart.id);
           if (p) {
-            p.x = Math.max(150, Math.min(this.BB_W - 60, pt.x - st.dragPart.ox));
-            p.y = Math.max(42, Math.min(this.BB_H - 42, pt.y - st.dragPart.oy));
+            p.x = Math.max(52, Math.min(this.BB_W - 52, pt.x - st.dragPart.ox));
+            p.y = Math.max(66, Math.min(this.BB_H - 66, pt.y - st.dragPart.oy));
           }
+          canvas.style.cursor = 'grabbing';
+        } else if (st.cutMode) {
+          canvas.style.cursor = 'not-allowed';
+        } else if (st.hoverTerm) {
+          canvas.style.cursor = 'crosshair';
+        } else if (this.findPartBodyAt(pt.x, pt.y)) {
+          canvas.style.cursor = 'grab';
+        } else {
+          canvas.style.cursor = st.moveMode ? 'grab' : 'default';
         }
       });
 
@@ -1021,14 +1077,13 @@ window.Adilou.LabElectronics = {
         const pt = pos(e);
         if (st.dragWire) {
           const from = st.dragWire.from;
-          const target = this.findTerminalAt(pt.x, pt.y, 26);
+          const target = this.findTerminalAt(pt.x, pt.y, 20);
           st.dragWire = null;
           if (target && target !== from) {
             this.connectWire(from, target);
             st.selectedTerm = null;
             this.render();
           } else if (!moved) {
-            // Click-to-click terminal wiring (great for tablets!)
             if (st.selectedTerm && st.selectedTerm !== from) {
               this.connectWire(st.selectedTerm, from);
               st.selectedTerm = null;
@@ -1042,6 +1097,7 @@ window.Adilou.LabElectronics = {
         } else if (st.dragPart) {
           const pid = st.dragPart.id;
           st.dragPart = null;
+          canvas.style.cursor = 'grab';
           if (!moved) {
             const p = st.parts.find(x => x.id === pid);
             if (p && p.type === 'switch') {
@@ -1057,7 +1113,10 @@ window.Adilou.LabElectronics = {
       canvas.addEventListener('pointercancel', endPtr);
     }
 
-    c.querySelector('#bb-light')?.addEventListener('input', (e) => { st.light = Number(e.target.value); this.render(); });
+    c.querySelector('#bb-light')?.addEventListener('input', (e) => {
+      st.light = Number(e.target.value);
+      this.syncBreadboardReadouts();
+    });
     c.querySelector('#bb-example-btn')?.addEventListener('click', () => {
       st.parts = JSON.parse(JSON.stringify(st.mission.example.parts));
       st.wires = JSON.parse(JSON.stringify(st.mission.example.wires));
@@ -1337,11 +1396,13 @@ window.Adilou.LabElectronics = {
     c.querySelector('#mcu-dist')?.addEventListener('input', (e) => {
       st.dist = Number(e.target.value);
       const lbl = c.querySelector('#mcu-dist-lbl'); if (lbl) lbl.textContent = st.dist;
+      try { const out = this.runMcuOnce(); st.pins = out.pins; st.servo = out.servo; st.matrix = out.matrix; } catch (_) {}
       this.syncMcuVisuals();
     });
     c.querySelector('#mcu-temp')?.addEventListener('input', (e) => {
       st.temp = Number(e.target.value);
       const lbl = c.querySelector('#mcu-temp-lbl'); if (lbl) lbl.textContent = st.temp;
+      try { const out = this.runMcuOnce(); st.pins = out.pins; st.servo = out.servo; st.matrix = out.matrix; } catch (_) {}
       this.syncMcuVisuals();
     });
     c.querySelector('#mcu-btn-a')?.addEventListener('click', () => { st.btnA = !st.btnA; c.querySelector('#mcu-btn-a')?.classList.toggle('pressed', st.btnA); });

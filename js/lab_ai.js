@@ -716,11 +716,11 @@ window.Adilou.LabAI = {
         <div class="lab-side-col">
           <div class="lab-code-panel">
             <div class="lab-panel-label">🎛️ Récompenses &amp; Exploration</div>
-            <label class="lab-muted">Récompense 💎 : <strong>+${q.rGoal}</strong></label>
+            <label class="lab-muted">Récompense 💎 : <strong id="ql-rgoal-val">+${q.rGoal}</strong></label>
             <input type="range" id="ql-rgoal" min="10" max="120" step="10" value="${q.rGoal}" style="width:100%;">
-            <label class="lab-muted">Pénalité 🔥 : <strong>${q.rTrap}</strong></label>
+            <label class="lab-muted">Pénalité 🔥 : <strong id="ql-rtrap-val">${q.rTrap}</strong></label>
             <input type="range" id="ql-rtrap" min="-100" max="-5" step="5" value="${q.rTrap}" style="width:100%;">
-            <label class="lab-muted">Exploration ε : <strong>${Math.round(q.eps * 100)}%</strong></label>
+            <label class="lab-muted">Exploration ε : <strong id="ql-eps-val">${Math.round(q.eps * 100)}%</strong></label>
             <input type="range" id="ql-eps" min="5" max="60" step="5" value="${Math.round(q.eps * 100)}" style="width:100%;">
           </div>
           <div class="lab-stats-bar"><span>Épisodes : <strong>${q.episodes}</strong></span><span>Succès : <strong>${q.successRate}%</strong></span></div>
@@ -749,9 +749,9 @@ window.Adilou.LabAI = {
       if (q.editTool === 'trap') q.traps.push(k); else if (q.editTool === 'wall') q.walls.push(k);
       this.resetQ(); this.render();
     }));
-    c.querySelector('#ql-rgoal')?.addEventListener('input', (e) => { q.rGoal = Number(e.target.value); });
-    c.querySelector('#ql-rtrap')?.addEventListener('input', (e) => { q.rTrap = Number(e.target.value); });
-    c.querySelector('#ql-eps')?.addEventListener('input', (e) => { q.eps = Number(e.target.value) / 100; });
+    c.querySelector('#ql-rgoal')?.addEventListener('input', (e) => { q.rGoal = Number(e.target.value); const el = c.querySelector('#ql-rgoal-val'); if (el) el.textContent = `+${q.rGoal}`; });
+    c.querySelector('#ql-rtrap')?.addEventListener('input', (e) => { q.rTrap = Number(e.target.value); const el = c.querySelector('#ql-rtrap-val'); if (el) el.textContent = q.rTrap; });
+    c.querySelector('#ql-eps')?.addEventListener('input', (e) => { q.eps = Number(e.target.value) / 100; const el = c.querySelector('#ql-eps-val'); if (el) el.textContent = `${Math.round(q.eps * 100)}%`; });
     c.querySelector('#ql-train-1')?.addEventListener('click', () => { this.runQEpisodes(20); this.render(); });
     c.querySelector('#ql-train-100')?.addEventListener('click', () => { this.runQEpisodes(120); this.render(); });
     c.querySelector('#ql-watch-btn')?.addEventListener('click', () => this.testQPolicy(true));

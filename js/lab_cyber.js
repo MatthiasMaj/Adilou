@@ -488,15 +488,15 @@ window.Adilou.LabCyber = {
             <div class="lab-muted">Décimal : <strong>${val}</strong> • ASCII : <strong style="color:#38bdf8;font-size:1.2rem;">${ch}</strong></div>
           </div>
           <div class="lab-code-panel" style="margin-top:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-            ${this.renderCaesarWheelSVG(st.caesarShift)}
+            <div id="cyb-wheel-wrap">${this.renderCaesarWheelSVG(st.caesarShift)}</div>
             <div style="flex:1;min-width:170px;">
               <div class="lab-panel-label">2️⃣ Roue de César interactive</div>
               <input type="text" id="cyb-c-text" class="text-input" style="max-width:160px;padding:6px 10px;font-size:0.9rem;" value="${st.caesarText}">
-              <div class="lab-muted">Décalage : <strong>+${st.caesarShift}</strong></div>
+              <div class="lab-muted">Décalage : <strong id="cyb-c-shift-val">+${st.caesarShift}</strong></div>
               <input type="range" id="cyb-c-shift" min="0" max="25" value="${st.caesarShift}" style="width:100%;">
-              <div class="lab-muted">Chiffré : <code>${cEnc}</code></div>
+              <div class="lab-muted">Chiffré : <code id="cyb-c-enc">${cEnc}</code></div>
               <button type="button" class="lab-mini-btn" id="cyb-brute-btn" style="margin-top:4px;">⚡ Force Brute</button>
-              ${st.bruteShow ? `<div class="cyb-brute-box">${Array.from({ length: 12 }, (_, i) => `-${i + 1}:${this.caesar(cEnc, -(i + 1))}`).join(' · ')}…</div>` : ''}
+              <div id="cyb-brute-wrap">${st.bruteShow ? `<div class="cyb-brute-box">${Array.from({ length: 12 }, (_, i) => `-${i + 1}:${this.caesar(cEnc, -(i + 1))}`).join(' · ')}…</div>` : ''}</div>
             </div>
           </div>
         </div>
@@ -522,13 +522,27 @@ window.Adilou.LabCyber = {
     `;
   },
 
+  syncCaesarLive() {
+    const c = this.container, st = this.cryptoState;
+    if (!c) return;
+    const cEnc = this.caesar(st.caesarText, st.caesarShift);
+    const wWrap = c.querySelector('#cyb-wheel-wrap');
+    if (wWrap) wWrap.innerHTML = this.renderCaesarWheelSVG(st.caesarShift);
+    const sv = c.querySelector('#cyb-c-shift-val');
+    if (sv) sv.textContent = `+${st.caesarShift}`;
+    const en = c.querySelector('#cyb-c-enc');
+    if (en) en.textContent = cEnc;
+    const bw = c.querySelector('#cyb-brute-wrap');
+    if (bw) bw.innerHTML = st.bruteShow ? `<div class="cyb-brute-box">${Array.from({ length: 12 }, (_, i) => `-${i + 1}:${this.caesar(cEnc, -(i + 1))}`).join(' · ')}…</div>` : '';
+  },
+
   bindCrypto() {
     const c = this.container, st = this.cryptoState;
     window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.prompt, hints: st.mission.hints || [st.mission.hint] });
     c.querySelectorAll('[data-cbit]').forEach(b => b.addEventListener('click', () => { st.byte[Number(b.dataset.cbit)] ^= 1; this.render(); }));
-    c.querySelector('#cyb-c-text')?.addEventListener('input', (e) => { st.caesarText = e.target.value; });
-    c.querySelector('#cyb-c-shift')?.addEventListener('input', (e) => { st.caesarShift = Number(e.target.value); this.render(); });
-    c.querySelector('#cyb-brute-btn')?.addEventListener('click', () => { st.bruteShow = !st.bruteShow; this.render(); });
+    c.querySelector('#cyb-c-text')?.addEventListener('input', (e) => { st.caesarText = e.target.value; this.syncCaesarLive(); });
+    c.querySelector('#cyb-c-shift')?.addEventListener('input', (e) => { st.caesarShift = Number(e.target.value); this.syncCaesarLive(); });
+    c.querySelector('#cyb-brute-btn')?.addEventListener('click', () => { st.bruteShow = !st.bruteShow; this.syncCaesarLive(); });
     c.querySelector('#cry-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateCryptoMission(st.tier, st.missionNum); st.ans = ''; st.unlocked = false; this.render();

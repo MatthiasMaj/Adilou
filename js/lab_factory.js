@@ -301,6 +301,7 @@ window.Adilou.LabFactory = {
       selectedKey: null,
       hoverCell: null,
       tool: 'belt',
+      eraseMode: false,
       dir: 0,
       paintColor: 'red',
       codeMode: t === '4e_3e' ? 'js' : 'blocks',
@@ -609,7 +610,7 @@ window.Adilou.LabFactory = {
     const st = this.state;
     const elStatus = c.querySelector('#fac-status'); if (elStatus) elStatus.textContent = st.statusMsg;
     const elStats = c.querySelector('#fac-stats');
-    if (elStats) elStats.innerHTML = `<span>📦 ${st.delivered}/${st.mission.goalCount}</span><span>⏱️ ${st.tick}/${st.mission.maxTicks} cycles</span><span>❌ ${st.errors}</span>`;
+    if (elStats) elStats.innerHTML = `<span>🎯 <strong>${st.mission.goalCount}</strong> pièces</span><span>📦 ${st.delivered}/${st.mission.goalCount}</span><span>⏱️ ${st.tick}/${st.mission.maxTicks} cycles</span><span>❌ ${st.errors}</span>`;
     const elRun = c.querySelector('#fac-run-btn'); if (elRun) elRun.textContent = st.running ? '⏸️ Pause' : '▶️ Lancer';
     const elInsp = c.querySelector('#fac-inspector');
     if (elInsp) {
@@ -910,8 +911,7 @@ window.Adilou.LabFactory = {
 
     const palItems = [
       ['belt', '➡️', 'Tapis'], ['painter', '🎨', 'Peintre'], ['shaper', '✂️', 'Forme'],
-      ['sorter', '🚦', 'Trieur'], ['splitter', '🔀', 'Diviseur'], ['repairer', '🔧', 'Réparateur'],
-      ['erase', '🗑️', 'Gomme']
+      ['sorter', '🚦', 'Trieur'], ['splitter', '🔀', 'Diviseur'], ['repairer', '🔧', 'Réparateur']
     ];
 
     c.innerHTML = `
@@ -924,19 +924,25 @@ window.Adilou.LabFactory = {
           </div>
         </div>
 
-        ${window.Adilou.Lab.renderMissionCard({
-          missionId: st.mission.id, emoji: '🏭', title: st.mission.title,
-          story: st.mission.story || st.mission.desc, steps: st.mission.steps || [], hints: st.mission.hints || [],
-          done: completed.includes(st.mission.id), rewardCoins: 20, rewardStars: 1
-        })}
+        <div class="fac-sticky-goal">
+          ${window.Adilou.Lab.renderMissionCard({
+            missionId: st.mission.id, emoji: '🏭', title: st.mission.title,
+            story: st.mission.story || st.mission.desc, steps: st.mission.steps || [], hints: st.mission.hints || [],
+            done: completed.includes(st.mission.id), rewardCoins: 20, rewardStars: 1
+          })}
+        </div>
 
         <div class="lab-split">
           <div class="lab-canvas-col">
             <div class="fac-palette" aria-label="Palette de machines à glisser-déposer">
               ${palItems.map(([id, icon, lbl]) => `
-                <button type="button" class="fac-pal-item ${st.tool === id ? 'active' : ''}" data-pal-tool="${id}" title="Glisse sur la grille ou clique">
+                <button type="button" class="fac-pal-item ${!st.eraseMode && st.tool === id ? 'active' : ''}" data-pal-tool="${id}" title="Glisse sur la grille ou clique">
                   <span>${icon}</span><small>${lbl}</small>
                 </button>`).join('')}
+              <span class="fac-pal-sep" aria-hidden="true"></span>
+              <button type="button" class="fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="fac-erase-btn" title="Mode Gomme : clique les blocs à effacer">
+                <span>🗑️</span><small>${st.eraseMode ? 'Gomme ON' : 'Gomme'}</small>
+              </button>
               <button type="button" class="fac-pal-item" id="fac-rotate-btn" title="Pivoter direction par défaut"><span>🔄</span><small>${this.DIRS[st.dir].name}</small></button>
               <button type="button" class="fac-pal-item ${st.showGhost ? 'active' : ''}" id="fac-ghost-btn" title="Guide fantôme"><span>👻</span><small>Guide</small></button>
             </div>
@@ -956,12 +962,12 @@ window.Adilou.LabFactory = {
               </div>
             </div>
 
-            <div id="fac-stats" class="lab-stats-bar"><span>📦 ${st.delivered}/${st.mission.goalCount}</span><span>⏱️ ${st.tick}/${st.mission.maxTicks} cycles</span><span>❌ ${st.errors}</span></div>
+            <div id="fac-stats" class="lab-stats-bar"><span>🎯 <strong>${st.mission.goalCount}</strong> pièces</span><span>📦 ${st.delivered}/${st.mission.goalCount}</span><span>⏱️ ${st.tick}/${st.mission.maxTicks} cycles</span><span>❌ ${st.errors}</span></div>
             <div id="fac-status" class="lab-status-bar">${st.statusMsg}</div>
           </div>
 
           <div class="lab-side-col">
-            ${this.renderConfigPanelHtml()}
+            <div id="fac-config-wrap">${this.renderConfigPanelHtml()}</div>
             <div class="lab-inspector-box">
               <div class="lab-panel-label">🔍 Inspecteur Pas-à-Pas</div>
               <div id="fac-inspector" class="lab-muted">En attente d’une pièce dans un Trieur…</div>
@@ -1016,21 +1022,105 @@ window.Adilou.LabFactory = {
     const onUp = (e) => {
       const target = this.canvasCellAt(e.clientX, e.clientY);
       cleanup();
+      st.eraseMode = false;
       if (moved && target) {
         if (this.placeToolAt(target.x, target.y, toolId)) {
           window.Adilou.Audio?.playPop();
-          st.statusMsg = toolId === 'erase' ? 'Bloc supprimé !' : `${meta.icon} ${meta.name} posé ! Configure ses options à droite ⚙️.`;
-          this.render();
+          st.statusMsg = `${meta.icon} ${meta.name} posé ! Configure ses options à droite ⚙️.`;
+          this.syncPaletteButtons();
+          this.renderConfigPanelOnly();
+          this.syncUI();
         }
       } else {
         st.tool = toolId;
-        this.render();
+        this.syncPaletteButtons();
+        st.statusMsg = `Outil sélectionné : ${meta.icon} ${meta.name}. Glisse-le ou clique une case vide !`;
+        this.syncUI();
       }
     };
     this.dragCleanup = cleanup;
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', cleanup);
+  },
+
+  syncPaletteButtons() {
+    const c = this.container, st = this.state;
+    if (!c) return;
+    c.querySelectorAll('[data-pal-tool]').forEach(b => {
+      b.classList.toggle('active', !st.eraseMode && b.dataset.palTool === st.tool);
+    });
+    const er = c.querySelector('#fac-erase-btn');
+    if (er) {
+      er.classList.toggle('active', st.eraseMode);
+      const sm = er.querySelector('small');
+      if (sm) sm.textContent = st.eraseMode ? 'Gomme ON' : 'Gomme';
+    }
+    if (this.canvas) {
+      this.canvas.style.cursor = st.eraseMode ? 'not-allowed' : 'crosshair';
+    }
+  },
+
+  renderConfigPanelOnly() {
+    const wrap = this.container?.querySelector('#fac-config-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = this.renderConfigPanelHtml();
+    this.bindConfigPanelEvents();
+  },
+
+  bindConfigPanelEvents() {
+    const c = this.container, st = this.state;
+    const selCell = st.selectedKey ? st.grid[st.selectedKey] : null;
+    if (!selCell) return;
+    c.querySelector('#cfg-delete-btn')?.addEventListener('click', () => {
+      delete st.grid[st.selectedKey]; st.selectedKey = null;
+      this.renderConfigPanelOnly(); this.syncUI();
+    });
+    c.querySelectorAll('[data-cfg-dir]').forEach(b => b.addEventListener('click', () => {
+      selCell.dir = Number(b.dataset.cfgDir); window.Adilou.Audio?.playPop();
+      this.renderConfigPanelOnly();
+    }));
+    c.querySelector('#cfg-belt-speed')?.addEventListener('change', (e) => { selCell.beltSpeed = e.target.value; });
+    c.querySelectorAll('[data-cfg-col]').forEach(b => b.addEventListener('click', () => {
+      selCell.paintColor = b.dataset.cfgCol; this.renderConfigPanelOnly();
+    }));
+    c.querySelector('#cfg-paint-filter')?.addEventListener('change', (e) => { selCell.paintFilter = e.target.value; });
+    c.querySelector('#cfg-shape-mode')?.addEventListener('change', (e) => { selCell.shapeMode = e.target.value; });
+    c.querySelector('#cfg-split-mode')?.addEventListener('change', (e) => { selCell.splitMode = e.target.value; });
+    c.querySelector('#cfg-repair-mode')?.addEventListener('change', (e) => { selCell.repairMode = e.target.value; });
+
+    if (selCell.type === 'sorter') {
+      selCell.rules = selCell.rules || [];
+      c.querySelectorAll('[data-cmode]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.cmode === 'js' && (selCell.codeMode || 'blocks') === 'blocks') {
+          selCell.jsCode = this.generateJsFromRules(selCell.rules, selCell.elseAction || 'tout_droit');
+        }
+        selCell.codeMode = b.dataset.cmode; this.renderConfigPanelOnly();
+      }));
+      c.querySelector('#fac-add-rule')?.addEventListener('click', () => {
+        selCell.rules.push({ prop: 'couleur', op: '==', val: 'red', action: 'droite' });
+        this.renderConfigPanelOnly();
+      });
+      c.querySelector('#fac-else-select')?.addEventListener('change', (e) => { selCell.elseAction = e.target.value; this.syncUI(); });
+      c.querySelectorAll('[data-del-rule]').forEach(b => b.addEventListener('click', () => {
+        selCell.rules.splice(Number(b.dataset.delRule), 1); this.renderConfigPanelOnly();
+      }));
+      c.querySelectorAll('[data-add-and]').forEach(b => b.addEventListener('click', () => {
+        const r = selCell.rules[Number(b.dataset.addAnd)]; r.prop2 = 'couleur'; r.val2 = 'red'; this.renderConfigPanelOnly();
+      }));
+      c.querySelectorAll('.fac-rule-row').forEach(row => {
+        const idx = Number(row.dataset.ruleIdx);
+        row.querySelectorAll('[data-rf]').forEach(sel => sel.addEventListener('change', (e) => {
+          const f = sel.dataset.rf; selCell.rules[idx][f] = e.target.value;
+          if (f === 'prop' || f === 'prop2') {
+            const vf = f === 'prop' ? 'val' : 'val2';
+            selCell.rules[idx][vf] = e.target.value === 'couleur' ? 'red' : e.target.value === 'forme' ? 'circle' : e.target.value === 'qualite' ? 'defect' : e.target.value === 'compteur_pair' ? 'oui' : '0';
+            this.renderConfigPanelOnly();
+          } else this.syncUI();
+        }));
+      });
+      c.querySelector('#fac-js-editor')?.addEventListener('input', (e) => { selCell.jsCode = e.target.value; });
+    }
   },
 
   bindEvents() {
@@ -1040,7 +1130,6 @@ window.Adilou.LabFactory = {
     c.querySelector('#fac-mission-select')?.addEventListener('change', (e) => { this.state = this.createState(Number(e.target.value), st.tier, null); this.render(); });
     c.querySelector('#fac-rand-btn')?.addEventListener('click', () => { this.state = this.createState(1, st.tier, Date.now() & 0xffffff); this.render(); });
 
-    // Palette drag-and-drop (works mouse & touch)
     c.querySelectorAll('[data-pal-tool]').forEach(b => {
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -1048,11 +1137,30 @@ window.Adilou.LabFactory = {
       });
     });
 
-    c.querySelector('#fac-rotate-btn')?.addEventListener('click', () => { st.dir = (st.dir + 1) % 4; this.render(); });
-    c.querySelector('#fac-ghost-btn')?.addEventListener('click', () => { st.showGhost = !st.showGhost; this.render(); });
-    c.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => { st.speed = Number(b.dataset.spd); this.render(); }));
+    c.querySelector('#fac-erase-btn')?.addEventListener('click', () => {
+      st.eraseMode = !st.eraseMode;
+      window.Adilou.Audio?.playPop();
+      this.syncPaletteButtons();
+      st.statusMsg = st.eraseMode
+        ? '🗑️ Mode Gomme ACTIF : clique sur chaque bloc à supprimer (re-clique Gomme ou un bloc pour arrêter).'
+        : 'Mode Gomme désactivé.';
+      this.syncUI();
+    });
 
-    // Canvas click / drag-move existing machine / drag-draw belts
+    c.querySelector('#fac-rotate-btn')?.addEventListener('click', () => {
+      st.dir = (st.dir + 1) % 4;
+      const sm = c.querySelector('#fac-rotate-btn small');
+      if (sm) sm.textContent = this.DIRS[st.dir].name;
+    });
+    c.querySelector('#fac-ghost-btn')?.addEventListener('click', () => {
+      st.showGhost = !st.showGhost;
+      c.querySelector('#fac-ghost-btn')?.classList.toggle('active', st.showGhost);
+    });
+    c.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => {
+      st.speed = Number(b.dataset.spd);
+      c.querySelectorAll('[data-spd]').forEach(x => x.classList.toggle('active', Number(x.dataset.spd) === st.speed));
+    }));
+
     this.canvas?.addEventListener('pointerdown', (e) => {
       const startCell = this.canvasCellAt(e.clientX, e.clientY);
       if (!startCell || this.isFixed(startCell.x, startCell.y)) return;
@@ -1062,10 +1170,15 @@ window.Adilou.LabFactory = {
       let lastCell = startCell;
       let dragged = false;
 
-      if (st.tool === 'erase') {
-        this.placeToolAt(startCell.x, startCell.y, 'erase');
-        window.Adilou.Audio?.playPop();
-        this.render();
+      // Persistent Eraser Mode: delete clicked block and stay in eraseMode!
+      if (st.eraseMode) {
+        if (existing) {
+          this.placeToolAt(startCell.x, startCell.y, 'erase');
+          window.Adilou.Audio?.playPop();
+          st.statusMsg = '🗑️ Bloc effacé ! Clique un autre bloc pour continuer, ou clique Gomme / un outil pour arrêter.';
+          this.renderConfigPanelOnly();
+          this.syncUI();
+        }
         return;
       }
 
@@ -1104,8 +1217,10 @@ window.Adilou.LabFactory = {
             delete st.grid[startKey];
             st.selectedKey = endKey;
             window.Adilou.Audio?.playPop();
-            this.render(); return;
           }
+          this.renderConfigPanelOnly();
+          this.syncUI();
+          return;
         }
         if (!dragged) {
           if (existing) {
@@ -1115,9 +1230,8 @@ window.Adilou.LabFactory = {
             this.placeToolAt(startCell.x, startCell.y, st.tool);
             window.Adilou.Audio?.playPop();
           }
-          this.render();
-        } else {
-          this.render();
+          this.renderConfigPanelOnly();
+          this.syncUI();
         }
       };
       this.dragCleanup = cleanup;
@@ -1130,49 +1244,12 @@ window.Adilou.LabFactory = {
     c.querySelector('#fac-step-btn')?.addEventListener('click', () => { st.running = false; this.tickAccum = 0; this.stepTick(); });
     c.querySelector('#fac-reset-btn')?.addEventListener('click', () => this.resetSim());
     c.querySelector('#fac-hint-btn')?.addEventListener('click', () => this.applyHint());
-    c.querySelector('#fac-clear-btn')?.addEventListener('click', () => { this.resetSim(); st.grid = {}; st.selectedKey = null; this.render(); });
+    c.querySelector('#fac-clear-btn')?.addEventListener('click', () => {
+      this.resetSim(); st.grid = {}; st.selectedKey = null;
+      this.renderConfigPanelOnly(); this.syncUI();
+    });
 
-    // Per-block config panel events
-    const selCell = st.selectedKey ? st.grid[st.selectedKey] : null;
-    if (selCell) {
-      c.querySelector('#cfg-delete-btn')?.addEventListener('click', () => {
-        delete st.grid[st.selectedKey]; st.selectedKey = null; this.render();
-      });
-      c.querySelectorAll('[data-cfg-dir]').forEach(b => b.addEventListener('click', () => {
-        selCell.dir = Number(b.dataset.cfgDir); window.Adilou.Audio?.playPop(); this.render();
-      }));
-      c.querySelector('#cfg-belt-speed')?.addEventListener('change', (e) => { selCell.beltSpeed = e.target.value; this.render(); });
-      c.querySelectorAll('[data-cfg-col]').forEach(b => b.addEventListener('click', () => { selCell.paintColor = b.dataset.cfgCol; this.render(); }));
-      c.querySelector('#cfg-paint-filter')?.addEventListener('change', (e) => { selCell.paintFilter = e.target.value; this.render(); });
-      c.querySelector('#cfg-shape-mode')?.addEventListener('change', (e) => { selCell.shapeMode = e.target.value; this.render(); });
-      c.querySelector('#cfg-split-mode')?.addEventListener('change', (e) => { selCell.splitMode = e.target.value; this.render(); });
-      c.querySelector('#cfg-repair-mode')?.addEventListener('change', (e) => { selCell.repairMode = e.target.value; this.render(); });
-
-      if (selCell.type === 'sorter') {
-        selCell.rules = selCell.rules || [];
-        c.querySelectorAll('[data-cmode]').forEach(b => b.addEventListener('click', () => {
-          if (b.dataset.cmode === 'js' && (selCell.codeMode || 'blocks') === 'blocks') {
-            selCell.jsCode = this.generateJsFromRules(selCell.rules, selCell.elseAction || 'tout_droit');
-          }
-          selCell.codeMode = b.dataset.cmode; this.render();
-        }));
-        c.querySelector('#fac-add-rule')?.addEventListener('click', () => { selCell.rules.push({ prop: 'couleur', op: '==', val: 'red', action: 'droite' }); this.render(); });
-        c.querySelector('#fac-else-select')?.addEventListener('change', (e) => { selCell.elseAction = e.target.value; this.syncUI(); });
-        c.querySelectorAll('[data-del-rule]').forEach(b => b.addEventListener('click', () => { selCell.rules.splice(Number(b.dataset.delRule), 1); this.render(); }));
-        c.querySelectorAll('[data-add-and]').forEach(b => b.addEventListener('click', () => { const r = selCell.rules[Number(b.dataset.addAnd)]; r.prop2 = 'couleur'; r.val2 = 'red'; this.render(); }));
-        c.querySelectorAll('.fac-rule-row').forEach(row => {
-          const idx = Number(row.dataset.ruleIdx);
-          row.querySelectorAll('[data-rf]').forEach(sel => sel.addEventListener('change', (e) => {
-            const f = sel.dataset.rf; selCell.rules[idx][f] = e.target.value;
-            if (f === 'prop' || f === 'prop2') {
-              const vf = f === 'prop' ? 'val' : 'val2';
-              selCell.rules[idx][vf] = e.target.value === 'couleur' ? 'red' : e.target.value === 'forme' ? 'circle' : e.target.value === 'qualite' ? 'defect' : e.target.value === 'compteur_pair' ? 'oui' : '0';
-              this.render();
-            } else this.syncUI();
-          }));
-        });
-        c.querySelector('#fac-js-editor')?.addEventListener('input', (e) => { selCell.jsCode = e.target.value; });
-      }
-    }
+    this.bindConfigPanelEvents();
+    this.syncPaletteButtons();
   }
 };
