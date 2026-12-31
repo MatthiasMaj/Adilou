@@ -373,7 +373,21 @@ window.Adilou.Config = {
     { id: 'premier_puzzle', name: 'Premier Puzzle', emoji: '🧩', desc: 'Assemble ton 1er puzzle' },
     { id: 'maitre_puzzle', name: 'Maître du Puzzle', emoji: '🖼️', desc: 'Assemble 5 puzzles différents' },
     { id: 'champion_puzzle', name: 'Défi Géant', emoji: '👑', desc: 'Termine un puzzle de 70 ou 100 pièces' },
-    { id: 'architecte_3d', name: 'Architecte 3D', emoji: '🏰', desc: 'Réussis 3 défis dans AdilouCraft 3D' }
+    { id: 'architecte_3d', name: 'Architecte 3D', emoji: '🏰', desc: 'Réussis 3 défis dans AdilouCraft 3D' },
+    { id: 'lab_usine', name: 'Chef d’Usine', emoji: '🏭', desc: 'Réussis une mission dans L’Usine d’Adilou' },
+    { id: 'lab_elec', name: 'Ingénieur Élec', emoji: '🔌', desc: 'Réussis un défi du Labo Électronique' },
+    { id: 'lab_ia', name: 'Dompteur d’IA', emoji: '🧠', desc: 'Entraîne une IA dans L’Atelier IA' },
+    { id: 'lab_rover', name: 'Pilote de Rover', emoji: '🤖', desc: 'Guide le Rover autonome vers sa balise' },
+    { id: 'lab_cyber', name: 'Agent Cyber', emoji: '🔐', desc: 'Réussis une mission Chasse aux Bugs ou Cyber' },
+    { id: 'lab_master', name: 'Génie du Futur', emoji: '🚀', desc: 'Réussis 10 missions dans le Labo des Inventeurs' }
+  ],
+
+  LAB_TIERS: [
+    { id: 'gs_cp', label: 'GS / CP', emoji: '🐣', desc: 'Découverte visuelle & séquences' },
+    { id: 'ce1_ce2', label: 'CE1 / CE2', emoji: '🦊', desc: 'Boucles, tri & circuits simples' },
+    { id: 'cm1_cm2', label: 'CM1 / CM2', emoji: '🦅', desc: 'Conditions, binaire & capteurs' },
+    { id: '6e_5e', label: '6ᵉ / 5ᵉ', emoji: '🧠', desc: 'Variables, portes logiques & IA' },
+    { id: '4e_3e', label: '4ᵉ / 3ᵉ+', emoji: '🚀', desc: 'Code JS libre, microcontrôleur & PID' }
   ],
 
   MASCOT_LINES: {
@@ -422,5 +436,11 @@ window.Adilou.Config = {
 
   getKingdomSeason(id) {
     return this.KINGDOM_SEASONS.find(s => s.id === id) || this.KINGDOM_SEASONS[0];
+  },
+
+  getDefaultLabTier(levelId) {
+    if (['PS', 'MS', 'GS', 'CP'].includes(levelId)) return 'gs_cp';
+    if (['CE1', 'CE2'].includes(levelId)) return 'ce1_ce2';
+    return 'cm1_cm2';
   }
 };

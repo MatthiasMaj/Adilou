@@ -30,18 +30,21 @@ window.Adilou.App = {
           else window.Adilou.Exercises.start(window.Adilou.Exercises.state.subject);
         }
         else if (this.currentScreen === 'notebook') window.Adilou.Notebook.render();
+        else if (this.currentScreen === 'lab') window.Adilou.Lab?.onProfileLevelChange();
       });
     }
 
     document.getElementById('hud-home-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       window.Adilou.Minigames.stopLoops();
+      window.Adilou.Lab?.stopLoops();
       window.Adilou.Village.open();
     });
 
     document.getElementById('hud-notebook-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       window.Adilou.Minigames.stopLoops();
+      window.Adilou.Lab?.stopLoops();
       window.Adilou.Notebook.open('progress');
     });
 
@@ -80,6 +83,7 @@ window.Adilou.App = {
     document.getElementById('hud-switch-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       window.Adilou.Minigames.stopLoops();
+      window.Adilou.Lab?.stopLoops();
       this.profileView = 'list';
       this.showScreen('profiles');
       this.renderProfiles();
@@ -115,6 +119,7 @@ window.Adilou.App = {
     this.currentScreen = name;
     document.body.classList.remove('puzzle-fullscreen');
     if (name !== 'kingdom') window.Adilou.Kingdom?.stop();
+    if (name !== 'lab') window.Adilou.Lab?.stopLoops();
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`)?.classList.add('active');
 

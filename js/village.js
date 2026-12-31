@@ -21,6 +21,8 @@ window.Adilou.Village = {
     const kingdom = window.Adilou.Storage.getKingdom();
     const kTotals = window.Adilou.Kingdom.getTotals(kingdom.buildings);
     const kNpcs = window.Adilou.Kingdom.getUnlockedNpcCount(kingdom.buildings);
+    const labCompleted = (window.Adilou.Storage.getLab().completed || []).length;
+    const labTotal = window.Adilou.Lab ? window.Adilou.Lab.TOTAL_MISSIONS : 32;
     const subjectCards = window.Adilou.Config.SUBJECTS.map(subj => {
       const stat = profile.stats[`${level.id}_${subj.id}`];
       const sessions = stat ? stat.sessions : 0;
@@ -88,8 +90,8 @@ window.Adilou.Village = {
         </div>
 
         <div class="village-rewards-guide" aria-label="Où gagner des étoiles et des soleils">
-          <span class="vrg-item vrg-stars"><strong>⭐ Étoiles</strong> : Exercices &amp; Défi du Jour</span>
-          <span class="vrg-item vrg-coins"><strong>☀️ Soleils</strong> : Exercices, Puzzles, AdilouCraft &amp; Ballons</span>
+          <span class="vrg-item vrg-stars"><strong>⭐ Étoiles</strong> : Exercices, Défi du Jour &amp; Labo Tech</span>
+          <span class="vrg-item vrg-coins"><strong>☀️ Soleils</strong> : Exercices, Puzzles, AdilouCraft, Labo Tech &amp; Ballons</span>
           <span class="vrg-item vrg-spend"><strong>🏰 Royaume</strong> : Dépense ☀️ &amp; débloque avec ⭐</span>
         </div>
 
@@ -121,6 +123,31 @@ window.Adilou.Village = {
             <span class="building-cta" style="background:#ec4899;">Jouer !</span>
             <div class="building-stars">🎉 4 activités amusantes</div>
           </button>
+
+          <button type="button" class="village-building b-lab" id="open-lab-btn">
+            <span class="building-badge" style="background:#0ea5e9;">${labCompleted}/${labTotal} missions</span>
+            <div class="b-lab-row">
+              <div class="building-art b-lab-art">🔬</div>
+              <div class="b-lab-body">
+                <h2 class="building-title">Le Labo des Inventeurs</h2>
+                <p class="building-sub">Code, Électronique, Usine, IA, Rover &amp; Cyber — de la GS à la 3ᵉ+</p>
+                <div class="b-lab-pills">
+                  <span>🏭 Usine</span>
+                  <span>🔌 Élec</span>
+                  <span>🧠 IA</span>
+                  <span>🤖 Rover</span>
+                  <span>🔐 Cyber</span>
+                </div>
+              </div>
+              <div class="b-lab-cta-col">
+                <div class="building-rewards">
+                  <span class="br-chip br-star">+1 ⭐</span>
+                  <span class="br-chip br-coin">+20–25 ☀️</span>
+                </div>
+                <span class="building-cta" style="background:#0ea5e9;">Explorer le Labo !</span>
+              </div>
+            </div>
+          </button>
         </div>
 
         <div class="village-footer-tip">
@@ -145,6 +172,11 @@ window.Adilou.Village = {
     document.getElementById('open-minigames-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       window.Adilou.Minigames.open();
+    });
+
+    document.getElementById('open-lab-btn')?.addEventListener('click', () => {
+      window.Adilou.Audio.playClick();
+      window.Adilou.Lab?.open();
     });
 
     document.getElementById('open-daily-btn')?.addEventListener('click', () => {

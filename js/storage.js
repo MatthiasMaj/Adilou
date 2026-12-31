@@ -67,6 +67,15 @@ window.Adilou.Storage = {
     if (!Array.isArray(p.kingdom.claimedQuests)) {
       p.kingdom.claimedQuests = [];
     }
+    if (!p.lab || typeof p.lab !== 'object') {
+      p.lab = { completed: [], tier: null };
+    }
+    if (!Array.isArray(p.lab.completed)) {
+      p.lab.completed = [];
+    }
+    if (p.lab.tier !== null && !['gs_cp', 'ce1_ce2', 'cm1_cm2', '6e_5e', '4e_3e'].includes(p.lab.tier)) {
+      p.lab.tier = null;
+    }
     return p;
   },
 
@@ -123,6 +132,7 @@ window.Adilou.Storage = {
       totalSessions: 0,
       puzzlesDone: {},
       voxelWorld: { seed: 42, edits: {}, missionsDone: [], mode: 'creative', monsters: false, bag: null, home: null },
+      lab: { completed: [], tier: null },
       kingdom: {
         buildings: { chateau: 1 },
         timeMode: 'day',
@@ -513,5 +523,66 @@ window.Adilou.Storage = {
         p.stickers.push('collectionneur');
       }
     });
+  },
+
+  getLab() {
+    const p = this.getActiveProfile();
+    if (!p) return { completed: [], tier: null };
+    this.ensureMigrations(p);
+    return p.lab;
+  },
+
+  setLabTier(tierId) {
+    if (!['gs_cp', 'ce1_ce2', 'cm1_cm2', '6e_5e', '4e_3e'].includes(tierId)) return;
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      p.lab.tier = tierId;
+    });
+  },
+
+  completeLabMission(missionId, category, rewardCoins = 20, rewardStars = 1) {
+    let isFirstTime = false;
+    const newlyUnlocked = [];
+    let coins = 0;
+    let stars = 0;
+
+    this.updateActive(p => {
+      this.ensureMigrations(p);
+      if (p.lab.completed.includes(missionId)) {
+        isFirstTime = false;
+        return;
+      }
+      isFirstTime = true;
+      coins = rewardCoins;
+      stars = rewardStars;
+      p.lab.completed.push(missionId);
+      p.coins = (p.coins || 0) + coins;
+      p.stars = (p.stars || 0) + stars;
+
+      const tryUnlock = id => {
+        if (!p.stickers.includes(id)) {
+          p.stickers.push(id);
+          newlyUnlocked.push(id);
+        }
+      };
+
+      const catMap = {
+        factory: 'lab_usine',
+        electronics: 'lab_elec',
+        ai: 'lab_ia',
+        rover: 'lab_rover',
+        cyber: 'lab_cyber'
+      };
+      if (catMap[category]) tryUnlock(catMap[category]);
+      if (p.lab.completed.length >= 10) tryUnlock('lab_master');
+      if (p.stars >= 10) tryUnlock('collection_etoiles_10');
+      if (p.stars >= 25) tryUnlock('collection_etoiles_25');
+      if (p.stars >= 50) tryUnlock('etoiles_50');
+      if (p.stars >= 100) tryUnlock('etoiles_100');
+      if (p.coins >= 100) tryUnlock('collection_soleils_100');
+      if (p.stickers.length >= 15) tryUnlock('collectionneur');
+    });
+
+    return { isFirstTime, newlyUnlocked, coins, stars };
   }
 };

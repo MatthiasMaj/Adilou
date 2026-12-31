@@ -87,8 +87,8 @@ window.Adilou.Minigames = {
           <div class="arcade-card">
             <div class="arcade-icon" style="background:#dcfce7;">⛏️</div>
             <h2>AdilouCraft 3D</h2>
-            <p>Explore ton île avec sa cabane et sa grotte au clavier/souris ou au tactile : 20 blocs, nage, vol et défis !</p>
-            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • 20 blocs • Monde 3D sauvegardé</span>
+            <p>Explore ton île au clavier/souris ou au tactile : 43 blocs, Craft, Four, Redstone &amp; Robot-Code !</p>
+            <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • 43 blocs • Craft, Redstone &amp; Robot-Code</span>
             <button type="button" class="btn btn-orange btn-lg" id="play-voxel-btn">Construire !</button>
           </div>
         </div>
