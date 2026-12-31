@@ -65,6 +65,9 @@ window.Adilou.Audio = {
   },
 
   ensureCtx() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (_) {}
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -181,8 +184,8 @@ window.Adilou.Audio = {
         .trim();
       if (!clean) return;
 
-      // Cancel stale speech cleanly; keep speak() synchronous on explicit taps (force=true) for iOS Safari!
-      if (ss.speaking || ss.pending) {
+      // Cancel only when actively speaking (avoid dropping first tap on iOS WebKit)
+      if (ss.speaking) {
         try { ss.cancel(); } catch (_) {}
       }
       if (typeof ss.resume === 'function') {
@@ -191,8 +194,12 @@ window.Adilou.Audio = {
 
       const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = 'fr-FR';
-      const v = this.frVoice || this.pickFrenchVoice();
-      if (v) utter.voice = v;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+      // On iOS WebKit (Safari & Brave), omitting utter.voice avoids the silent-voice bug!
+      if (!isIOS) {
+        const v = this.frVoice || this.pickFrenchVoice();
+        if (v) utter.voice = v;
+      }
       utter.rate = 0.96;
       utter.pitch = 1.04;
       utter.volume = 1;
@@ -216,9 +223,11 @@ window.Adilou.Audio = {
             const count = (ss.getVoices ? ss.getVoices() : []).length;
             const frCount = (ss.getVoices ? ss.getVoices() : []).filter(x => /^fr/i.test(x.lang)).length;
             window.Adilou.App?.toast(
-              frCount === 0
-                ? `Aucune voix française installée sur ce téléphone (${count} voix).`
-                : `La voix ne démarre pas — vérifie le volume multimédia ou essaie Chrome/Safari.`
+              isIOS
+                ? 'Sur iPhone : désactive le mode Silencieux (bouton latéral) et monte le volume !'
+                : (frCount === 0
+                  ? `Aucune voix française installée sur ce téléphone (${count} voix).`
+                  : `La voix ne démarre pas — vérifie le volume multimédia ou essaie Chrome/Safari.`)
             );
           }
         }, 900);
