@@ -4,140 +4,15 @@ window.Adilou.LabElectronics = {
   tab: 'breadboard', // 'breadboard' | 'logic' | 'mcu'
   container: null,
   mcuTimer: null,
+  rafId: null,
+  animTime: 0,
+  lastFrameAt: 0,
 
-  // ---------------- TAB A: BREADBOARD ----------------
   BB_COLS: 8,
   BB_ROWS: 5,
   BB_PLUS: { x: 0, y: 1 },
   BB_MINUS: { x: 0, y: 3 },
-  BB_MISSIONS: [
-    {
-      id: 'elec_p1', tier: 'ce1_ce2', title: '1. Allumer une LED protégée',
-      desc: 'Relie + à − en série avec une Résistance (330Ω) et une LED pour éviter le court-circuit !',
-      example: {
-        '1,1': { type: 'wire' }, '2,1': { type: 'resistor' }, '3,1': { type: 'wire' }, '4,1': { type: 'led' },
-        '4,2': { type: 'wire' }, '4,3': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' }
-      },
-      check: (sim) => sim.ledsOn >= 1 && !sim.shortCircuit && !sim.unprotectedLed
-    },
-    {
-      id: 'elec_p2', tier: 'ce1_ce2', title: '2. Lampe à Interrupteur',
-      desc: 'Ajoute un Interrupteur fermé (ON) dans ton circuit protégé avec une LED.',
-      example: {
-        '1,1': { type: 'switch', closed: true }, '2,1': { type: 'resistor' }, '3,1': { type: 'led' },
-        '3,2': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' }
-      },
-      check: (sim, grid) => sim.ledsOn >= 1 && !sim.shortCircuit && !sim.unprotectedLed && Object.values(grid).some(c => c.type === 'switch')
-    },
-    {
-      id: 'elec_p3', tier: 'cm1_cm2', title: '3. Circuit en Dérivation (2 LEDs)',
-      desc: 'Crée deux branches parallèles pour allumer 2 LEDs protégées en même temps !',
-      example: {
-        '1,1': { type: 'wire' }, '2,1': { type: 'resistor' }, '3,1': { type: 'led' },
-        '3,2': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' },
-        '4,1': { type: 'wire' }, '5,1': { type: 'resistor' }, '6,1': { type: 'led' },
-        '6,2': { type: 'wire' }, '6,3': { type: 'wire' }, '5,3': { type: 'wire' }, '4,3': { type: 'wire' }
-      },
-      check: (sim) => sim.ledsOn >= 2 && !sim.shortCircuit && !sim.unprotectedLed
-    },
-    {
-      id: 'elec_p4', tier: '6e_5e', title: '4. Veilleuse Automatique (LDR)',
-      desc: 'Place une Photorésistance (☀️ LDR) en série avec une LED : le courant change avec la lumière !',
-      example: {
-        '1,1': { type: 'ldr' }, '2,1': { type: 'resistor' }, '3,1': { type: 'led' },
-        '3,2': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' }
-      },
-      check: (sim, grid) => sim.ledsOn >= 1 && !sim.shortCircuit && Object.values(grid).some(c => c.type === 'ldr')
-    }
-  ],
-  bbState: {
-    missionIndex: 0,
-    tool: 'wire',
-    light: 65,
-    grid: {
-      '1,1': { type: 'wire' }, '2,1': { type: 'resistor' }, '3,1': { type: 'wire' }, '4,1': { type: 'led' },
-      '4,2': { type: 'wire' }, '4,3': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' }
-    }
-  },
 
-  // ---------------- TAB B: LOGIC & 7-SEGMENT ----------------
-  LOGIC_MISSIONS: [
-    {
-      id: 'elec_l1', tier: 'cm1_cm2', title: '1. Porte NON avec une NAND',
-      desc: 'Réalise S = NON(A) en choisissant la bonne porte logique (astuce : NAND(A, A) = NON A).',
-      inputs: ['A'],
-      slots: [{ id: 'G1', label: 'Porte G1', opts: ['NAND', 'AND', 'OR', 'XOR'], inA: 'A', inB: 'A' }],
-      outLabel: 'S = NON A',
-      expected: (i) => ({ S: i.A ? 0 : 1 }),
-      evalOut: (g, i) => ({ S: window.Adilou.LabElectronics.evalGate(g.G1, i.A, i.A) }),
-      example: { G1: 'NAND' }
-    },
-    {
-      id: 'elec_l2', tier: '6e_5e', title: '2. Porte ET avec 2 NAND',
-      desc: 'Combine deux portes NAND : G1 = NAND(A, B), puis G2 inverse G1 pour fabriquer un ET !',
-      inputs: ['A', 'B'],
-      slots: [
-        { id: 'G1', label: 'G1 (A, B)', opts: ['NAND', 'OR', 'XOR', 'AND'], inA: 'A', inB: 'B' },
-        { id: 'G2', label: 'G2 (G1, G1)', opts: ['NAND', 'OR', 'XOR', 'AND'], inA: 'G1', inB: 'G1' }
-      ],
-      outLabel: 'S = A ET B',
-      expected: (i) => ({ S: (i.A && i.B) ? 1 : 0 }),
-      evalOut: (g, i) => {
-        const g1 = window.Adilou.LabElectronics.evalGate(g.G1, i.A, i.B);
-        return { S: window.Adilou.LabElectronics.evalGate(g.G2, g1, g1) };
-      },
-      example: { G1: 'NAND', G2: 'NAND' }
-    },
-    {
-      id: 'elec_l3', tier: '6e_5e', title: '3. Demi-Additionneur Binaire',
-      desc: 'Cœur d’un processeur : calcule Somme (A ⊕ B) et Retenue (A · B) en binaire !',
-      inputs: ['A', 'B'],
-      slots: [
-        { id: 'G1', label: 'Somme S', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'A', inB: 'B' },
-        { id: 'G2', label: 'Retenue R', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'A', inB: 'B' }
-      ],
-      outLabel: 'S (somme), R (retenue)',
-      expected: (i) => ({ S: i.A ^ i.B, R: (i.A & i.B) }),
-      evalOut: (g, i) => ({
-        S: window.Adilou.LabElectronics.evalGate(g.G1, i.A, i.B),
-        R: window.Adilou.LabElectronics.evalGate(g.G2, i.A, i.B)
-      }),
-      example: { G1: 'XOR', G2: 'AND' }
-    },
-    {
-      id: 'elec_l4', tier: '4e_3e', title: '4. Alarme (A OU B) ET (NON C)',
-      desc: 'L’alarme sonne si la porte A OU la fenêtre B s’ouvre, ET si l’alarme n’est PAS désactivée (C=0).',
-      inputs: ['A', 'B', 'C'],
-      slots: [
-        { id: 'G1', label: 'G1 (A, B)', opts: ['OR', 'AND', 'XOR', 'NAND'], inA: 'A', inB: 'B' },
-        { id: 'G2', label: 'G2 (C, C)', opts: ['NAND', 'OR', 'AND', 'XOR'], inA: 'C', inB: 'C' },
-        { id: 'G3', label: 'G3 (G1, G2)', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'G1', inB: 'G2' }
-      ],
-      outLabel: 'Alarme S',
-      expected: (i) => ({ S: ((i.A || i.B) && !i.C) ? 1 : 0 }),
-      evalOut: (g, i) => {
-        const g1 = window.Adilou.LabElectronics.evalGate(g.G1, i.A, i.B);
-        const g2 = window.Adilou.LabElectronics.evalGate(g.G2, i.C, i.C);
-        return { S: window.Adilou.LabElectronics.evalGate(g.G3, g1, g2) };
-      },
-      example: { G1: 'OR', G2: 'NAND', G3: 'AND' }
-    }
-  ],
-  logicState: {
-    missionIndex: 0,
-    inputs: { A: 0, B: 0, C: 0 },
-    gates: { G1: 'AND', G2: 'OR', G3: 'OR' },
-    binA: 5,
-    binB: 4,
-    binTargetIndex: 0
-  },
-  BIN_TARGETS: [
-    { val: 9, label: 'Affiche 9 en binaire (A + B = 9)' },
-    { val: 13, label: 'Affiche 13 (D en hexa) : A + B = 13' },
-    { val: 15, label: 'Affiche 15 (1111 = F) : A + B = 15' }
-  ],
-
-  // ---------------- TAB C: MICROCONTROLLER ----------------
   MCU_ICONS: {
     blank: '0000000000000000000000000',
     ok:    '0000000001000100101000100',
@@ -147,54 +22,16 @@ window.Adilou.LabElectronics = {
     hot:   '1010101010101010101010101',
     cold:  '0010010101011101010100100'
   },
-  MCU_MISSIONS: [
-    {
-      id: 'elec_m1', tier: 'cm1_cm2', title: '1. Radar de Recul Ultrason',
-      desc: 'Si la distance < 25 cm → LED D1 (Rouge) ON, D3 (Vert) OFF, icône "alert". Sinon D3 ON et "ok" !',
-      code: `if (api.distance() < 25) {\n  api.led('D1', 1); api.led('D2', 0); api.led('D3', 0);\n  api.matrix('alert'); api.beep(660);\n} else {\n  api.led('D1', 0); api.led('D2', 0); api.led('D3', 1);\n  api.matrix('ok');\n}`,
-      validate: (run) => {
-        const near = run({ dist: 15, temp: 22, a: false, b: false });
-        const far = run({ dist: 60, temp: 22, a: false, b: false });
-        return near.pins.D1 === 1 && near.pins.D3 === 0 && far.pins.D3 === 1 && far.pins.D1 === 0;
-      }
-    },
-    {
-      id: 'elec_m2', tier: '6e_5e', title: '2. Barrière Automatique (Servo)',
-      desc: 'Ouvre le servo à 90° quand distance < 30 cm OU bouton A appuyé, sinon ferme-le à 0°.',
-      code: `if (api.distance() < 30 || api.btnA()) {\n  api.servo(90);\n  api.led('D3', 1); api.led('D1', 0);\n  api.matrix('arrow');\n} else {\n  api.servo(0);\n  api.led('D3', 0); api.led('D1', 1);\n  api.matrix('ok');\n}`,
-      validate: (run) => {
-        const openD = run({ dist: 18, temp: 22, a: false, b: false });
-        const openA = run({ dist: 80, temp: 22, a: true, b: false });
-        const closed = run({ dist: 80, temp: 22, a: false, b: false });
-        return openD.servo >= 80 && openA.servo >= 80 && closed.servo <= 15;
-      }
-    },
-    {
-      id: 'elec_m3', tier: '4e_3e', title: '3. Thermostat Intelligent',
-      desc: 'temp ≥ 28°C → D1 Rouge + servo 150° ; 20..27°C → D2 Jaune + servo 90° ; < 20°C → D3 Vert + servo 20°.',
-      code: `const t = api.temp();\nif (t >= 28) {\n  api.led('D1', 1); api.led('D2', 0); api.led('D3', 0);\n  api.servo(150); api.matrix('hot');\n} else if (t >= 20) {\n  api.led('D1', 0); api.led('D2', 1); api.led('D3', 0);\n  api.servo(90); api.matrix('ok');\n} else {\n  api.led('D1', 0); api.led('D2', 0); api.led('D3', 1);\n  api.servo(20); api.matrix('cold');\n}`,
-      validate: (run) => {
-        const hot = run({ dist: 50, temp: 32, a: false, b: false });
-        const mid = run({ dist: 50, temp: 24, a: false, b: false });
-        const cold = run({ dist: 50, temp: 12, a: false, b: false });
-        return hot.pins.D1 === 1 && hot.servo >= 130 && mid.pins.D2 === 1 && cold.pins.D3 === 1 && cold.servo <= 30;
-      }
-    }
-  ],
+
+  bbState: { tier: null, missionNum: 1, customSeed: null, mission: null, tool: 'wire', light: 50, grid: {} },
+  logicState: { tier: null, missionNum: 1, customSeed: null, mission: null, inputs: { A: 0, B: 0, C: 0 }, gates: { G1: 'AND', G2: 'AND', G3: 'AND' }, binA: 5, binB: 4, binTarget: 9 },
   mcuState: {
-    missionIndex: 0,
-    code: '',
-    dist: 45,
-    temp: 22,
-    btnA: false,
-    btnB: false,
-    pins: { D1: 0, D2: 0, D3: 0 },
-    servo: 0,
-    matrix: '0000000000000000000000000',
-    tick: 0,
-    lastBeepAt: 0,
-    error: ''
+    tier: null, missionNum: 1, customSeed: null, mission: null, mode: 'blocks',
+    code: '', dist: 45, temp: 22, btnA: false, btnB: false,
+    pins: { D1: 0, D2: 0, D3: 0 }, servo: 0, matrix: '0000000000000000000000000', tick: 0, error: ''
   },
+
+  getTier() { return window.Adilou.Lab?.getTier() || 'gs_cp'; },
 
   evalGate(type, a, b) {
     a = a ? 1 : 0; b = b ? 1 : 0;
@@ -206,23 +43,251 @@ window.Adilou.LabElectronics = {
     return a ? 0 : 1;
   },
 
-  stop() {
-    if (this.mcuTimer) {
-      clearInterval(this.mcuTimer);
-      this.mcuTimer = null;
+  // ---------------- PROCEDURAL GENERATORS ----------------
+  generateBreadboardMission(tier, num, customSeed = null) {
+    const seedStr = customSeed !== null ? `elec_bb_r_${customSeed}` : `elec_bb_${tier}_${num}`;
+    const rng = window.Adilou.Lab.makeRng(seedStr);
+    const id = customSeed !== null ? `elec_bb_${tier}_rand_${customSeed % 99999}` : `elec_bb_${tier}_${num}`;
+    const numLbl = customSeed !== null ? '🎲 Aléatoire' : `Platine ${num}/10`;
+    const voltage = rng.pick(tier === 'gs_cp' ? [4.5, 6, 9] : [6, 9, 12]);
+    const wantParallel = (tier !== 'gs_cp' && (num % 3 === 0));
+    const wantSwitch = (num % 2 === 0);
+    const wantBuzzer = (tier !== 'gs_cp' && num % 4 === 1);
+    const wantLdr = (['cm1_cm2', '6e_5e', '4e_3e'].includes(tier) && num % 3 === 2);
+
+    const ex = {
+      '1,1': wantSwitch ? { type: 'switch', closed: true } : { type: 'wire' },
+      '2,1': wantLdr ? { type: 'ldr' } : { type: 'resistor' },
+      '3,1': { type: 'resistor' },
+      '4,1': { type: 'led' },
+      '4,2': wantBuzzer ? { type: 'buzzer' } : { type: 'wire' },
+      '4,3': { type: 'wire' }, '3,3': { type: 'wire' }, '2,3': { type: 'wire' }, '1,3': { type: 'wire' }
+    };
+    if (wantParallel) {
+      ex['5,1'] = { type: 'resistor' };
+      ex['6,1'] = { type: 'led' };
+      ex['6,2'] = { type: 'wire' };
+      ex['6,3'] = { type: 'wire' };
+      ex['5,3'] = { type: 'wire' };
     }
+
+    const reqs = [];
+    if (wantParallel) reqs.push('2 LEDs en dérivation');
+    else reqs.push('1 LED protégée (330Ω)');
+    if (wantSwitch) reqs.push('1 interrupteur ON');
+    if (wantBuzzer) reqs.push('1 buzzer');
+    if (wantLdr) reqs.push('1 photorésistance LDR');
+
+    return {
+      id, tier, num, voltage,
+      title: `${numLbl} (${voltage}V)`,
+      desc: `Construis un circuit fermé protégé contenant : ${reqs.join(' + ')} !`,
+      example: ex,
+      check: (sim, grid) => {
+        if (sim.shortCircuit || sim.unprotectedLed) return false;
+        if (sim.ledsOn < (wantParallel ? 2 : 1)) return false;
+        if (wantSwitch && !Object.values(grid).some(c => c.type === 'switch')) return false;
+        if (wantBuzzer && sim.buzzersOn < 1) return false;
+        if (wantLdr && !Object.values(grid).some(c => c.type === 'ldr')) return false;
+        return true;
+      }
+    };
+  },
+
+  generateLogicMission(tier, num, customSeed = null) {
+    const seedStr = customSeed !== null ? `elec_lg_r_${customSeed}` : `elec_lg_${tier}_${num}`;
+    const rng = window.Adilou.Lab.makeRng(seedStr);
+    const id = customSeed !== null ? `elec_lg_${tier}_rand_${customSeed % 99999}` : `elec_lg_${tier}_${num}`;
+    const numLbl = customSeed !== null ? '🎲 Aléatoire' : `Logique ${num}/10`;
+    const binTarget = rng.int(tier === 'gs_cp' ? 2 : 5, tier === 'gs_cp' ? 9 : 15);
+    const evalG = (t, a, b) => window.Adilou.LabElectronics.evalGate(t, a, b);
+
+    if (tier === 'gs_cp' || tier === 'ce1_ce2') {
+      const targetGate = rng.pick(tier === 'gs_cp' ? ['AND', 'OR'] : ['AND', 'OR', 'XOR', 'NAND']);
+      const descMap = {
+        AND: 'S = 1 seulement quand A ET B valent 1.',
+        OR: 'S = 1 quand A OU B (ou les deux) valent 1.',
+        XOR: 'S = 1 quand A et B sont différents.',
+        NAND: 'S = 0 seulement quand A ET B valent 1.'
+      };
+      return {
+        id, tier, num, binTarget, title: `${numLbl} · Porte ${targetGate}`,
+        desc: `Choisis la bonne porte logique pour obtenir : ${descMap[targetGate]}`,
+        inputs: ['A', 'B'],
+        slots: [{ id: 'G1', label: 'Porte G1 (A, B)', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'A', inB: 'B' }],
+        outLabel: `S = ${targetGate}(A, B)`,
+        expected: (i) => ({ S: evalG(targetGate, i.A, i.B) }),
+        evalOut: (g, i) => ({ S: evalG(g.G1, i.A, i.B) }),
+        example: { G1: targetGate }
+      };
+    }
+
+    if (tier === 'cm1_cm2') {
+      if (num % 2 === 0) {
+        return {
+          id, tier, num, binTarget, title: `${numLbl} · NON avec une NAND`,
+          desc: 'Réalise S = NON(A) en choisissant la porte qui inverse A quand ses deux entrées reçoivent A.',
+          inputs: ['A'],
+          slots: [{ id: 'G1', label: 'G1 (A, A)', opts: ['NAND', 'AND', 'OR', 'XOR'], inA: 'A', inB: 'A' }],
+          outLabel: 'S = NON A',
+          expected: (i) => ({ S: i.A ? 0 : 1 }),
+          evalOut: (g, i) => ({ S: evalG(g.G1, i.A, i.A) }),
+          example: { G1: 'NAND' }
+        };
+      }
+      return {
+        id, tier, num, binTarget, title: `${numLbl} · Porte ET avec 2 NAND`,
+        desc: 'Combine deux portes NAND : G1(A,B) puis G2(G1,G1) pour obtenir A ET B !',
+        inputs: ['A', 'B'],
+        slots: [
+          { id: 'G1', label: 'G1 (A, B)', opts: ['NAND', 'OR', 'XOR', 'AND'], inA: 'A', inB: 'B' },
+          { id: 'G2', label: 'G2 (G1, G1)', opts: ['NAND', 'OR', 'XOR', 'AND'], inA: 'G1', inB: 'G1' }
+        ],
+        outLabel: 'S = A ET B',
+        expected: (i) => ({ S: (i.A && i.B) ? 1 : 0 }),
+        evalOut: (g, i) => {
+          const g1 = evalG(g.G1, i.A, i.B);
+          return { S: evalG(g.G2, g1, g1) };
+        },
+        example: { G1: 'NAND', G2: 'NAND' }
+      };
+    }
+
+    // 6e_5e / 4e_3e: Half-adder OR 3-input alarm combo
+    if (num % 2 === 1) {
+      const g1t = rng.pick(['XOR', 'OR', 'AND']);
+      const g2t = rng.pick(['AND', 'NAND', 'NOR']);
+      return {
+        id, tier, num, binTarget, title: `${numLbl} · Double Sortie (${g1t} / ${g2t})`,
+        desc: g1t === 'XOR' && g2t === 'AND'
+          ? 'Demi-additionneur binaire : Somme S = A XOR B, Retenue R = A ET B !'
+          : `Assemble deux sorties : S = A ${g1t} B et R = A ${g2t} B.`,
+        inputs: ['A', 'B'],
+        slots: [
+          { id: 'G1', label: 'Sortie S', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'A', inB: 'B' },
+          { id: 'G2', label: 'Sortie R', opts: ['AND', 'OR', 'XOR', 'NAND', 'NOR'], inA: 'A', inB: 'B' }
+        ],
+        outLabel: 'S et R',
+        expected: (i) => ({ S: evalG(g1t, i.A, i.B), R: evalG(g2t, i.A, i.B) }),
+        evalOut: (g, i) => ({ S: evalG(g.G1, i.A, i.B), R: evalG(g.G2, i.A, i.B) }),
+        example: { G1: g1t, G2: g2t }
+      };
+    }
+
+    const op1 = rng.pick(['OR', 'XOR', 'AND']);
+    const op3 = rng.pick(['AND', 'OR']);
+    return {
+      id, tier, num, binTarget, title: `${numLbl} · Alarme 3 entrées`,
+      desc: `Réalise S = (A ${op1} B) ${op3} (NON C) avec 3 portes !`,
+      inputs: ['A', 'B', 'C'],
+      slots: [
+        { id: 'G1', label: 'G1 (A, B)', opts: ['OR', 'AND', 'XOR', 'NAND'], inA: 'A', inB: 'B' },
+        { id: 'G2', label: 'G2 (C, C)', opts: ['NAND', 'OR', 'AND', 'XOR'], inA: 'C', inB: 'C' },
+        { id: 'G3', label: 'G3 (G1, G2)', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'G1', inB: 'G2' }
+      ],
+      outLabel: `S = (A ${op1} B) ${op3} (NON C)`,
+      expected: (i) => ({ S: evalG(op3, evalG(op1, i.A, i.B), i.C ? 0 : 1) }),
+      evalOut: (g, i) => ({ S: evalG(g.G3, evalG(g.G1, i.A, i.B), evalG(g.G2, i.C, i.C)) }),
+      example: { G1: op1, G2: 'NAND', G3: op3 }
+    };
+  },
+
+  generateMcuMission(tier, num, customSeed = null) {
+    const seedStr = customSeed !== null ? `elec_mc_r_${customSeed}` : `elec_mc_${tier}_${num}`;
+    const rng = window.Adilou.Lab.makeRng(seedStr);
+    const id = customSeed !== null ? `elec_mc_${tier}_rand_${customSeed % 99999}` : `elec_mc_${tier}_${num}`;
+    const numLbl = customSeed !== null ? '🎲 Aléatoire' : `Micro ${num}/10`;
+    const kind = num % 3;
+
+    if (kind === 1) {
+      const thresh = rng.int(18, 45);
+      const code = `if (api.distance() < ${thresh}) {\n  api.led('D1', 1); api.led('D2', 0); api.led('D3', 0);\n  api.matrix('alert'); api.beep(660);\n} else {\n  api.led('D1', 0); api.led('D2', 0); api.led('D3', 1);\n  api.matrix('ok');\n}`;
+      return {
+        id, tier, num, kind: 'radar', thresh, title: `${numLbl} · Radar < ${thresh} cm`,
+        desc: `Si la voiture approche à moins de ${thresh} cm → LED D1 (Rouge) ON + 'alert'. Sinon D3 (Vert) ON + 'ok' !`,
+        code,
+        validate: (run) => {
+          const near = run({ dist: thresh - 8, temp: 22, a: false, b: false });
+          const far = run({ dist: thresh + 15, temp: 22, a: false, b: false });
+          return near.pins.D1 === 1 && near.pins.D3 === 0 && far.pins.D3 === 1 && far.pins.D1 === 0;
+        }
+      };
+    }
+
+    if (kind === 2) {
+      const thresh = rng.int(22, 48);
+      const openAng = rng.pick([90, 110, 120]);
+      const code = `if (api.distance() < ${thresh} || api.btnA()) {\n  api.servo(${openAng});\n  api.led('D3', 1); api.led('D1', 0);\n  api.matrix('arrow');\n} else {\n  api.servo(0);\n  api.led('D3', 0); api.led('D1', 1);\n  api.matrix('ok');\n}`;
+      return {
+        id, tier, num, kind: 'barrier', thresh, openAng, title: `${numLbl} · Barrière Servo (${openAng}°)`,
+        desc: `Ouvre la barrière à ${openAng}° quand distance < ${thresh} cm OU bouton A appuyé, sinon ferme à 0°.`,
+        code,
+        validate: (run) => {
+          const openD = run({ dist: thresh - 8, temp: 22, a: false, b: false });
+          const openA = run({ dist: 85, temp: 22, a: true, b: false });
+          const closed = run({ dist: 85, temp: 22, a: false, b: false });
+          return openD.servo >= openAng - 10 && openA.servo >= openAng - 10 && closed.servo <= 15;
+        }
+      };
+    }
+
+    const tHot = rng.int(26, 34);
+    const tLow = rng.int(16, 22);
+    const code = `const t = api.temp();\nif (t >= ${tHot}) {\n  api.led('D1', 1); api.led('D2', 0); api.led('D3', 0);\n  api.servo(150); api.matrix('hot');\n} else if (t >= ${tLow}) {\n  api.led('D1', 0); api.led('D2', 1); api.led('D3', 0);\n  api.servo(90); api.matrix('ok');\n} else {\n  api.led('D1', 0); api.led('D2', 0); api.led('D3', 1);\n  api.servo(20); api.matrix('cold');\n}`;
+    return {
+      id, tier, num, kind: 'thermo', tHot, tLow, title: `${numLbl} · Thermostat (${tLow}/${tHot}°C)`,
+      desc: `t ≥ ${tHot}°C → D1 Rouge + servo 150° ; ${tLow}–${tHot - 1}°C → D2 Jaune + 90° ; < ${tLow}°C → D3 Vert + 20°.`,
+      code,
+      validate: (run) => {
+        const hot = run({ dist: 50, temp: tHot + 3, a: false, b: false });
+        const mid = run({ dist: 50, temp: Math.round((tHot + tLow) / 2), a: false, b: false });
+        const cold = run({ dist: 50, temp: tLow - 5, a: false, b: false });
+        return hot.pins.D1 === 1 && hot.servo >= 130 && mid.pins.D2 === 1 && cold.pins.D3 === 1 && cold.servo <= 30;
+      }
+    };
+  },
+
+  ensureTierInitialized(tier = null) {
+    const t = tier || this.getTier();
+    if (this.bbState.tier !== t || !this.bbState.mission) {
+      this.bbState.tier = t; this.bbState.missionNum = 1; this.bbState.customSeed = null;
+      this.bbState.mission = this.generateBreadboardMission(t, 1);
+      this.bbState.grid = JSON.parse(JSON.stringify(this.bbState.mission.example));
+    }
+    if (this.logicState.tier !== t || !this.logicState.mission) {
+      this.logicState.tier = t; this.logicState.missionNum = 1; this.logicState.customSeed = null;
+      this.logicState.mission = this.generateLogicMission(t, 1);
+      this.logicState.binTarget = this.logicState.mission.binTarget;
+      this.logicState.gates = { G1: 'AND', G2: 'AND', G3: 'AND' };
+    }
+    if (this.mcuState.tier !== t || !this.mcuState.mission) {
+      this.mcuState.tier = t; this.mcuState.missionNum = 1; this.mcuState.customSeed = null;
+      this.mcuState.mission = this.generateMcuMission(t, 1);
+      this.mcuState.code = this.mcuState.mission.code;
+      this.mcuState.mode = (t === 'gs_cp' || t === 'ce1_ce2') ? 'blocks' : 'js';
+    }
+  },
+
+  onTierChange(tierId) {
+    this.stop();
+    this.ensureTierInitialized(tierId);
+  },
+
+  stop() {
+    if (this.mcuTimer) { clearInterval(this.mcuTimer); this.mcuTimer = null; }
+    if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
   },
 
   mount(container) {
     this.stop();
     this.container = container;
-    if (!this.mcuState.code) this.mcuState.code = this.MCU_MISSIONS[0].code;
+    this.ensureTierInitialized(this.getTier());
     this.render();
   },
 
-  // Real graph-based breadboard Ohm solver
-  solveBreadboard(grid, lightPct = 65) {
-    const rLdr = Math.round(100 + (lightPct / 100) * 4900); // brighter => higher R in nightlight model
+  // Real graph-based Ohm solver
+  solveBreadboard(grid, lightPct = 50, voltage = 9.0) {
+    const rLdr = Math.round(100 + (lightPct / 100) * 4900);
     const compR = (cell) => {
       if (!cell) return null;
       if (cell.type === 'switch') return cell.closed ? 0.5 : null;
@@ -241,18 +306,17 @@ window.Adilou.LabElectronics = {
     const litLeds = new Set();
     const litBuzzers = new Set();
 
-    const dfs = (x, y, visited, totalR, hasLed, hasBuzzer, ledKeys, buzKeys) => {
+    const dfs = (x, y, visited, totalR, hasLed, hasBuzzer, ledKeys, buzKeys, coords) => {
       if (paths.length > 24) return;
       const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (const [dx, dy] of dirs) {
         const nx = x + dx, ny = y + dy;
         const nk = key(nx, ny);
         if (nk === endKey) {
-          paths.push({ R: totalR, hasLed, hasBuzzer, nodes: Array.from(visited), ledKeys, buzKeys });
+          paths.push({ R: totalR, hasLed, hasBuzzer, nodes: Array.from(visited), ledKeys, buzKeys, coords: coords.concat([[nx, ny]]) });
           continue;
         }
-        if (nx < 0 || nx >= this.BB_COLS || ny < 0 || ny >= this.BB_ROWS) continue;
-        if (visited.has(nk)) continue;
+        if (nx < 0 || nx >= this.BB_COLS || ny < 0 || ny >= this.BB_ROWS || visited.has(nk)) continue;
         const cell = grid[nk];
         const r = compR(cell);
         if (r === null) continue;
@@ -262,17 +326,15 @@ window.Adilou.LabElectronics = {
           hasLed || cell.type === 'led',
           hasBuzzer || cell.type === 'buzzer',
           cell.type === 'led' ? ledKeys.concat([nk]) : ledKeys,
-          cell.type === 'buzzer' ? buzKeys.concat([nk]) : buzKeys
+          cell.type === 'buzzer' ? buzKeys.concat([nk]) : buzKeys,
+          coords.concat([[nx, ny]])
         );
         visited.delete(nk);
       }
     };
-    dfs(this.BB_PLUS.x, this.BB_PLUS.y, new Set([startKey]), 0, false, false, [], []);
+    dfs(this.BB_PLUS.x, this.BB_PLUS.y, new Set([startKey]), 0, false, false, [], [], [[this.BB_PLUS.x, this.BB_PLUS.y]]);
 
-    let shortCircuit = false;
-    let unprotectedLed = false;
-    let invSum = 0;
-
+    let shortCircuit = false, unprotectedLed = false, invSum = 0;
     paths.forEach(p => {
       if (p.R < 20) shortCircuit = true;
       if (p.hasLed && p.R < 150) unprotectedLed = true;
@@ -284,13 +346,71 @@ window.Adilou.LabElectronics = {
 
     const closed = paths.length > 0;
     const eqR = closed && invSum > 0 ? Math.round(1 / invSum) : Infinity;
-    const currentMa = closed && !shortCircuit ? Math.round((9.0 / eqR) * 1000) : (shortCircuit ? 999 : 0);
+    const currentMa = closed && !shortCircuit ? Math.round((voltage / eqR) * 1000) : (shortCircuit ? 999 : 0);
 
-    return {
-      closed, eqR, currentMa, shortCircuit, unprotectedLed,
-      ledsOn: litLeds.size, buzzersOn: litBuzzers.size,
-      activeNodes, litLeds, litBuzzers, rLdr, pathCount: paths.length
+    return { closed, eqR, currentMa, shortCircuit, unprotectedLed, ledsOn: litLeds.size, buzzersOn: litBuzzers.size, activeNodes, litLeds, litBuzzers, rLdr, pathCount: paths.length, paths };
+  },
+
+  startBreadboardAnim() {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.lastFrameAt = performance.now();
+    const loop = (now) => {
+      const canvas = this.container?.querySelector('#bb-electron-canvas');
+      if (!canvas || this.tab !== 'breadboard') { this.rafId = null; return; }
+      const dt = Math.min(0.08, (now - this.lastFrameAt) / 1000);
+      this.lastFrameAt = now;
+      this.animTime += dt;
+      this.drawBreadboardCanvas(canvas);
+      this.rafId = requestAnimationFrame(loop);
     };
+    this.rafId = requestAnimationFrame(loop);
+  },
+
+  drawBreadboardCanvas(canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const cw = W / this.BB_COLS, ch = H / this.BB_ROWS;
+    const st = this.bbState;
+    const sim = this.solveBreadboard(st.grid, st.light, st.mission.voltage);
+    ctx.clearRect(0, 0, W, H);
+
+    // Animated electrons flowing along each active path
+    if (sim.closed) {
+      const spd = sim.shortCircuit ? 4.2 : Math.min(3.2, Math.max(0.6, sim.currentMa / 15));
+      sim.paths.forEach(p => {
+        const pts = p.coords;
+        if (pts.length < 2) return;
+        const segs = pts.length - 1;
+        const dotCount = Math.max(3, Math.floor(segs * 1.1));
+        for (let i = 0; i < dotCount; i++) {
+          const u = ((i / dotCount) + this.animTime * spd / segs) % 1;
+          const pos = u * segs;
+          const idx = Math.min(segs - 1, Math.floor(pos));
+          const frac = pos - idx;
+          const x = (pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * frac + 0.5) * cw;
+          const y = (pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * frac + 0.5) * ch;
+          ctx.beginPath();
+          ctx.arc(x, y, sim.shortCircuit ? 5 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = sim.shortCircuit ? '#ef4444' : '#38bdf8';
+          ctx.shadowColor = sim.shortCircuit ? '#ef4444' : '#7dd3fc';
+          ctx.shadowBlur = 8;
+          ctx.fill();
+        }
+      });
+      ctx.shadowBlur = 0;
+    }
+
+    // Sparks if short-circuit or unprotected LED
+    if (sim.shortCircuit || sim.unprotectedLed) {
+      for (let s = 0; s < 5; s++) {
+        const x = (1 + ((Math.sin(this.animTime * 11 + s * 2) * 0.5 + 0.5) * 4)) * cw;
+        const y = (1 + ((Math.cos(this.animTime * 13 + s * 3) * 0.5 + 0.5) * 2.2)) * ch;
+        ctx.fillStyle = s % 2 ? '#fde047' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(x, y, 2.5 + (s % 2) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   },
 
   checkTruthTable(mission, gates) {
@@ -357,7 +477,7 @@ window.Adilou.LabElectronics = {
   },
 
   startMcuLoop() {
-    this.stop();
+    if (this.mcuTimer) clearInterval(this.mcuTimer);
     const tick = () => {
       try {
         const out = this.runMcuOnce();
@@ -374,7 +494,7 @@ window.Adilou.LabElectronics = {
       }
     };
     tick();
-    this.mcuTimer = setInterval(tick, 300);
+    this.mcuTimer = setInterval(tick, 260);
   },
 
   syncMcuVisuals() {
@@ -382,8 +502,7 @@ window.Adilou.LabElectronics = {
     if (!c) return;
     const st = this.mcuState;
     ['D1', 'D2', 'D3'].forEach(p => {
-      const led = c.querySelector(`#mcu-led-${p}`);
-      if (led) led.classList.toggle('on', st.pins[p] === 1);
+      c.querySelector(`#mcu-led-${p}`)?.classList.toggle('on', st.pins[p] === 1);
       const lbl = c.querySelector(`#mcu-pin-${p}`);
       if (lbl) lbl.textContent = `${p}: ${st.pins[p] ? 'HIGH (1)' : 'LOW (0)'}`;
     });
@@ -391,8 +510,29 @@ window.Adilou.LabElectronics = {
     if (arm) arm.setAttribute('transform', `rotate(${st.servo - 90} 50 50)`);
     const sLbl = c.querySelector('#mcu-servo-val');
     if (sLbl) sLbl.textContent = `${st.servo}°`;
-    const cells = c.querySelectorAll('.mcu-dot');
-    cells.forEach((dot, i) => dot.classList.toggle('on', st.matrix[i] === '1'));
+    c.querySelectorAll('.mcu-dot').forEach((dot, i) => dot.classList.toggle('on', st.matrix[i] === '1'));
+
+    // Live car / barrier / thermometer mini-scene
+    const car = c.querySelector('#mcu-scene-car');
+    if (car) car.setAttribute('transform', `translate(${Math.min(200, Math.max(18, st.dist * 1.9))} 0)`);
+    const bar = c.querySelector('#mcu-scene-bar');
+    if (bar) bar.setAttribute('transform', `rotate(${-Math.min(90, st.servo)} 42 54)`);
+    const merc = c.querySelector('#mcu-scene-merc');
+    if (merc) {
+      const h = Math.max(6, Math.min(48, (st.temp / 45) * 48));
+      merc.setAttribute('y', String(54 - h));
+      merc.setAttribute('height', String(h));
+      merc.setAttribute('fill', st.temp >= 28 ? '#ef4444' : st.temp >= 20 ? '#facc15' : '#38bdf8');
+    }
+  },
+
+  award(missionId, msg, coins = 20) {
+    const res = window.Adilou.Storage.completeLabMission(missionId, 'electronics', coins, 1);
+    window.Adilou.Audio?.playFanfare();
+    window.Adilou.App?.launchConfetti();
+    window.Adilou.App?.updateHUD(true);
+    window.Adilou.Lab?.updateStationBadge('electronics');
+    window.Adilou.App?.toast(res.isFirstTime ? `${msg} +${res.stars} ⭐ +${res.coins} ☀️` : `${msg} (entraînement)`);
   },
 
   render() {
@@ -409,12 +549,12 @@ window.Adilou.LabElectronics = {
         <div class="lab-station-top">
           <div>
             <h3>🔌 Labo Électronique &amp; Microcontrôleur</h3>
-            <p class="lab-station-desc">Du courant électrique réel jusqu’aux portes logiques, au binaire 7 segments et à la carte Arduino/Micro:bit virtuelle.</p>
+            <p class="lab-station-desc">30 défis par palier (10 Platine + 10 Logique/Binaire + 10 Micro) avec électrons animés &amp; scène interactive !</p>
           </div>
           <div class="lab-subtabs">
-            <button type="button" class="lab-subtab ${this.tab === 'breadboard' ? 'active' : ''}" data-etab="breadboard">⚡ Platine</button>
-            <button type="button" class="lab-subtab ${this.tab === 'logic' ? 'active' : ''}" data-etab="logic">🧩 Portes &amp; Binaire</button>
-            <button type="button" class="lab-subtab ${this.tab === 'mcu' ? 'active' : ''}" data-etab="mcu">🎛️ Carte Micro</button>
+            <button type="button" class="lab-subtab ${this.tab === 'breadboard' ? 'active' : ''}" data-etab="breadboard">⚡ Platine (10)</button>
+            <button type="button" class="lab-subtab ${this.tab === 'logic' ? 'active' : ''}" data-etab="logic">🧩 Portes &amp; Binaire (10)</button>
+            <button type="button" class="lab-subtab ${this.tab === 'mcu' ? 'active' : ''}" data-etab="mcu">🎛️ Carte Micro (10)</button>
           </div>
         </div>
         ${body}
@@ -432,8 +572,8 @@ window.Adilou.LabElectronics = {
 
   renderBreadboardHtml() {
     const st = this.bbState;
-    const m = this.BB_MISSIONS[st.missionIndex];
-    const sim = this.solveBreadboard(st.grid, st.light);
+    const m = st.mission;
+    const sim = this.solveBreadboard(st.grid, st.light, m.voltage);
     const completed = window.Adilou.Storage.getLab().completed || [];
     const compIcon = { wire: '➖', resistor: '〰️', led: '💡', switch: '🔘', buzzer: '🔊', ldr: '☀️' };
 
@@ -442,7 +582,7 @@ window.Adilou.LabElectronics = {
       for (let x = 0; x < this.BB_COLS; x++) {
         const k = `${x},${y}`;
         if (x === this.BB_PLUS.x && y === this.BB_PLUS.y) {
-          cellsHtml += `<div class="bb-cell bb-bat-plus">🔋 +9V</div>`;
+          cellsHtml += `<div class="bb-cell bb-bat-plus">🔋 +${m.voltage}V</div>`;
         } else if (x === this.BB_PLUS.x && y === 2) {
           cellsHtml += `<div class="bb-cell bb-bat-mid">Pile</div>`;
         } else if (x === this.BB_MINUS.x && y === this.BB_MINUS.y) {
@@ -461,10 +601,16 @@ window.Adilou.LabElectronics = {
       }
     }
 
+    const opts = Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      const done = completed.includes(`elec_bb_${st.tier}_${n}`) ? '✅ ' : '';
+      return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Platine ${n}/10</option>`;
+    }).join('');
+
     const msg = sim.shortCircuit
       ? '🔥 COURT-CIRCUIT détecté ! Ajoute une résistance 330Ω.'
       : sim.unprotectedLed
-        ? '⚠️ LED non protégée (courant trop fort) ! Ajoute une résistance 330Ω.'
+        ? '⚠️ LED non protégée ! Ajoute une résistance 330Ω.'
         : sim.closed
           ? `✅ Circuit fermé ! ${sim.ledsOn} LED(s) allumée(s), courant ${sim.currentMa} mA.`
           : 'Circuit ouvert : relie la borne + à la borne −.';
@@ -473,17 +619,19 @@ window.Adilou.LabElectronics = {
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
-            <select id="bb-mission-sel" class="lab-select">
-              ${this.BB_MISSIONS.map((mm, i) => `<option value="${i}" ${i === st.missionIndex ? 'selected' : ''}>${completed.includes(mm.id) ? '✅ ' : ''}${mm.title}</option>`).join('')}
-            </select>
+            <select id="bb-mission-sel" class="lab-select">${opts}</select>
+            <button type="button" class="lab-rand-btn" id="bb-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted" style="margin:6px 0;">${m.desc}</p>
+          <p class="lab-muted" style="margin:6px 0;"><strong>${m.title} :</strong> ${m.desc}</p>
           <div class="lab-toolbar">
             ${[['wire', '➖ Fil'], ['resistor', '〰️ 330Ω'], ['led', '💡 LED'], ['switch', '🔘 Interr.'], ['ldr', '☀️ LDR'], ['buzzer', '🔊 Buzzer'], ['erase', '🗑️ Gomme']].map(([id, lbl]) =>
               `<button type="button" class="lab-tool-btn ${st.tool === id ? 'active' : ''}" data-bb-tool="${id}">${lbl}</button>`
             ).join('')}
           </div>
-          <div class="bb-grid">${cellsHtml}</div>
+          <div class="bb-stage">
+            <div class="bb-grid">${cellsHtml}</div>
+            <canvas id="bb-electron-canvas" class="bb-electron-canvas" width="560" height="300"></canvas>
+          </div>
           <div class="lab-controls-row">
             <button type="button" class="btn btn-green" id="bb-verify-btn">✅ Vérifier le défi</button>
             <button type="button" class="btn btn-orange" id="bb-example-btn">💡 Câbler exemple</button>
@@ -494,7 +642,7 @@ window.Adilou.LabElectronics = {
           <div class="lab-code-panel">
             <div class="lab-panel-label">📟 Multimètre en direct</div>
             <div class="elec-meter-grid">
-              <div class="elec-meter"><span>Tension</span><strong>9.0 V</strong></div>
+              <div class="elec-meter"><span>Tension</span><strong>${m.voltage.toFixed(1)} V</strong></div>
               <div class="elec-meter"><span>Résistance</span><strong>${sim.eqR === Infinity ? '∞ Ω' : sim.eqR + ' Ω'}</strong></div>
               <div class="elec-meter"><span>Courant</span><strong>${sim.currentMa} mA</strong></div>
               <div class="elec-meter"><span>Branches</span><strong>${sim.pathCount}</strong></div>
@@ -502,11 +650,10 @@ window.Adilou.LabElectronics = {
             <div class="lab-status-bar ${sim.shortCircuit || sim.unprotectedLed ? 'err' : sim.closed ? 'ok' : ''}" style="margin-top:10px;">${msg}</div>
           </div>
           <div class="lab-code-panel">
-            <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (Photorésistance LDR : ${st.light}%)</label>
+            <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (LDR : ${st.light}%)</label>
             <input type="range" id="bb-light" min="0" max="100" value="${st.light}" style="width:100%;">
-            <div class="lab-muted">R_ldr = <strong>${sim.rLdr} Ω</strong> — dans le noir, la résistance baisse et laisse passer plus de courant (veilleuse !).</div>
+            <div class="lab-muted">R_ldr = <strong>${sim.rLdr} Ω</strong> — regarde les électrons accélérer quand le courant augmente !</div>
           </div>
-          <div class="lab-tip-box">Clique sur un 🔘 Interrupteur déjà posé pour l’ouvrir ou le fermer en direct !</div>
         </div>
       </div>
     `;
@@ -516,80 +663,85 @@ window.Adilou.LabElectronics = {
     const c = this.container;
     const st = this.bbState;
     c.querySelector('#bb-mission-sel')?.addEventListener('change', (e) => {
-      st.missionIndex = Number(e.target.value);
+      st.missionNum = Number(e.target.value); st.customSeed = null;
+      st.mission = this.generateBreadboardMission(st.tier, st.missionNum);
       this.render();
     });
-    c.querySelectorAll('[data-bb-tool]').forEach(b => b.addEventListener('click', () => {
-      st.tool = b.dataset.bbTool;
+    c.querySelector('#bb-rand-btn')?.addEventListener('click', () => {
+      st.customSeed = Date.now() & 0xffffff;
+      st.mission = this.generateBreadboardMission(st.tier, 1, st.customSeed);
       this.render();
-    }));
+    });
+    c.querySelectorAll('[data-bb-tool]').forEach(b => b.addEventListener('click', () => { st.tool = b.dataset.bbTool; this.render(); }));
     c.querySelectorAll('[data-bb]').forEach(cell => cell.addEventListener('click', () => {
       const k = cell.dataset.bb;
       const cur = st.grid[k];
-      if (cur && cur.type === 'switch' && st.tool !== 'erase') {
-        cur.closed = !cur.closed;
-      } else if (st.tool === 'erase') {
-        delete st.grid[k];
-      } else {
-        st.grid[k] = { type: st.tool, closed: true };
-      }
+      if (cur && cur.type === 'switch' && st.tool !== 'erase') cur.closed = !cur.closed;
+      else if (st.tool === 'erase') delete st.grid[k];
+      else st.grid[k] = { type: st.tool, closed: true };
       window.Adilou.Audio?.playPop();
       this.render();
     }));
-    c.querySelector('#bb-light')?.addEventListener('input', (e) => {
-      st.light = Number(e.target.value);
-      this.render();
-    });
-    c.querySelector('#bb-example-btn')?.addEventListener('click', () => {
-      st.grid = JSON.parse(JSON.stringify(this.BB_MISSIONS[st.missionIndex].example));
-      this.render();
-    });
-    c.querySelector('#bb-clear-btn')?.addEventListener('click', () => {
-      st.grid = {};
-      this.render();
-    });
+    c.querySelector('#bb-light')?.addEventListener('input', (e) => { st.light = Number(e.target.value); this.render(); });
+    c.querySelector('#bb-example-btn')?.addEventListener('click', () => { st.grid = JSON.parse(JSON.stringify(st.mission.example)); this.render(); });
+    c.querySelector('#bb-clear-btn')?.addEventListener('click', () => { st.grid = {}; this.render(); });
     c.querySelector('#bb-verify-btn')?.addEventListener('click', () => {
-      const m = this.BB_MISSIONS[st.missionIndex];
-      const sim = this.solveBreadboard(st.grid, st.light);
-      if (m.check(sim, st.grid)) {
-        const res = window.Adilou.Storage.completeLabMission(m.id, 'electronics', 20, 1);
-        window.Adilou.Audio?.playFanfare();
-        window.Adilou.App?.launchConfetti();
-        window.Adilou.App?.updateHUD(true);
-        window.Adilou.App?.toast(res.isFirstTime ? `🎉 Défi réussi ! +${res.stars} ⭐ +${res.coins} ☀️` : '✅ Défi réussi (entraînement) !');
+      const sim = this.solveBreadboard(st.grid, st.light, st.mission.voltage);
+      if (st.mission.check(sim, st.grid)) {
+        this.award(st.mission.id, '🎉 Circuit validé !', 20);
         this.render();
       } else {
         window.Adilou.Audio?.playError();
         window.Adilou.App?.toast('Pas encore bon ! Vérifie la consigne et le multimètre.');
       }
     });
+    this.startBreadboardAnim();
   },
 
   renderLogicHtml() {
     const st = this.logicState;
-    const m = this.LOGIC_MISSIONS[st.missionIndex];
+    const m = st.mission;
     const check = this.checkTruthTable(m, st.gates);
     const completed = window.Adilou.Storage.getLab().completed || [];
-    const target = this.BIN_TARGETS[st.binTargetIndex];
     const sum = (st.binA + st.binB) % 16;
     const bin4 = (n) => n.toString(2).padStart(4, '0');
+    const opts = Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      const done = completed.includes(`elec_lg_${st.tier}_${n}`) ? '✅ ' : '';
+      return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Logique ${n}/10</option>`;
+    }).join('');
+    const outVals = m.evalOut(st.gates, st.inputs);
+    const sigCol = (v) => v ? '#22c55e' : '#475569';
 
     return `
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
-            <select id="lg-mission-sel" class="lab-select">
-              ${this.LOGIC_MISSIONS.map((mm, i) => `<option value="${i}" ${i === st.missionIndex ? 'selected' : ''}>${completed.includes(mm.id) ? '✅ ' : ''}${mm.title}</option>`).join('')}
-            </select>
+            <select id="lg-mission-sel" class="lab-select">${opts}</select>
+            <button type="button" class="lab-rand-btn" id="lg-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted" style="margin:6px 0;">${m.desc}</p>
+          <p class="lab-muted" style="margin:6px 0;"><strong>${m.title} :</strong> ${m.desc}</p>
+
+          <svg viewBox="0 0 420 110" class="logic-wire-svg">
+            ${m.inputs.map((v, i) => {
+              const y = 24 + i * 32;
+              return `<line x1="55" y1="${y}" x2="210" y2="55" stroke="${sigCol(st.inputs[v])}" stroke-width="${st.inputs[v] ? 5 : 3}"/>
+                <circle cx="38" cy="${y}" r="14" fill="${sigCol(st.inputs[v])}"/>
+                <text x="38" y="${y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${v}:${st.inputs[v]}</text>`;
+            }).join('')}
+            <rect x="170" y="30" width="84" height="50" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+            <text x="212" y="59" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="bold">${st.gates.G1 || 'GATE'}</text>
+            ${Object.entries(outVals).map(([k, v], i) => {
+              const y = 38 + i * 34;
+              return `<line x1="254" y1="55" x2="365" y2="${y}" stroke="${sigCol(v)}" stroke-width="${v ? 5 : 3}"/>
+                <circle cx="380" cy="${y}" r="16" fill="${v ? '#facc15' : '#334155'}"/>
+                <text x="380" y="${y + 4}" text-anchor="middle" fill="${v ? '#0f172a' : '#fff'}" font-size="11" font-weight="bold">${k}:${v}</text>`;
+            }).join('')}
+          </svg>
 
           <div class="logic-bench">
             <div class="logic-inputs">
-              ${m.inputs.map(v => `
-                <button type="button" class="logic-toggle ${st.inputs[v] ? 'on' : ''}" data-lg-in="${v}">
-                  ${v} = <strong>${st.inputs[v]}</strong>
-                </button>`).join('')}
+              ${m.inputs.map(v => `<button type="button" class="logic-toggle ${st.inputs[v] ? 'on' : ''}" data-lg-in="${v}">${v} = <strong>${st.inputs[v]}</strong></button>`).join('')}
             </div>
             <div class="logic-gates-col">
               ${m.slots.map(s => `
@@ -601,25 +753,16 @@ window.Adilou.LabElectronics = {
                 </div>`).join('')}
             </div>
             <div class="logic-output">
-              ${Object.entries(m.evalOut(st.gates, st.inputs)).map(([k, v]) => `
-                <div class="logic-lamp ${v ? 'on' : ''}">${k} = ${v}</div>`).join('')}
+              ${Object.entries(outVals).map(([k, v]) => `<div class="logic-lamp ${v ? 'on' : ''}">${k} = ${v}</div>`).join('')}
             </div>
           </div>
 
-          <div class="lab-panel-label" style="margin-top:8px;">Table de vérité en direct (${m.outLabel}) :</div>
           <table class="lab-table">
-            <thead><tr>${m.inputs.map(v => `<th>${v}</th>`).join('')}<th>Attendu</th><th>Ton circuit</th><th>OK</th></tr></thead>
+            <thead><tr>${m.inputs.map(v => `<th>${v}</th>`).join('')}<th>Attendu</th><th>Circuit</th><th>OK</th></tr></thead>
             <tbody>
-              ${check.rows.map(r => `
-                <tr class="${r.ok ? 'row-ok' : 'row-bad'}">
-                  ${m.inputs.map(v => `<td>${r.inp[v]}</td>`).join('')}
-                  <td>${Object.entries(r.exp).map(([k, v]) => `${k}:${v}`).join(' ')}</td>
-                  <td>${Object.entries(r.got).map(([k, v]) => `${k}:${v}`).join(' ')}</td>
-                  <td>${r.ok ? '✅' : '❌'}</td>
-                </tr>`).join('')}
+              ${check.rows.map(r => `<tr class="${r.ok ? 'row-ok' : 'row-bad'}">${m.inputs.map(v => `<td>${r.inp[v]}</td>`).join('')}<td>${Object.entries(r.exp).map(([k, v]) => `${k}:${v}`).join(' ')}</td><td>${Object.entries(r.got).map(([k, v]) => `${k}:${v}`).join(' ')}</td><td>${r.ok ? '✅' : '❌'}</td></tr>`).join('')}
             </tbody>
           </table>
-
           <div class="lab-controls-row">
             <button type="button" class="btn btn-green" id="lg-verify-btn">✅ Valider la table</button>
             <button type="button" class="btn btn-orange" id="lg-example-btn">💡 Exemple</button>
@@ -628,24 +771,16 @@ window.Adilou.LabElectronics = {
 
         <div class="lab-side-col">
           <div class="lab-code-panel">
-            <div class="lab-panel-label">🧮 Additionneur Binaire 4 bits + 7 Segments (${completed.includes('elec_l5') ? '✅' : 'Défi'})</div>
-            <p class="lab-muted">${target.label}</p>
-            <div class="bin-row">
-              <span>A = <strong>${st.binA}</strong></span>
-              ${[8, 4, 2, 1].map(b => `<button type="button" class="bit-btn ${(st.binA & b) ? 'on' : ''}" data-bit-a="${b}">${(st.binA & b) ? 1 : 0}</button>`).join('')}
-            </div>
-            <div class="bin-row">
-              <span>B = <strong>${st.binB}</strong></span>
-              ${[8, 4, 2, 1].map(b => `<button type="button" class="bit-btn ${(st.binB & b) ? 'on' : ''}" data-bit-b="${b}">${(st.binB & b) ? 1 : 0}</button>`).join('')}
-            </div>
+            <div class="lab-panel-label">🧮 Additionneur Binaire 4 bits + 7 Segments</div>
+            <p class="lab-muted">Cible : forme <strong>A + B = ${st.binTarget}</strong></p>
+            <div class="bin-row"><span>A = <strong>${st.binA}</strong></span>${[8, 4, 2, 1].map(b => `<button type="button" class="bit-btn ${(st.binA & b) ? 'on' : ''}" data-bit-a="${b}">${(st.binA & b) ? 1 : 0}</button>`).join('')}</div>
+            <div class="bin-row"><span>B = <strong>${st.binB}</strong></span>${[8, 4, 2, 1].map(b => `<button type="button" class="bit-btn ${(st.binB & b) ? 'on' : ''}" data-bit-b="${b}">${(st.binB & b) ? 1 : 0}</button>`).join('')}</div>
             <div class="bin-result-row">
               ${this.render7SegSVG(sum)}
               <div>
                 <div class="lab-panel-label">Somme = ${st.binA + st.binB}</div>
-                <div class="lab-muted">Binaire 4 bits : <code>${bin4(sum)}</code></div>
-                <div class="lab-muted">Hexa : <code>0x${sum.toString(16).toUpperCase()}</code></div>
-                ${st.binA + st.binB > 15 ? '<div class="lab-error-box">⚠️ Overflow (retenue sortante = 1) !</div>' : ''}
-                <button type="button" class="btn btn-green" id="bin-check-btn" style="margin-top:8px;">Vérifier ${target.val}</button>
+                <div class="lab-muted">Binaire : <code>${bin4(sum)}</code> • Hex : <code>0x${sum.toString(16).toUpperCase()}</code></div>
+                <button type="button" class="btn btn-green" id="bin-check-btn" style="margin-top:8px;">Vérifier ${st.binTarget}</button>
               </div>
             </div>
           </div>
@@ -658,77 +793,82 @@ window.Adilou.LabElectronics = {
     const c = this.container;
     const st = this.logicState;
     c.querySelector('#lg-mission-sel')?.addEventListener('change', (e) => {
-      st.missionIndex = Number(e.target.value);
+      st.missionNum = Number(e.target.value); st.customSeed = null;
+      st.mission = this.generateLogicMission(st.tier, st.missionNum);
+      st.binTarget = st.mission.binTarget;
       this.render();
     });
-    c.querySelectorAll('[data-lg-in]').forEach(b => b.addEventListener('click', () => {
-      const k = b.dataset.lgIn;
-      st.inputs[k] = st.inputs[k] ? 0 : 1;
-      this.render();
-    }));
-    c.querySelectorAll('[data-lg-gate]').forEach(s => s.addEventListener('change', (e) => {
-      st.gates[s.dataset.lgGate] = e.target.value;
-      this.render();
-    }));
-    c.querySelector('#lg-example-btn')?.addEventListener('click', () => {
-      Object.assign(st.gates, this.LOGIC_MISSIONS[st.missionIndex].example);
+    c.querySelector('#lg-rand-btn')?.addEventListener('click', () => {
+      st.customSeed = Date.now() & 0xffffff;
+      st.mission = this.generateLogicMission(st.tier, 1, st.customSeed);
+      st.binTarget = st.mission.binTarget;
       this.render();
     });
+    c.querySelectorAll('[data-lg-in]').forEach(b => b.addEventListener('click', () => { st.inputs[b.dataset.lgIn] ^= 1; this.render(); }));
+    c.querySelectorAll('[data-lg-gate]').forEach(s => s.addEventListener('change', (e) => { st.gates[s.dataset.lgGate] = e.target.value; this.render(); }));
+    c.querySelector('#lg-example-btn')?.addEventListener('click', () => { Object.assign(st.gates, st.mission.example); this.render(); });
     c.querySelector('#lg-verify-btn')?.addEventListener('click', () => {
-      const m = this.LOGIC_MISSIONS[st.missionIndex];
-      const check = this.checkTruthTable(m, st.gates);
-      if (check.allOk) {
-        const res = window.Adilou.Storage.completeLabMission(m.id, 'electronics', 20, 1);
-        window.Adilou.Audio?.playFanfare();
-        window.Adilou.App?.launchConfetti();
-        window.Adilou.App?.updateHUD(true);
-        window.Adilou.App?.toast(res.isFirstTime ? `🎉 Porte logique validée ! +${res.stars} ⭐ +${res.coins} ☀️` : '✅ Table validée (entraînement) !');
-        this.render();
-      } else {
-        window.Adilou.Audio?.playError();
-        window.Adilou.App?.toast('Regarde les lignes ❌ dans la table de vérité !');
-      }
+      const check = this.checkTruthTable(st.mission, st.gates);
+      if (check.allOk) { this.award(st.mission.id, '🎉 Table logique validée !', 20); this.render(); }
+      else { window.Adilou.Audio?.playError(); window.Adilou.App?.toast('Regarde les lignes ❌ dans la table de vérité !'); }
     });
-    c.querySelectorAll('[data-bit-a]').forEach(b => b.addEventListener('click', () => {
-      st.binA ^= Number(b.dataset.bitA);
-      this.render();
-    }));
-    c.querySelectorAll('[data-bit-b]').forEach(b => b.addEventListener('click', () => {
-      st.binB ^= Number(b.dataset.bitB);
-      this.render();
-    }));
+    c.querySelectorAll('[data-bit-a]').forEach(b => b.addEventListener('click', () => { st.binA ^= Number(b.dataset.bitA); this.render(); }));
+    c.querySelectorAll('[data-bit-b]').forEach(b => b.addEventListener('click', () => { st.binB ^= Number(b.dataset.bitB); this.render(); }));
     c.querySelector('#bin-check-btn')?.addEventListener('click', () => {
-      const t = this.BIN_TARGETS[st.binTargetIndex];
-      if (st.binA + st.binB === t.val) {
-        st.binTargetIndex = (st.binTargetIndex + 1) % this.BIN_TARGETS.length;
-        const res = window.Adilou.Storage.completeLabMission('elec_l5', 'electronics', 20, 1);
+      if (st.binA + st.binB === st.binTarget) {
+        st.binTarget = 1 + ((st.binTarget * 7) % 15);
         window.Adilou.Audio?.playFanfare();
         window.Adilou.App?.launchConfetti();
-        window.Adilou.App?.updateHUD(true);
-        window.Adilou.App?.toast(res.isFirstTime ? `🎉 Bravo binaire ! +${res.stars} ⭐ +${res.coins} ☀️` : '✅ Cible binaire atteinte !');
+        window.Adilou.App?.toast('✅ Bravo binaire ! Nouvelle cible affichée.');
         this.render();
       } else {
         window.Adilou.Audio?.playError();
-        window.Adilou.App?.toast(`Actuellement ${st.binA + st.binB}, vise ${t.val} !`);
+        window.Adilou.App?.toast(`Actuellement ${st.binA + st.binB}, vise ${st.binTarget} !`);
       }
     });
   },
 
   renderMcuHtml() {
     const st = this.mcuState;
-    const m = this.MCU_MISSIONS[st.missionIndex];
+    const m = st.mission;
     const completed = window.Adilou.Storage.getLab().completed || [];
     const dots = Array.from({ length: 25 }, (_, i) => `<div class="mcu-dot ${st.matrix[i] === '1' ? 'on' : ''}"></div>`).join('');
+    const opts = Array.from({ length: 10 }, (_, i) => {
+      const n = i + 1;
+      const done = completed.includes(`elec_mc_${st.tier}_${n}`) ? '✅ ' : '';
+      return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Micro ${n}/10</option>`;
+    }).join('');
 
     return `
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
-            <select id="mcu-mission-sel" class="lab-select">
-              ${this.MCU_MISSIONS.map((mm, i) => `<option value="${i}" ${i === st.missionIndex ? 'selected' : ''}>${completed.includes(mm.id) ? '✅ ' : ''}${mm.title}</option>`).join('')}
-            </select>
+            <select id="mcu-mission-sel" class="lab-select">${opts}</select>
+            <button type="button" class="lab-rand-btn" id="mcu-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted" style="margin:6px 0;">${m.desc}</p>
+          <p class="lab-muted" style="margin:6px 0;"><strong>${m.title} :</strong> ${m.desc}</p>
+
+          <!-- Live interactive mini-scene (car + barrier + thermometer) -->
+          <svg viewBox="0 0 320 74" class="mcu-scene-svg">
+            <rect x="0" y="54" width="320" height="20" fill="#1e293b"/>
+            <line x1="0" y1="64" x2="320" y2="64" stroke="#facc15" stroke-dasharray="10 8" stroke-width="2"/>
+            <!-- Barrier linked to servo -->
+            <rect x="38" y="40" width="8" height="18" fill="#475569"/>
+            <g id="mcu-scene-bar" transform="rotate(${-Math.min(90, st.servo)} 42 54)">
+              <rect x="40" y="50" width="54" height="6" rx="3" fill="#ef4444"/>
+            </g>
+            <!-- Car linked to ultrasonic distance -->
+            <g id="mcu-scene-car" transform="translate(${Math.min(200, Math.max(18, st.dist * 1.9))} 0)">
+              <rect x="0" y="34" width="44" height="18" rx="6" fill="#38bdf8"/>
+              <rect x="8" y="24" width="24" height="12" rx="4" fill="#bae6fd"/>
+              <circle cx="10" cy="54" r="6" fill="#0f172a"/>
+              <circle cx="34" cy="54" r="6" fill="#0f172a"/>
+            </g>
+            <!-- Thermometer linked to temperature -->
+            <rect x="282" y="6" width="16" height="50" rx="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+            <rect id="mcu-scene-merc" x="286" y="30" width="8" height="24" rx="4" fill="#facc15"/>
+            <circle cx="290" cy="58" r="9" fill="#ef4444"/>
+          </svg>
 
           <div class="mcu-board">
             <div class="mcu-matrix-wrap">
@@ -737,9 +877,9 @@ window.Adilou.LabElectronics = {
               <button type="button" class="mcu-btn ${st.btnB ? 'pressed' : ''}" id="mcu-btn-b">B</button>
             </div>
             <div class="mcu-gpio-row">
-              <div class="mcu-led-box"><span id="mcu-led-D1" class="mcu-led red ${st.pins.D1 ? 'on' : ''}"></span><small id="mcu-pin-D1">D1: ${st.pins.D1 ? 'HIGH' : 'LOW'}</small></div>
-              <div class="mcu-led-box"><span id="mcu-led-D2" class="mcu-led yellow ${st.pins.D2 ? 'on' : ''}"></span><small id="mcu-pin-D2">D2: ${st.pins.D2 ? 'HIGH' : 'LOW'}</small></div>
-              <div class="mcu-led-box"><span id="mcu-led-D3" class="mcu-led green ${st.pins.D3 ? 'on' : ''}"></span><small id="mcu-pin-D3">D3: ${st.pins.D3 ? 'HIGH' : 'LOW'}</small></div>
+              <div class="mcu-led-box"><span id="mcu-led-D1" class="mcu-led red ${st.pins.D1 ? 'on' : ''}"></span><small id="mcu-pin-D1">D1</small></div>
+              <div class="mcu-led-box"><span id="mcu-led-D2" class="mcu-led yellow ${st.pins.D2 ? 'on' : ''}"></span><small id="mcu-pin-D2">D2</small></div>
+              <div class="mcu-led-box"><span id="mcu-led-D3" class="mcu-led green ${st.pins.D3 ? 'on' : ''}"></span><small id="mcu-pin-D3">D3</small></div>
               <div class="mcu-servo-box">
                 <svg viewBox="0 0 100 65" width="84" height="54">
                   <rect x="30" y="42" width="40" height="18" rx="4" fill="#334155"/>
@@ -762,10 +902,19 @@ window.Adilou.LabElectronics = {
         </div>
 
         <div class="lab-side-col">
+          <div class="lab-subtabs">
+            <button type="button" class="lab-subtab ${st.mode === 'blocks' ? 'active' : ''}" data-mmode="blocks">🧩 Blocs rapides</button>
+            <button type="button" class="lab-subtab ${st.mode === 'js' ? 'active' : ''}" data-mmode="js">💻 Code JS</button>
+          </div>
           <div class="lab-code-panel">
-            <div class="lab-panel-label">function loop(api) — Micro:bit / Arduino JS</div>
-            <textarea id="mcu-code" class="lab-code-editor" rows="9" spellcheck="false">${st.code}</textarea>
-            <div class="lab-muted">API : <code>api.distance()</code>, <code>api.temp()</code>, <code>api.btnA()</code>, <code>api.led('D1'|'D2'|'D3', 0|1)</code>, <code>api.servo(0..180)</code>, <code>api.matrix('ok'|'alert'|'arrow'|'hot'|'cold')</code></div>
+            ${st.mode === 'blocks' ? `
+              <div class="lab-panel-label">Programme automatique actif :</div>
+              <pre class="lab-code-mirror">${st.code}</pre>
+              <div class="lab-muted">Fais glisser les curseurs Ultrason &amp; Température pour voir la voiture, la barrière et les LEDs réagir en direct !</div>
+            ` : `
+              <div class="lab-panel-label">function loop(api)</div>
+              <textarea id="mcu-code" class="lab-code-editor" rows="9" spellcheck="false">${st.code}</textarea>
+            `}
             <div id="mcu-error" class="lab-error-box ${st.error ? '' : 'hidden'}">${st.error}</div>
           </div>
           <div class="lab-controls-row">
@@ -781,49 +930,40 @@ window.Adilou.LabElectronics = {
     const c = this.container;
     const st = this.mcuState;
     c.querySelector('#mcu-mission-sel')?.addEventListener('change', (e) => {
-      st.missionIndex = Number(e.target.value);
-      st.code = this.MCU_MISSIONS[st.missionIndex].code;
+      st.missionNum = Number(e.target.value); st.customSeed = null;
+      st.mission = this.generateMcuMission(st.tier, st.missionNum);
+      st.code = st.mission.code;
       this.render();
     });
-    c.querySelector('#mcu-code')?.addEventListener('input', (e) => {
-      st.code = e.target.value;
+    c.querySelector('#mcu-rand-btn')?.addEventListener('click', () => {
+      st.customSeed = Date.now() & 0xffffff;
+      st.mission = this.generateMcuMission(st.tier, 1, st.customSeed);
+      st.code = st.mission.code;
+      this.render();
     });
+    c.querySelectorAll('[data-mmode]').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mmode; this.render(); }));
+    c.querySelector('#mcu-code')?.addEventListener('input', (e) => { st.code = e.target.value; });
     c.querySelector('#mcu-dist')?.addEventListener('input', (e) => {
       st.dist = Number(e.target.value);
-      const lbl = c.querySelector('#mcu-dist-lbl');
-      if (lbl) lbl.textContent = st.dist;
+      const lbl = c.querySelector('#mcu-dist-lbl'); if (lbl) lbl.textContent = st.dist;
+      this.syncMcuVisuals();
     });
     c.querySelector('#mcu-temp')?.addEventListener('input', (e) => {
       st.temp = Number(e.target.value);
-      const lbl = c.querySelector('#mcu-temp-lbl');
-      if (lbl) lbl.textContent = st.temp;
+      const lbl = c.querySelector('#mcu-temp-lbl'); if (lbl) lbl.textContent = st.temp;
+      this.syncMcuVisuals();
     });
-    c.querySelector('#mcu-btn-a')?.addEventListener('click', () => {
-      st.btnA = !st.btnA;
-      c.querySelector('#mcu-btn-a')?.classList.toggle('pressed', st.btnA);
-    });
-    c.querySelector('#mcu-btn-b')?.addEventListener('click', () => {
-      st.btnB = !st.btnB;
-      c.querySelector('#mcu-btn-b')?.classList.toggle('pressed', st.btnB);
-    });
-    c.querySelector('#mcu-example-btn')?.addEventListener('click', () => {
-      st.code = this.MCU_MISSIONS[st.missionIndex].code;
-      this.render();
-    });
+    c.querySelector('#mcu-btn-a')?.addEventListener('click', () => { st.btnA = !st.btnA; c.querySelector('#mcu-btn-a')?.classList.toggle('pressed', st.btnA); });
+    c.querySelector('#mcu-btn-b')?.addEventListener('click', () => { st.btnB = !st.btnB; c.querySelector('#mcu-btn-b')?.classList.toggle('pressed', st.btnB); });
+    c.querySelector('#mcu-example-btn')?.addEventListener('click', () => { st.code = st.mission.code; this.render(); });
     c.querySelector('#mcu-verify-btn')?.addEventListener('click', () => {
-      const m = this.MCU_MISSIONS[st.missionIndex];
       try {
-        const ok = m.validate((env) => this.runMcuOnce(env));
-        if (ok) {
-          const res = window.Adilou.Storage.completeLabMission(m.id, 'electronics', 25, 1);
-          window.Adilou.Audio?.playFanfare();
-          window.Adilou.App?.launchConfetti();
-          window.Adilou.App?.updateHUD(true);
-          window.Adilou.App?.toast(res.isFirstTime ? `🎉 Programme embarqué validé ! +${res.stars} ⭐ +${res.coins} ☀️` : '✅ Validé (entraînement) !');
+        if (st.mission.validate((env) => this.runMcuOnce(env))) {
+          this.award(st.mission.id, '🎉 Programme embarqué validé !', 25);
           this.render();
         } else {
           window.Adilou.Audio?.playError();
-          window.Adilou.App?.toast('Certains scénarios capteurs échouent encore. Relis la consigne !');
+          window.Adilou.App?.toast('Certains scénarios capteurs échouent encore.');
         }
       } catch (err) {
         window.Adilou.Audio?.playError();

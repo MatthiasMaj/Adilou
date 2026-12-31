@@ -22,7 +22,8 @@ window.Adilou.Village = {
     const kTotals = window.Adilou.Kingdom.getTotals(kingdom.buildings);
     const kNpcs = window.Adilou.Kingdom.getUnlockedNpcCount(kingdom.buildings);
     const labCompleted = (window.Adilou.Storage.getLab().completed || []).length;
-    const labTotal = window.Adilou.Lab ? window.Adilou.Lab.TOTAL_MISSIONS : 32;
+    const labTierTotal = window.Adilou.Lab ? window.Adilou.Lab.TOTAL_MISSIONS : 150;
+    const labGrandTotal = window.Adilou.Lab ? window.Adilou.Lab.GRAND_TOTAL_MISSIONS : 750;
     const subjectCards = window.Adilou.Config.SUBJECTS.map(subj => {
       const stat = profile.stats[`${level.id}_${subj.id}`];
       const sessions = stat ? stat.sessions : 0;
@@ -125,12 +126,12 @@ window.Adilou.Village = {
           </button>
 
           <button type="button" class="village-building b-lab" id="open-lab-btn">
-            <span class="building-badge" style="background:#0ea5e9;">${labCompleted}/${labTotal} missions</span>
+            <span class="building-badge" style="background:#0ea5e9;">${labCompleted} réussies • ${labGrandTotal} défis</span>
             <div class="b-lab-row">
               <div class="building-art b-lab-art">🔬</div>
               <div class="b-lab-body">
                 <h2 class="building-title">Le Labo des Inventeurs</h2>
-                <p class="building-sub">Code, Électronique, Usine, IA, Rover &amp; Cyber — de la GS à la 3ᵉ+</p>
+                <p class="building-sub">30 missions par niveau (${labTierTotal}/palier, ${labGrandTotal} au total) + 🎲 défis aléatoires — GS à 3ᵉ+</p>
                 <div class="b-lab-pills">
                   <span>🏭 Usine</span>
                   <span>🔌 Élec</span>

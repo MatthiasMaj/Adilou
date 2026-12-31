@@ -20,311 +20,359 @@ window.Adilou.LabFactory = {
     square: 'Carré',
     star: 'Étoile'
   },
-
-  MISSIONS: [
-    {
-      id: 'fac_1', tier: 'gs_cp', title: '1. Premier Tapis', goalCount: 5, maxTicks: 80,
-      desc: 'Relie la source à la sortie avec des tapis roulants pour livrer 5 ronds rouges.',
-      sources: [{ x: 0, y: 3, dir: 0, seq: [{ shape: 'circle', color: 'red', quality: 'ok' }] }],
-      sinks: [{ x: 9, y: 3, label: 'Rouges', accept: p => p.color === 'red' && p.quality === 'ok' }],
-      trashes: [],
-      walls: [],
-      defaultRules: [],
-      defaultElse: 'tout_droit',
-      defaultCode: `// Aucun tri nécessaire ici !\nreturn 'tout_droit';`,
-      hint: [
-        { x: 1, y: 3, type: 'belt', dir: 0 }, { x: 2, y: 3, type: 'belt', dir: 0 },
-        { x: 3, y: 3, type: 'belt', dir: 0 }, { x: 4, y: 3, type: 'belt', dir: 0 },
-        { x: 5, y: 3, type: 'belt', dir: 0 }, { x: 6, y: 3, type: 'belt', dir: 0 },
-        { x: 7, y: 3, type: 'belt', dir: 0 }, { x: 8, y: 3, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_2', tier: 'gs_cp', title: '2. Atelier Peinture', goalCount: 5, maxTicks: 90,
-      desc: 'Les ronds arrivent bleus : place un 🎨 Peintre (Rouge) pour livrer 5 ronds rouges.',
-      sources: [{ x: 0, y: 3, dir: 0, seq: [{ shape: 'circle', color: 'blue', quality: 'ok' }] }],
-      sinks: [{ x: 9, y: 3, label: 'Rouges', accept: p => p.color === 'red' && p.quality === 'ok' }],
-      trashes: [],
-      walls: [{ x: 4, y: 1 }, { x: 4, y: 2 }, { x: 4, y: 4 }, { x: 4, y: 5 }],
-      defaultRules: [],
-      defaultElse: 'tout_droit',
-      defaultCode: `return 'tout_droit';`,
-      hint: [
-        { x: 1, y: 3, type: 'belt', dir: 0 }, { x: 2, y: 3, type: 'belt', dir: 0 },
-        { x: 3, y: 3, type: 'painter', dir: 0, paintColor: 'red' },
-        { x: 4, y: 3, type: 'belt', dir: 0 }, { x: 5, y: 3, type: 'belt', dir: 0 },
-        { x: 6, y: 3, type: 'belt', dir: 0 }, { x: 7, y: 3, type: 'belt', dir: 0 },
-        { x: 8, y: 3, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_3', tier: 'ce1_ce2', title: '3. Tri des Couleurs', goalCount: 6, maxTicks: 100,
-      desc: 'Place un 🚦 Trieur : envoie les Rouges à droite (vers le bas) et les Bleus tout droit.',
-      sources: [{
-        x: 0, y: 2, dir: 0,
-        seq: [
-          { shape: 'circle', color: 'red', quality: 'ok' },
-          { shape: 'circle', color: 'blue', quality: 'ok' }
-        ]
-      }],
-      sinks: [
-        { x: 9, y: 2, label: 'Bleus', accept: p => p.color === 'blue' && p.quality === 'ok' },
-        { x: 4, y: 6, label: 'Rouges', accept: p => p.color === 'red' && p.quality === 'ok' }
-      ],
-      trashes: [],
-      walls: [],
-      defaultRules: [{ prop: 'couleur', op: '==', val: 'red', action: 'droite' }],
-      defaultElse: 'tout_droit',
-      defaultCode: `if (piece.couleur === 'red') return 'droite';\nreturn 'tout_droit';`,
-      hint: [
-        { x: 1, y: 2, type: 'belt', dir: 0 }, { x: 2, y: 2, type: 'belt', dir: 0 },
-        { x: 3, y: 2, type: 'belt', dir: 0 }, { x: 4, y: 2, type: 'sorter', dir: 0 },
-        { x: 5, y: 2, type: 'belt', dir: 0 }, { x: 6, y: 2, type: 'belt', dir: 0 },
-        { x: 7, y: 2, type: 'belt', dir: 0 }, { x: 8, y: 2, type: 'belt', dir: 0 },
-        { x: 4, y: 3, type: 'belt', dir: 1 }, { x: 4, y: 4, type: 'belt', dir: 1 },
-        { x: 4, y: 5, type: 'belt', dir: 1 }
-      ]
-    },
-    {
-      id: 'fac_4', tier: 'ce1_ce2', title: '4. Chaîne de Transformation', goalCount: 5, maxTicks: 100,
-      desc: 'Peins les ronds en Vert, puis transforme-les en Étoile (2× ✂️ : Rond→Carré→Étoile).',
-      sources: [{ x: 0, y: 3, dir: 0, seq: [{ shape: 'circle', color: 'yellow', quality: 'ok' }] }],
-      sinks: [{ x: 9, y: 3, label: '★ Vertes', accept: p => p.shape === 'star' && p.color === 'green' }],
-      trashes: [],
-      walls: [{ x: 2, y: 1 }, { x: 7, y: 5 }],
-      defaultRules: [],
-      defaultElse: 'tout_droit',
-      defaultCode: `return 'tout_droit';`,
-      hint: [
-        { x: 1, y: 3, type: 'belt', dir: 0 },
-        { x: 2, y: 3, type: 'painter', dir: 0, paintColor: 'green' },
-        { x: 3, y: 3, type: 'belt', dir: 0 },
-        { x: 4, y: 3, type: 'shaper', dir: 0 },
-        { x: 5, y: 3, type: 'belt', dir: 0 },
-        { x: 6, y: 3, type: 'shaper', dir: 0 },
-        { x: 7, y: 3, type: 'belt', dir: 0 },
-        { x: 8, y: 3, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_5', tier: 'cm1_cm2', title: '5. Double Condition (ET)', goalCount: 8, maxTicks: 120,
-      desc: 'Envoie uniquement les RONDS ET ROUGES vers le haut (gauche). Tous les autres vont tout droit.',
-      sources: [{
-        x: 0, y: 3, dir: 0,
-        seq: [
-          { shape: 'circle', color: 'red', quality: 'ok' },
-          { shape: 'square', color: 'red', quality: 'ok' },
-          { shape: 'circle', color: 'blue', quality: 'ok' },
-          { shape: 'star', color: 'green', quality: 'ok' }
-        ]
-      }],
-      sinks: [
-        { x: 4, y: 0, label: '● Rouges', accept: p => p.shape === 'circle' && p.color === 'red' },
-        { x: 9, y: 3, label: 'Autres', accept: p => !(p.shape === 'circle' && p.color === 'red') }
-      ],
-      trashes: [],
-      walls: [],
-      defaultRules: [{ prop: 'forme', op: '==', val: 'circle', prop2: 'couleur', val2: 'red', action: 'gauche' }],
-      defaultElse: 'tout_droit',
-      defaultCode: `if (piece.forme === 'circle' && piece.couleur === 'red') return 'gauche';\nreturn 'tout_droit';`,
-      hint: [
-        { x: 1, y: 3, type: 'belt', dir: 0 }, { x: 2, y: 3, type: 'belt', dir: 0 },
-        { x: 3, y: 3, type: 'belt', dir: 0 }, { x: 4, y: 3, type: 'sorter', dir: 0 },
-        { x: 4, y: 2, type: 'belt', dir: 3 }, { x: 4, y: 1, type: 'belt', dir: 3 },
-        { x: 5, y: 3, type: 'belt', dir: 0 }, { x: 6, y: 3, type: 'belt', dir: 0 },
-        { x: 7, y: 3, type: 'belt', dir: 0 }, { x: 8, y: 3, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_6', tier: 'cm1_cm2', title: '6. Équilibrage (% 2)', goalCount: 8, maxTicks: 110,
-      desc: 'Répartis les pièces 1 sur 2 vers la sortie du haut et 1 sur 2 tout droit grâce au compteur !',
-      sources: [{ x: 0, y: 3, dir: 0, seq: [{ shape: 'square', color: 'blue', quality: 'ok' }] }],
-      sinks: [
-        { x: 4, y: 0, label: 'Ligne A (≥3)', accept: () => true },
-        { x: 9, y: 3, label: 'Ligne B (≥3)', accept: () => true }
-      ],
-      requireAllSinks: 3,
-      trashes: [],
-      walls: [],
-      defaultRules: [{ prop: 'compteur_pair', op: '==', val: 'oui', action: 'gauche' }],
-      defaultElse: 'tout_droit',
-      defaultCode: `if (compteur % 2 === 0) return 'gauche';\nreturn 'tout_droit';`,
-      hint: [
-        { x: 1, y: 3, type: 'belt', dir: 0 }, { x: 2, y: 3, type: 'belt', dir: 0 },
-        { x: 3, y: 3, type: 'belt', dir: 0 }, { x: 4, y: 3, type: 'sorter', dir: 0 },
-        { x: 4, y: 2, type: 'belt', dir: 3 }, { x: 4, y: 1, type: 'belt', dir: 3 },
-        { x: 5, y: 3, type: 'belt', dir: 0 }, { x: 6, y: 3, type: 'belt', dir: 0 },
-        { x: 7, y: 3, type: 'belt', dir: 0 }, { x: 8, y: 3, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_7', tier: '6e_5e', title: '7. Contrôle Qualité', goalCount: 6, maxTicks: 130,
-      desc: 'Éjecte les pièces défectueuses (⚡) vers le Rebut en bas, et peins les bonnes en Vert vers la sortie.',
-      sources: [{
-        x: 0, y: 2, dir: 0,
-        seq: [
-          { shape: 'circle', color: 'yellow', quality: 'ok' },
-          { shape: 'circle', color: 'yellow', quality: 'defect' },
-          { shape: 'square', color: 'blue', quality: 'ok' }
-        ]
-      }],
-      sinks: [{ x: 9, y: 2, label: 'OK Vertes', accept: p => p.quality === 'ok' && p.color === 'green' }],
-      trashes: [{ x: 4, y: 6, label: 'Rebut' }],
-      walls: [],
-      defaultRules: [{ prop: 'qualite', op: '==', val: 'defect', action: 'droite' }],
-      defaultElse: 'tout_droit',
-      defaultCode: `if (piece.qualite === 'defect') return 'droite';\nreturn 'tout_droit';`,
-      hint: [
-        { x: 1, y: 2, type: 'belt', dir: 0 }, { x: 2, y: 2, type: 'belt', dir: 0 },
-        { x: 3, y: 2, type: 'belt', dir: 0 }, { x: 4, y: 2, type: 'sorter', dir: 0 },
-        { x: 4, y: 3, type: 'belt', dir: 1 }, { x: 4, y: 4, type: 'belt', dir: 1 },
-        { x: 4, y: 5, type: 'belt', dir: 1 },
-        { x: 5, y: 2, type: 'belt', dir: 0 }, { x: 6, y: 2, type: 'painter', dir: 0, paintColor: 'green' },
-        { x: 7, y: 2, type: 'belt', dir: 0 }, { x: 8, y: 2, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_8', tier: '6e_5e', title: '8. Double Ligne Parallèle', goalCount: 10, maxTicks: 130,
-      desc: 'Deux sources (Ronds Rouges en haut, Carrés Bleus en bas) : achemine chacune vers sa bonne sortie sans mélange.',
-      sources: [
-        { x: 0, y: 1, dir: 0, seq: [{ shape: 'circle', color: 'red', quality: 'ok' }] },
-        { x: 0, y: 5, dir: 0, seq: [{ shape: 'square', color: 'blue', quality: 'ok' }] }
-      ],
-      sinks: [
-        { x: 9, y: 5, label: '● Rouges', accept: p => p.shape === 'circle' && p.color === 'red' },
-        { x: 9, y: 1, label: '■ Bleus', accept: p => p.shape === 'square' && p.color === 'blue' }
-      ],
-      trashes: [],
-      walls: [{ x: 4, y: 3 }, { x: 5, y: 3 }],
-      defaultRules: [],
-      defaultElse: 'tout_droit',
-      defaultCode: `return 'tout_droit';`,
-      hint: [
-        { x: 1, y: 1, type: 'belt', dir: 0 }, { x: 2, y: 1, type: 'belt', dir: 0 },
-        { x: 3, y: 1, type: 'belt', dir: 1 }, { x: 3, y: 2, type: 'belt', dir: 1 },
-        { x: 3, y: 3, type: 'belt', dir: 1 }, { x: 3, y: 4, type: 'belt', dir: 0 },
-        { x: 4, y: 4, type: 'belt', dir: 0 }, { x: 5, y: 4, type: 'belt', dir: 0 },
-        { x: 6, y: 4, type: 'belt', dir: 1 }, { x: 6, y: 5, type: 'belt', dir: 0 },
-        { x: 7, y: 5, type: 'belt', dir: 0 }, { x: 8, y: 5, type: 'belt', dir: 0 },
-
-        { x: 1, y: 5, type: 'belt', dir: 0 }, { x: 2, y: 5, type: 'belt', dir: 0 },
-        { x: 3, y: 5, type: 'belt', dir: 0 }, { x: 4, y: 5, type: 'belt', dir: 0 },
-        { x: 5, y: 5, type: 'belt', dir: 3 },
-        { x: 6, y: 3, type: 'belt', dir: 3 }, { x: 6, y: 2, type: 'belt', dir: 3 },
-        { x: 6, y: 1, type: 'belt', dir: 0 }, { x: 7, y: 1, type: 'belt', dir: 0 },
-        { x: 8, y: 1, type: 'belt', dir: 0 },
-        // route cleanly around center wall using col 2 and col 7
-        { x: 2, y: 5, type: 'belt', dir: 3 }, { x: 2, y: 4, type: 'belt', dir: 3 },
-        { x: 2, y: 3, type: 'belt', dir: 3 }, { x: 2, y: 2, type: 'belt', dir: 0 },
-        { x: 3, y: 2, type: 'belt', dir: 0 }, { x: 4, y: 2, type: 'belt', dir: 0 },
-        { x: 5, y: 2, type: 'belt', dir: 0 }, { x: 6, y: 2, type: 'belt', dir: 3 },
-        { x: 3, y: 1, type: 'belt', dir: 0 }, { x: 4, y: 1, type: 'belt', dir: 0 },
-        { x: 5, y: 1, type: 'belt', dir: 0 }, { x: 6, y: 1, type: 'belt', dir: 0 },
-        { x: 7, y: 1, type: 'belt', dir: 0 }, { x: 8, y: 1, type: 'belt', dir: 0 },
-        { x: 7, y: 1, type: 'sorter', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_9', tier: '4e_3e', title: '9. Optimisation de Débit', goalCount: 10, maxTicks: 55,
-      desc: 'Défi ingénieur : livre 10 étoiles bleues en moins de 55 cycles !',
-      sources: [
-        { x: 0, y: 2, dir: 0, seq: [{ shape: 'square', color: 'red', quality: 'ok' }] },
-        { x: 0, y: 4, dir: 0, seq: [{ shape: 'square', color: 'red', quality: 'ok' }] }
-      ],
-      sinks: [
-        { x: 9, y: 2, label: '★ Bleues', accept: p => p.shape === 'star' && p.color === 'blue' },
-        { x: 9, y: 4, label: '★ Bleues', accept: p => p.shape === 'star' && p.color === 'blue' }
-      ],
-      trashes: [],
-      walls: [],
-      defaultRules: [],
-      defaultElse: 'tout_droit',
-      defaultCode: `return 'tout_droit';`,
-      hint: [
-        { x: 1, y: 2, type: 'painter', dir: 0, paintColor: 'blue' },
-        { x: 2, y: 2, type: 'shaper', dir: 0 },
-        { x: 3, y: 2, type: 'belt', dir: 0 }, { x: 4, y: 2, type: 'belt', dir: 0 },
-        { x: 5, y: 2, type: 'belt', dir: 0 }, { x: 6, y: 2, type: 'belt', dir: 0 },
-        { x: 7, y: 2, type: 'belt', dir: 0 }, { x: 8, y: 2, type: 'belt', dir: 0 },
-        { x: 1, y: 4, type: 'painter', dir: 0, paintColor: 'blue' },
-        { x: 2, y: 4, type: 'shaper', dir: 0 },
-        { x: 3, y: 4, type: 'belt', dir: 0 }, { x: 4, y: 4, type: 'belt', dir: 0 },
-        { x: 5, y: 4, type: 'belt', dir: 0 }, { x: 6, y: 4, type: 'belt', dir: 0 },
-        { x: 7, y: 4, type: 'belt', dir: 0 }, { x: 8, y: 4, type: 'belt', dir: 0 }
-      ]
-    },
-    {
-      id: 'fac_10', tier: '4e_3e', title: '10. Automate en JS Pur', goalCount: 9, maxTicks: 110,
-      desc: 'Cycle 2 à droite, 1 tout droit ! Utilise compteur % 3 (ou memoire) dans le Trieur.',
-      sources: [{ x: 0, y: 2, dir: 0, seq: [{ shape: 'star', color: 'green', quality: 'ok' }] }],
-      sinks: [
-        { x: 4, y: 6, label: 'Sortie A (2/3)', accept: () => true },
-        { x: 9, y: 2, label: 'Sortie B (1/3)', accept: () => true }
-      ],
-      requireAllSinks: 3,
-      trashes: [],
-      walls: [],
-      defaultRules: [{ prop: 'compteur_mod3', op: '!=', val: '0', action: 'droite' }],
-      defaultElse: 'tout_droit',
-      defaultCode: `// Cycle : 2 pièces à droite, 1 pièce tout droit\nif (compteur % 3 === 0) return 'tout_droit';\nreturn 'droite';`,
-      hint: [
-        { x: 1, y: 2, type: 'belt', dir: 0 }, { x: 2, y: 2, type: 'belt', dir: 0 },
-        { x: 3, y: 2, type: 'belt', dir: 0 }, { x: 4, y: 2, type: 'sorter', dir: 0 },
-        { x: 4, y: 3, type: 'belt', dir: 1 }, { x: 4, y: 4, type: 'belt', dir: 1 },
-        { x: 4, y: 5, type: 'belt', dir: 1 },
-        { x: 5, y: 2, type: 'belt', dir: 0 }, { x: 6, y: 2, type: 'belt', dir: 0 },
-        { x: 7, y: 2, type: 'belt', dir: 0 }, { x: 8, y: 2, type: 'belt', dir: 0 }
-      ]
-    }
-  ],
+  SHAPE_SYMBOL: {
+    circle: '●',
+    square: '■',
+    star: '★'
+  },
 
   state: null,
-  timer: null,
+  rafId: null,
+  lastFrameAt: 0,
+  tickAccum: 0,
+  animTime: 0,
+  particles: [],
+  popups: [],
   container: null,
   canvas: null,
   ctx: null,
 
-  initCleanHint8() {
-    // Clean non-colliding crossover layout using a sorter for mission 8
-    const m8 = this.MISSIONS.find(m => m.id === 'fac_8');
-    if (!m8) return;
-    m8.walls = [];
-    m8.hint = [
-      { x: 1, y: 1, type: 'belt', dir: 0 }, { x: 2, y: 1, type: 'belt', dir: 0 },
-      { x: 3, y: 1, type: 'belt', dir: 0 }, { x: 4, y: 1, type: 'belt', dir: 1 },
-      { x: 4, y: 2, type: 'belt', dir: 1 }, { x: 4, y: 3, type: 'sorter', dir: 0 },
-      { x: 1, y: 5, type: 'belt', dir: 0 }, { x: 2, y: 5, type: 'belt', dir: 0 },
-      { x: 3, y: 5, type: 'belt', dir: 0 }, { x: 4, y: 5, type: 'belt', dir: 3 },
-      { x: 4, y: 4, type: 'belt', dir: 3 },
-      { x: 5, y: 3, type: 'belt', dir: 0 }, { x: 6, y: 3, type: 'sorter', dir: 0 },
-      { x: 6, y: 2, type: 'belt', dir: 3 }, { x: 6, y: 1, type: 'belt', dir: 0 },
-      { x: 7, y: 1, type: 'belt', dir: 0 }, { x: 8, y: 1, type: 'belt', dir: 0 },
-      { x: 6, y: 4, type: 'belt', dir: 1 }, { x: 6, y: 5, type: 'belt', dir: 0 },
-      { x: 7, y: 5, type: 'belt', dir: 0 }, { x: 8, y: 5, type: 'belt', dir: 0 }
-    ];
-    m8.defaultRules = [
-      { prop: 'couleur', op: '==', val: 'blue', action: 'gauche' },
-      { prop: 'couleur', op: '==', val: 'red', action: 'droite' }
-    ];
-    m8.defaultCode = `// Le 1er trieur fusionne vers la droite, le 2e sépare :\nif (piece.couleur === 'blue') return 'gauche';\nif (piece.couleur === 'red') return 'droite';\nreturn 'tout_droit';`;
+  getTier() {
+    return window.Adilou.Lab?.getTier() || 'gs_cp';
   },
 
-  createState(missionIndex = 0) {
-    this.initCleanHint8();
-    const mission = this.MISSIONS[missionIndex] || this.MISSIONS[0];
+  generateMission(tier, num, customSeed = null) {
+    const seedStr = customSeed !== null ? `fac_rand_${customSeed}` : `fac_${tier}_${num}`;
+    const rng = window.Adilou.Lab.makeRng(seedStr);
+    const id = customSeed !== null ? `fac_${tier}_rand_${customSeed % 99999}` : `fac_${tier}_${num}`;
+    const colorKeys = ['red', 'blue', 'green', 'yellow'];
+    const shapeKeys = ['circle', 'square', 'star'];
+
+    const pickDifferent = (arr, excl) => rng.pick(arr.filter(x => x !== excl));
+
+    const buildLineHint = (row, startX, endX, mods = {}) => {
+      const h = [];
+      for (let x = startX; x <= endX; x++) {
+        if (mods[x]) h.push({ x, y: row, ...mods[x] });
+        else h.push({ x, y: row, type: 'belt', dir: 0 });
+      }
+      return h;
+    };
+
+    const decorateWalls = (usedSet, count) => {
+      const walls = [];
+      let tries = 0;
+      while (walls.length < count && tries < 40) {
+        tries += 1;
+        const x = rng.int(1, 8);
+        const y = rng.int(0, 6);
+        const k = `${x},${y}`;
+        if (!usedSet.has(k)) {
+          usedSet.add(k);
+          walls.push({ x, y });
+        }
+      }
+      return walls;
+    };
+
+    const makeUsed = (sources, sinks, trashes, hint) => {
+      const s = new Set();
+      sources.forEach(p => s.add(`${p.x},${p.y}`));
+      sinks.forEach(p => s.add(`${p.x},${p.y}`));
+      trashes.forEach(p => s.add(`${p.x},${p.y}`));
+      hint.forEach(p => s.add(`${p.x},${p.y}`));
+      return s;
+    };
+
+    const numLbl = customSeed !== null ? '🎲 Défi aléatoire' : `Mission ${num}/30`;
+
+    if (tier === 'gs_cp') {
+      const row = rng.int(2, 4);
+      const srcCol = rng.pick(colorKeys);
+      const srcShape = rng.pick(['circle', 'square']);
+      const usePainter = (num % 2 === 0);
+      const targetCol = usePainter ? pickDifferent(colorKeys, srcCol) : srcCol;
+      const paintX = rng.int(3, 6);
+      const goalCount = rng.int(4, 6);
+      const mods = usePainter ? { [paintX]: { type: 'painter', dir: 0, paintColor: targetCol } } : {};
+      const hint = buildLineHint(row, 1, 8, mods);
+      const sources = [{ x: 0, y: row, dir: 0, seq: [{ shape: srcShape, color: srcCol, quality: 'ok' }] }];
+      const sinks = [{
+        x: 9, y: row,
+        label: `${this.SHAPE_SYMBOL[srcShape]} ${this.COLORS[targetCol].label}`,
+        accept: p => p.color === targetCol && p.quality === 'ok'
+      }];
+      const walls = decorateWalls(makeUsed(sources, sinks, [], hint), rng.int(1, 3));
+      return {
+        id, tier, num, title: `${numLbl} · ${usePainter ? 'Atelier Peinture' : 'Premier Tapis'}`,
+        desc: usePainter
+          ? `Peins ${goalCount} ${this.SHAPES[srcShape].toLowerCase()}s en ${this.COLORS[targetCol].label} avec 🎨 avant la sortie !`
+          : `Relie la source à la sortie avec des ➡️ Tapis pour livrer ${goalCount} ${this.SHAPES[srcShape].toLowerCase()}s ${this.COLORS[targetCol].label.toLowerCase()}s !`,
+        goalCount, maxTicks: 80, sources, sinks, trashes: [], walls,
+        defaultRules: [], defaultElse: 'tout_droit', defaultCode: `return 'tout_droit';`,
+        hint
+      };
+    }
+
+    if (tier === 'ce1_ce2') {
+      const variant = num % 3;
+      if (variant === 0) {
+        // Transform + Paint chain
+        const row = rng.int(2, 4);
+        const srcCol = rng.pick(colorKeys);
+        const targetCol = pickDifferent(colorKeys, srcCol);
+        const steps = rng.int(1, 2); // 1: square, 2: star
+        const targetShape = steps === 1 ? 'square' : 'star';
+        const px = rng.int(2, 3);
+        const mods = { [px]: { type: 'painter', dir: 0, paintColor: targetCol } };
+        if (steps >= 1) mods[5] = { type: 'shaper', dir: 0 };
+        if (steps === 2) mods[7] = { type: 'shaper', dir: 0 };
+        const hint = buildLineHint(row, 1, 8, mods);
+        const sources = [{ x: 0, y: row, dir: 0, seq: [{ shape: 'circle', color: srcCol, quality: 'ok' }] }];
+        const sinks = [{
+          x: 9, y: row,
+          label: `${this.SHAPE_SYMBOL[targetShape]} ${this.COLORS[targetCol].label}`,
+          accept: p => p.shape === targetShape && p.color === targetCol && p.quality === 'ok'
+        }];
+        const goalCount = rng.int(5, 7);
+        const walls = decorateWalls(makeUsed(sources, sinks, [], hint), rng.int(1, 3));
+        return {
+          id, tier, num, title: `${numLbl} · Chaîne Peintre + Forme`,
+          desc: `Peins en ${this.COLORS[targetCol].label} puis transforme en ${this.SHAPES[targetShape]} (${steps}× ✂️) pour livrer ${goalCount} pièces.`,
+          goalCount, maxTicks: 100, sources, sinks, trashes: [], walls,
+          defaultRules: [], defaultElse: 'tout_droit', defaultCode: `return 'tout_droit';`,
+          hint
+        };
+      }
+      // Color or shape sorting
+      const sortByColor = variant === 1;
+      const sx = rng.int(3, 5);
+      const goUp = rng.next() > 0.5;
+      const row = 3;
+      const cA = rng.pick(colorKeys);
+      const cB = pickDifferent(colorKeys, cA);
+      const sA = rng.pick(['circle', 'square']);
+      const sB = pickDifferent(['circle', 'square'], sA);
+      const hint = buildLineHint(row, 1, 8, { [sx]: { type: 'sorter', dir: 0 } });
+      if (goUp) {
+        for (let y = 1; y <= row - 1; y++) hint.push({ x: sx, y, type: 'belt', dir: 3 });
+      } else {
+        for (let y = row + 1; y <= 5; y++) hint.push({ x: sx, y, type: 'belt', dir: 1 });
+      }
+      const action = goUp ? 'gauche' : 'droite';
+      const sinkY = goUp ? 0 : 6;
+      const sources = [{
+        x: 0, y: row, dir: 0,
+        seq: sortByColor
+          ? [{ shape: 'circle', color: cA, quality: 'ok' }, { shape: 'circle', color: cB, quality: 'ok' }]
+          : [{ shape: sA, color: cA, quality: 'ok' }, { shape: sB, color: cA, quality: 'ok' }]
+      }];
+      const sinks = sortByColor ? [
+        { x: sx, y: sinkY, label: `${this.COLORS[cA].label}`, accept: p => p.color === cA },
+        { x: 9, y: row, label: `${this.COLORS[cB].label}`, accept: p => p.color === cB }
+      ] : [
+        { x: sx, y: sinkY, label: `${this.SHAPE_SYMBOL[sA]} ${this.SHAPES[sA]}`, accept: p => p.shape === sA },
+        { x: 9, y: row, label: `${this.SHAPE_SYMBOL[sB]} ${this.SHAPES[sB]}`, accept: p => p.shape === sB }
+      ];
+      const rules = sortByColor
+        ? [{ prop: 'couleur', op: '==', val: cA, action }]
+        : [{ prop: 'forme', op: '==', val: sA, action }];
+      const jsCode = sortByColor
+        ? `if (piece.couleur === '${cA}') return '${action}';\nreturn 'tout_droit';`
+        : `if (piece.forme === '${sA}') return '${action}';\nreturn 'tout_droit';`;
+      const goalCount = rng.int(6, 8);
+      const walls = decorateWalls(makeUsed(sources, sinks, [], hint), rng.int(1, 2));
+      return {
+        id, tier, num, title: `${numLbl} · Tri ${sortByColor ? 'Couleurs' : 'Formes'}`,
+        desc: sortByColor
+          ? `Trie les ${this.COLORS[cA].label}s vers ${goUp ? 'le haut (gauche)' : 'le bas (droite)'} et les ${this.COLORS[cB].label}s tout droit (${goalCount} pièces).`
+          : `Trie les ${this.SHAPES[sA]}s vers ${goUp ? 'le haut (gauche)' : 'le bas (droite)'} et les ${this.SHAPES[sB]}s tout droit (${goalCount} pièces).`,
+        goalCount, maxTicks: 105, sources, sinks, trashes: [], walls,
+        defaultRules: rules, defaultElse: 'tout_droit', defaultCode: jsCode, hint
+      };
+    }
+
+    if (tier === 'cm1_cm2') {
+      const variant = num % 3;
+      const sx = rng.int(3, 5);
+      const row = 3;
+      const goUp = rng.next() > 0.5;
+      const action = goUp ? 'gauche' : 'droite';
+      const sinkY = goUp ? 0 : 6;
+      const hint = buildLineHint(row, 1, 8, { [sx]: { type: 'sorter', dir: 0 } });
+      if (goUp) { for (let y = 1; y <= row - 1; y++) hint.push({ x: sx, y, type: 'belt', dir: 3 }); }
+      else { for (let y = row + 1; y <= 5; y++) hint.push({ x: sx, y, type: 'belt', dir: 1 }); }
+
+      if (variant === 0) {
+        // Modulo 2 load balancing
+        const c = rng.pick(colorKeys);
+        const s = rng.pick(shapeKeys);
+        const sources = [{ x: 0, y: row, dir: 0, seq: [{ shape: s, color: c, quality: 'ok' }] }];
+        const sinks = [
+          { x: sx, y: sinkY, label: 'Ligne A (≥3)', accept: () => true },
+          { x: 9, y: row, label: 'Ligne B (≥3)', accept: () => true }
+        ];
+        const walls = decorateWalls(makeUsed(sources, sinks, [], hint), 2);
+        return {
+          id, tier, num, title: `${numLbl} · Équilibrage (% 2)`,
+          desc: `Répartis les pièces 1 sur 2 vers la Ligne A (${goUp ? 'haut' : 'bas'}) et 1 sur 2 vers la Ligne B (tout droit) !`,
+          goalCount: 8, requireAllSinks: 3, maxTicks: 110, sources, sinks, trashes: [], walls,
+          defaultRules: [{ prop: 'compteur_pair', op: '==', val: 'oui', action }],
+          defaultElse: 'tout_droit',
+          defaultCode: `if (compteur % 2 === 0) return '${action}';\nreturn 'tout_droit';`,
+          hint
+        };
+      }
+      // Double condition ET (shape + color)
+      const tCol = rng.pick(colorKeys);
+      const oCol = pickDifferent(colorKeys, tCol);
+      const tSh = rng.pick(['circle', 'square']);
+      const oSh = pickDifferent(['circle', 'square'], tSh);
+      const sources = [{
+        x: 0, y: row, dir: 0,
+        seq: [
+          { shape: tSh, color: tCol, quality: 'ok' },
+          { shape: oSh, color: tCol, quality: 'ok' },
+          { shape: tSh, color: oCol, quality: 'ok' },
+          { shape: oSh, color: oCol, quality: 'ok' }
+        ]
+      }];
+      const sinks = [
+        { x: sx, y: sinkY, label: `${this.SHAPE_SYMBOL[tSh]} ${this.COLORS[tCol].label}`, accept: p => p.shape === tSh && p.color === tCol },
+        { x: 9, y: row, label: 'Autres', accept: p => !(p.shape === tSh && p.color === tCol) }
+      ];
+      const walls = decorateWalls(makeUsed(sources, sinks, [], hint), 2);
+      return {
+        id, tier, num, title: `${numLbl} · Condition Double (ET)`,
+        desc: `Envoie uniquement ${this.SHAPES[tSh]} ET ${this.COLORS[tCol].label} vers ${goUp ? 'le haut' : 'le bas'}. Tous les autres vont tout droit !`,
+        goalCount: 8, maxTicks: 120, sources, sinks, trashes: [], walls,
+        defaultRules: [{ prop: 'forme', op: '==', val: tSh, prop2: 'couleur', val2: tCol, action }],
+        defaultElse: 'tout_droit',
+        defaultCode: `if (piece.forme === '${tSh}' && piece.couleur === '${tCol}') return '${action}';\nreturn 'tout_droit';`,
+        hint
+      };
+    }
+
+    if (tier === '6e_5e') {
+      // Quality control + Paint/Transform
+      const row = 2;
+      const sx = rng.int(3, 5);
+      const paintX = sx + 2;
+      const targetCol = rng.pick(['green', 'blue', 'red']);
+      const needShape = (num % 2 === 0);
+      const mods = {
+        [sx]: { type: 'sorter', dir: 0 },
+        [paintX]: { type: 'painter', dir: 0, paintColor: targetCol }
+      };
+      if (needShape && paintX + 1 < 9) mods[paintX + 1] = { type: 'shaper', dir: 0 };
+      const hint = buildLineHint(row, 1, 8, mods);
+      for (let y = row + 1; y <= 5; y++) hint.push({ x: sx, y, type: 'belt', dir: 1 });
+      const sources = [{
+        x: 0, y: row, dir: 0,
+        seq: [
+          { shape: 'circle', color: 'yellow', quality: 'ok' },
+          { shape: 'circle', color: 'yellow', quality: 'defect' },
+          { shape: 'circle', color: 'yellow', quality: 'ok' }
+        ]
+      }];
+      const targetShape = needShape ? 'square' : 'circle';
+      const sinks = [{
+        x: 9, y: row,
+        label: `OK ${this.SHAPE_SYMBOL[targetShape]} ${this.COLORS[targetCol].label}`,
+        accept: p => p.quality === 'ok' && p.color === targetCol && (!needShape || p.shape === targetShape)
+      }];
+      const trashes = [{ x: sx, y: 6, label: 'Rebut' }];
+      const walls = decorateWalls(makeUsed(sources, sinks, trashes, hint), 3);
+      return {
+        id, tier, num, title: `${numLbl} · Contrôle Qualité`,
+        desc: `Éjecte les pièces ⚡ défaut vers le Rebut en bas, peins les bonnes en ${this.COLORS[targetCol].label}${needShape ? ' et transforme en Carré' : ''} !`,
+        goalCount: rng.int(6, 8), maxTicks: 130, sources, sinks, trashes, walls,
+        defaultRules: [{ prop: 'qualite', op: '==', val: 'defect', action: 'droite' }],
+        defaultElse: 'tout_droit',
+        defaultCode: `if (piece.qualite === 'defect') return 'droite';\nreturn 'tout_droit';`,
+        hint
+      };
+    }
+
+    // 4e_3e: Throughput optimization OR modulo 3 JS automaton
+    if (num % 2 === 0) {
+      const targetCol = rng.pick(['blue', 'green', 'red']);
+      const hint = [
+        { x: 1, y: 2, type: 'painter', dir: 0, paintColor: targetCol },
+        { x: 2, y: 2, type: 'shaper', dir: 0 },
+        { x: 3, y: 2, type: 'belt', dir: 0 }, { x: 4, y: 2, type: 'belt', dir: 0 },
+        { x: 5, y: 2, type: 'belt', dir: 0 }, { x: 6, y: 2, type: 'belt', dir: 0 },
+        { x: 7, y: 2, type: 'belt', dir: 0 }, { x: 8, y: 2, type: 'belt', dir: 0 },
+        { x: 1, y: 4, type: 'painter', dir: 0, paintColor: targetCol },
+        { x: 2, y: 4, type: 'shaper', dir: 0 },
+        { x: 3, y: 4, type: 'belt', dir: 0 }, { x: 4, y: 4, type: 'belt', dir: 0 },
+        { x: 5, y: 4, type: 'belt', dir: 0 }, { x: 6, y: 4, type: 'belt', dir: 0 },
+        { x: 7, y: 4, type: 'belt', dir: 0 }, { x: 8, y: 4, type: 'belt', dir: 0 }
+      ];
+      const goalCount = rng.int(10, 12);
+      const maxTicks = rng.int(40, 52);
+      const sources = [
+        { x: 0, y: 2, dir: 0, seq: [{ shape: 'square', color: 'yellow', quality: 'ok' }] },
+        { x: 0, y: 4, dir: 0, seq: [{ shape: 'square', color: 'yellow', quality: 'ok' }] }
+      ];
+      const sinks = [
+        { x: 9, y: 2, label: `★ ${this.COLORS[targetCol].label}`, accept: p => p.shape === 'star' && p.color === targetCol },
+        { x: 9, y: 4, label: `★ ${this.COLORS[targetCol].label}`, accept: p => p.shape === 'star' && p.color === targetCol }
+      ];
+      return {
+        id, tier, num, title: `${numLbl} · Double Ligne Turbo`,
+        desc: `Défi ingénieur : livre ${goalCount} ★ ${this.COLORS[targetCol].label}s en moins de ${maxTicks} cycles grâce aux 2 lignes parallèles !`,
+        goalCount, maxTicks, sources, sinks, trashes: [], walls: [],
+        defaultRules: [], defaultElse: 'tout_droit', defaultCode: `return 'tout_droit';`, hint
+      };
+    }
+
+    // Modulo 3 automaton
+    const sx = rng.int(3, 5);
+    const goUp = rng.next() > 0.5;
+    const action = goUp ? 'gauche' : 'droite';
+    const sinkY = goUp ? 0 : 6;
+    const row = 3;
+    const hint = buildLineHint(row, 1, 8, { [sx]: { type: 'sorter', dir: 0 } });
+    if (goUp) { for (let y = 1; y <= row - 1; y++) hint.push({ x: sx, y, type: 'belt', dir: 3 }); }
+    else { for (let y = row + 1; y <= 5; y++) hint.push({ x: sx, y, type: 'belt', dir: 1 }); }
+    const col = rng.pick(colorKeys);
+    const sources = [{ x: 0, y: row, dir: 0, seq: [{ shape: 'star', color: col, quality: 'ok' }] }];
+    const sinks = [
+      { x: sx, y: sinkY, label: 'Sortie A (2/3)', accept: () => true },
+      { x: 9, y: row, label: 'Sortie B (1/3)', accept: () => true }
+    ];
     return {
-      missionIndex,
+      id, tier, num, title: `${numLbl} · Automate JS (% 3)`,
+      desc: `Cycle : envoie 2 pièces vers la Sortie A (${goUp ? 'haut' : 'bas'}), puis 1 pièce tout droit (compteur % 3) !`,
+      goalCount: 9, requireAllSinks: 3, maxTicks: 105, sources, sinks, trashes: [], walls: [],
+      defaultRules: [{ prop: 'compteur_mod3', op: '!=', val: '0', action }],
+      defaultElse: 'tout_droit',
+      defaultCode: `// Cycle 2 vers A, 1 vers B\nif (compteur % 3 === 0) return 'tout_droit';\nreturn '${action}';`,
+      hint
+    };
+  },
+
+  createState(missionNum = 1, tier = null, customSeed = null) {
+    const t = tier || this.getTier();
+    const mission = this.generateMission(t, missionNum, customSeed);
+    return {
+      tier: t,
+      missionNum,
+      customSeed,
       mission,
-      grid: {}, // "x,y" -> { type, dir, paintColor }
+      grid: {},
       tool: 'belt',
       dir: 0,
       paintColor: 'red',
-      codeMode: 'blocks', // 'blocks' | 'js'
+      codeMode: t === '4e_3e' ? 'js' : 'blocks',
       rules: JSON.parse(JSON.stringify(mission.defaultRules || [])),
       elseAction: mission.defaultElse || 'tout_droit',
       jsCode: mission.defaultCode || "return 'tout_droit';",
       jsError: '',
       running: false,
+      speed: 1, // 0.5 | 1 | 2
+      showGhost: t === 'gs_cp',
       tick: 0,
       spawnCounter: 0,
       sorterCounter: 0,
@@ -341,20 +389,85 @@ window.Adilou.LabFactory = {
     };
   },
 
+  onTierChange(tierId) {
+    this.stop();
+    this.state = this.createState(1, tierId);
+  },
+
   stop() {
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
     }
     if (this.state) this.state.running = false;
+  },
+
+  startLoop() {
+    if (this.rafId) return;
+    this.lastFrameAt = performance.now();
+    const loop = (now) => {
+      if (!this.container || !document.getElementById('fac-canvas')) {
+        this.rafId = null;
+        return;
+      }
+      const dt = Math.min(0.08, (now - this.lastFrameAt) / 1000);
+      this.lastFrameAt = now;
+      this.animTime += dt * (this.state?.speed || 1);
+
+      // Update particles & floating popups
+      this.particles = this.particles.filter(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 120 * dt;
+        p.life -= dt;
+        return p.life > 0;
+      });
+      this.popups = this.popups.filter(pp => {
+        pp.y -= 28 * dt;
+        pp.life -= dt;
+        return pp.life > 0;
+      });
+
+      const tickDur = 0.42 / (this.state?.speed || 1);
+      if (this.state?.running && !this.state.won) {
+        this.tickAccum += dt;
+        if (this.tickAccum >= tickDur) {
+          this.tickAccum -= tickDur;
+          this.stepTick();
+        }
+      }
+
+      const frac = this.state?.running ? Math.min(1, this.tickAccum / tickDur) : 1;
+      this.drawCanvas(frac);
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  },
+
+  spawnBurst(cx, cy, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 85;
+      this.particles.push({
+        x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 35,
+        r: 2.5 + Math.random() * 3, color, life: 0.45 + Math.random() * 0.25
+      });
+    }
+  },
+
+  spawnPopup(cx, cy, text, color = '#fde047') {
+    this.popups.push({ x: cx, y: cy, text, color, life: 0.9 });
   },
 
   mount(container) {
     this.stop();
     this.container = container;
-    if (!this.state) this.state = this.createState(0);
-    // For mission 8 hint: first sorter at (4,3) sends everything straight into merge lane; handle cleanly
+    const t = this.getTier();
+    if (!this.state || this.state.tier !== t) {
+      this.state = this.createState(1, t);
+    }
     this.render();
+    this.startLoop();
   },
 
   generateJsFromRules(rules, elseAction) {
@@ -373,9 +486,7 @@ window.Adilou.LabFactory = {
     const lines = [];
     rules.forEach(r => {
       let expr = condExpr(r.prop, r.op, r.val);
-      if (r.prop2 && r.val2) {
-        expr += ` && ${condExpr(r.prop2, '==', r.val2)}`;
-      }
+      if (r.prop2 && r.val2) expr += ` && ${condExpr(r.prop2, '==', r.val2)}`;
       lines.push(`if (${expr}) return '${r.action}';`);
     });
     lines.push(`return '${elseAction}';`);
@@ -398,13 +509,8 @@ window.Adilou.LabFactory = {
     return op === '==' ? (actual === val) : (actual !== val);
   },
 
-  decideSorter(item, x, y) {
+  decideSorter(item) {
     const st = this.state;
-    // Special convenience for Mission 8 merge tile (4,3)
-    if (st.mission.id === 'fac_8' && x === 4 && y === 3) {
-      st.lastInspector = { forme: item.shape, couleur: item.color, qualite: item.quality, compteur: st.sorterCounter, decision: 'tout_droit (fusion)' };
-      return 'tout_droit';
-    }
     const idx = st.sorterCounter;
     st.sorterCounter += 1;
     let action = st.elseAction || 'tout_droit';
@@ -417,7 +523,7 @@ window.Adilou.LabFactory = {
         const res = fn(piece, idx, st.memory);
         st.jsError = '';
         if (['tout_droit', 'gauche', 'droite'].includes(res)) action = res;
-        else st.jsError = `Retour invalide: "${String(res)}" (utilise 'tout_droit', 'gauche' ou 'droite').`;
+        else st.jsError = `Retour invalide: "${String(res)}"`;
       } catch (err) {
         st.jsError = err.message || 'Erreur JS';
       }
@@ -426,11 +532,7 @@ window.Adilou.LabFactory = {
         const r = st.rules[i];
         const ok1 = this.evalRuleCondition(r.prop, r.op, r.val, item, idx);
         const ok2 = r.prop2 && r.val2 ? this.evalRuleCondition(r.prop2, '==', r.val2, item, idx) : true;
-        if (ok1 && ok2) {
-          action = r.action;
-          st.activeRuleIndex = i;
-          break;
-        }
+        if (ok1 && ok2) { action = r.action; st.activeRuleIndex = i; break; }
       }
     }
 
@@ -445,8 +547,9 @@ window.Adilou.LabFactory = {
   },
 
   resetSim() {
-    this.stop();
     const st = this.state;
+    st.running = false;
+    this.tickAccum = 0;
     st.tick = 0;
     st.spawnCounter = 0;
     st.sorterCounter = 0;
@@ -460,8 +563,9 @@ window.Adilou.LabFactory = {
     st.activeRuleIndex = -1;
     st.lastInspector = null;
     st.jsError = '';
+    this.particles = [];
+    this.popups = [];
     st.statusMsg = 'Simulation réinitialisée.';
-    this.drawCanvas();
     this.syncUI();
   },
 
@@ -475,7 +579,7 @@ window.Adilou.LabFactory = {
     st.rules = JSON.parse(JSON.stringify(st.mission.defaultRules || []));
     st.elseAction = st.mission.defaultElse || 'tout_droit';
     st.jsCode = st.mission.defaultCode || "return 'tout_droit';";
-    st.statusMsg = '💡 Exemple pré-construit ! Lance ▶️ ou observe en ⏭️ Pas-à-pas.';
+    st.statusMsg = '💡 Exemple pré-construit ! Lance ▶️ pour voir l’animation fluide.';
     this.render();
   },
 
@@ -505,17 +609,20 @@ window.Adilou.LabFactory = {
       st.grid[key] = { type: st.tool, dir: st.dir, paintColor: st.paintColor };
     }
     window.Adilou.Audio?.playPop();
-    this.drawCanvas();
   },
 
   stepTick() {
     const st = this.state;
     if (st.won) return;
     st.tick += 1;
+    const cw = this.canvas ? this.canvas.width / this.COLS : 60;
+    const ch = this.canvas ? this.canvas.height / this.ROWS : 60;
 
-    // Move existing items (snapshot so no double move)
     const nextItems = [];
     for (const item of st.items) {
+      item.prevX = item.x;
+      item.prevY = item.y;
+      item.fx = '';
       let outDir = item.dir;
       const cell = st.grid[`${item.x},${item.y}`];
       const src = st.mission.sources.find(s => s.x === item.x && s.y === item.y);
@@ -525,16 +632,24 @@ window.Adilou.LabFactory = {
       } else if (cell) {
         if (cell.type === 'belt') outDir = cell.dir;
         else if (cell.type === 'painter') {
-          item.color = cell.paintColor || 'red';
+          const newCol = cell.paintColor || 'red';
+          if (item.color !== newCol) {
+            item.color = newCol;
+            this.spawnBurst(item.x * cw + cw / 2, item.y * ch + ch / 2, this.COLORS[newCol]?.hex || '#fff', 7);
+          }
+          item.fx = 'paint';
           outDir = cell.dir;
         } else if (cell.type === 'shaper') {
           item.shape = item.shape === 'circle' ? 'square' : item.shape === 'square' ? 'star' : 'star';
+          item.fx = 'shape';
+          this.spawnBurst(item.x * cw + cw / 2, item.y * ch + ch / 2, '#c084fc', 8);
           outDir = cell.dir;
         } else if (cell.type === 'sorter') {
-          const decision = this.decideSorter(item, item.x, item.y);
+          const decision = this.decideSorter(item);
           if (decision === 'gauche') outDir = (cell.dir + 3) % 4;
           else if (decision === 'droite') outDir = (cell.dir + 1) % 4;
           else outDir = cell.dir;
+          item.fx = 'scan';
         }
       }
 
@@ -542,34 +657,41 @@ window.Adilou.LabFactory = {
       const nx = item.x + d.dx;
       const ny = item.y + d.dy;
 
-      // Check sink
       const sinkIdx = st.mission.sinks.findIndex(s => s.x === nx && s.y === ny);
       if (sinkIdx >= 0) {
         const sink = st.mission.sinks[sinkIdx];
+        const sx = nx * cw + cw / 2, sy = ny * ch + ch / 2;
         if (sink.accept(item)) {
           st.delivered += 1;
           st.sinkCounts[sinkIdx] = (st.sinkCounts[sinkIdx] || 0) + 1;
+          this.spawnBurst(sx, sy, '#fde047', 12);
+          this.spawnPopup(sx, sy - 8, '+1 ✨', '#86efac');
+          window.Adilou.Audio?.playPop();
         } else {
           st.errors += 1;
-          st.statusMsg = `❌ Erreur : ${this.SHAPES[item.shape]} ${this.COLORS[item.color]?.label} refusé(e) par « ${sink.label} ».`;
+          this.spawnBurst(sx, sy, '#ef4444', 10);
+          this.spawnPopup(sx, sy - 8, '❌', '#fca5a5');
+          st.statusMsg = `❌ Refusé par « ${sink.label} » : ${this.SHAPES[item.shape]} ${this.COLORS[item.color]?.label}.`;
         }
         continue;
       }
-      // Check trash
+
       if (st.mission.trashes.some(t => t.x === nx && t.y === ny)) {
+        const tx = nx * cw + cw / 2, ty = ny * ch + ch / 2;
         if (item.quality === 'defect') {
           st.trashed += 1;
+          this.spawnPopup(tx, ty - 6, '🗑️ OK', '#fde047');
         } else {
           st.errors += 1;
+          this.spawnPopup(tx, ty - 6, '❌ BONNE!', '#fca5a5');
           st.statusMsg = '❌ Une bonne pièce est partie au rebut !';
         }
         continue;
       }
-      // Check bounds/wall/missing belt
+
       if (nx < 0 || nx >= this.COLS || ny < 0 || ny >= this.ROWS) continue;
       if (st.mission.walls.some(w => w.x === nx && w.y === ny)) continue;
       if (!st.grid[`${nx},${ny}`]) {
-        // Stalls here
         nextItems.push(item);
         continue;
       }
@@ -580,7 +702,6 @@ window.Adilou.LabFactory = {
     }
     st.items = nextItems;
 
-    // Spawn every 2 ticks
     if (st.tick % 2 === 1) {
       st.mission.sources.forEach((src, sIdx) => {
         const occupied = st.items.some(it => it.x === src.x && it.y === src.y);
@@ -588,49 +709,44 @@ window.Adilou.LabFactory = {
           const tpl = src.seq[(st.spawnCounter + sIdx) % src.seq.length];
           st.items.push({
             id: `${st.tick}_${sIdx}`,
-            x: src.x,
-            y: src.y,
-            dir: src.dir,
-            shape: tpl.shape,
-            color: tpl.color,
-            quality: tpl.quality || 'ok'
+            x: src.x, y: src.y, prevX: src.x, prevY: src.y,
+            dir: src.dir, shape: tpl.shape, color: tpl.color,
+            quality: tpl.quality || 'ok', fx: ''
           });
         }
       });
       st.spawnCounter += 1;
     }
 
-    // Check victory
     const sinksOk = !st.mission.requireAllSinks || st.mission.sinks.every((_, i) => (st.sinkCounts[i] || 0) >= st.mission.requireAllSinks);
     if (st.delivered >= st.mission.goalCount && sinksOk && st.errors === 0) {
       st.won = true;
-      this.stop();
+      st.running = false;
       const res = window.Adilou.Storage.completeLabMission(st.mission.id, 'factory', 20, 1);
       window.Adilou.Audio?.playFanfare();
       window.Adilou.App?.launchConfetti();
       window.Adilou.App?.updateHUD(true);
+      window.Adilou.Lab?.updateStationBadge('factory');
       st.statusMsg = res.isFirstTime
         ? `🎉 Mission réussie en ${st.tick} cycles ! +${res.stars} ⭐ +${res.coins} ☀️`
-        : `✅ Mission réussie en ${st.tick} cycles ! (Mode entraînement)`;
+        : `✅ Mission réussie en ${st.tick} cycles ! (Entraînement)`;
     } else if (st.tick >= st.mission.maxTicks) {
-      this.stop();
-      st.statusMsg = `⏱️ Limite de ${st.mission.maxTicks} cycles atteinte (${st.delivered}/${st.mission.goalCount}). Optimise ton usine !`;
+      st.running = false;
+      st.statusMsg = `⏱️ Limite de ${st.mission.maxTicks} cycles atteinte (${st.delivered}/${st.mission.goalCount}). Optimise !`;
     }
-
-    this.drawCanvas();
     this.syncUI();
   },
 
   toggleRun() {
     if (this.state.running) {
-      this.stop();
+      this.state.running = false;
       this.syncUI();
       return;
     }
     if (this.state.won || this.state.tick >= this.state.mission.maxTicks) this.resetSim();
     this.state.running = true;
+    this.tickAccum = 0;
     this.state.statusMsg = '⚙️ Usine en marche…';
-    this.timer = setInterval(() => this.stepTick(), 360);
     this.syncUI();
   },
 
@@ -668,7 +784,7 @@ window.Adilou.LabFactory = {
     });
   },
 
-  drawCanvas() {
+  drawCanvas(frac = 1) {
     if (!this.canvas || !this.ctx) return;
     const ctx = this.ctx;
     const W = this.canvas.width;
@@ -681,12 +797,26 @@ window.Adilou.LabFactory = {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle blueprint grid
+    // Grid
     for (let y = 0; y < this.ROWS; y++) {
       for (let x = 0; x < this.COLS; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#1e293b' : '#192338';
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#1e293b' : '#182235';
         ctx.fillRect(x * cw + 1, y * ch + 1, cw - 2, ch - 2);
       }
+    }
+
+    // Ghost guide overlay
+    if (st.showGhost && st.mission.hint) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      st.mission.hint.forEach(h => {
+        if (!st.grid[`${h.x},${h.y}`]) {
+          ctx.strokeStyle = h.type === 'belt' ? 'rgba(56,189,248,0.4)' : h.type === 'painter' ? 'rgba(250,204,21,0.55)' : 'rgba(192,132,252,0.55)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(h.x * cw + 8, h.y * ch + 8, cw - 16, ch - 16);
+        }
+      });
+      ctx.restore();
     }
 
     // Walls
@@ -698,48 +828,54 @@ window.Adilou.LabFactory = {
       ctx.strokeRect(w.x * cw + 6, w.y * ch + 6, cw - 12, ch - 12);
     });
 
-    // Placeable cells
+    // Placeable cells with animated conveyor chevrons & machine halos
+    const scroll = (this.animTime * 28) % 18;
     Object.entries(st.grid).forEach(([key, cell]) => {
       const [x, y] = key.split(',').map(Number);
-      const px = x * cw;
-      const py = y * ch;
-      const cx = px + cw / 2;
-      const cy = py + ch / 2;
+      const px = x * cw, py = y * ch;
+      const cx = px + cw / 2, cy = py + ch / 2;
 
       if (cell.type === 'belt') {
         ctx.fillStyle = '#334155';
-        ctx.fillRect(px + 5, py + 5, cw - 10, ch - 10);
+        ctx.fillRect(px + 4, py + 4, cw - 8, ch - 8);
       } else if (cell.type === 'painter') {
         ctx.fillStyle = this.COLORS[cell.paintColor || 'red']?.hex || '#ef4444';
-        ctx.fillRect(px + 4, py + 4, cw - 8, ch - 8);
-        ctx.fillStyle = 'rgba(15,23,42,0.45)';
-        ctx.fillRect(px + 10, py + 10, cw - 20, ch - 20);
+        ctx.fillRect(px + 3, py + 3, cw - 6, ch - 6);
+        ctx.fillStyle = 'rgba(15,23,42,0.4)';
+        ctx.fillRect(px + 9, py + 9, cw - 18, ch - 18);
       } else if (cell.type === 'shaper') {
-        ctx.fillStyle = '#7c3aed';
-        ctx.fillRect(px + 4, py + 4, cw - 8, ch - 8);
+        ctx.fillStyle = '#6d28d9';
+        ctx.fillRect(px + 3, py + 3, cw - 6, ch - 6);
       } else if (cell.type === 'sorter') {
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(px + 4, py + 4, cw - 8, ch - 8);
-        ctx.strokeStyle = '#7dd3fc';
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(px + 3, py + 3, cw - 6, ch - 6);
+        const pulse = 0.5 + 0.5 * Math.sin(this.animTime * 6);
+        ctx.strokeStyle = `rgba(125, 211, 252, ${0.4 + 0.5 * pulse})`;
         ctx.lineWidth = 2;
-        ctx.strokeRect(px + 6, py + 6, cw - 12, ch - 12);
+        ctx.strokeRect(px + 5, py + 5, cw - 10, ch - 10);
       }
 
-      // Direction arrow
+      // Animated scrolling chevrons
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(cell.dir * Math.PI / 2);
-      ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
-      ctx.moveTo(cw * 0.28, 0);
-      ctx.lineTo(-cw * 0.14, -ch * 0.2);
-      ctx.lineTo(-cw * 0.14, ch * 0.2);
-      ctx.closePath();
-      ctx.fill();
+      ctx.rect(-cw / 2 + 6, -ch / 2 + 6, cw - 12, ch - 12);
+      ctx.clip();
+      ctx.strokeStyle = cell.type === 'belt' ? '#64748b' : 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 3;
+      for (let off = -36; off <= 36; off += 18) {
+        const ox = off + (st.running ? scroll : 0);
+        ctx.beginPath();
+        ctx.moveTo(ox - 5, -9);
+        ctx.lineTo(ox + 4, 0);
+        ctx.lineTo(ox - 5, 9);
+        ctx.stroke();
+      }
       ctx.restore();
 
       if (cell.type !== 'belt') {
-        ctx.font = 'bold 11px sans-serif';
+        ctx.font = 'bold 12px sans-serif';
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'center';
         const lbl = cell.type === 'painter' ? '🎨' : cell.type === 'shaper' ? '✂️' : '🚦';
@@ -758,17 +894,23 @@ window.Adilou.LabFactory = {
       ctx.fillText('SRC', px + cw / 2, py + ch / 2 + 4);
     });
 
-    // Sinks
+    // Sinks with progress bars
     st.mission.sinks.forEach((s, i) => {
       const px = s.x * cw, py = s.y * ch;
       ctx.fillStyle = '#f59e0b';
       ctx.fillRect(px + 3, py + 3, cw - 6, ch - 6);
-      ctx.fillStyle = '#1e293b';
-      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 9.5px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(s.label, px + cw / 2, py + 18);
+      ctx.fillText(s.label, px + cw / 2, py + 16);
       ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(`${st.sinkCounts[i] || 0}`, px + cw / 2, py + ch - 12);
+      ctx.fillText(`${st.sinkCounts[i] || 0}`, px + cw / 2, py + ch - 16);
+      // Mini progress bar
+      const pct = Math.min(1, st.delivered / st.mission.goalCount);
+      ctx.fillStyle = 'rgba(15,23,42,0.45)';
+      ctx.fillRect(px + 8, py + ch - 10, cw - 16, 5);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(px + 8, py + ch - 10, (cw - 16) * pct, 5);
     });
 
     // Trashes
@@ -777,28 +919,37 @@ window.Adilou.LabFactory = {
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(px + 3, py + 3, cw - 6, ch - 6);
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🗑️', px + cw / 2, py + ch / 2 + 4);
+      ctx.fillText('🗑️', px + cw / 2, py + ch / 2 + 5);
     });
 
-    // Items
+    // Smoothly interpolated items
     st.items.forEach(item => {
-      const cx = item.x * cw + cw / 2;
-      const cy = item.y * ch + ch / 2;
-      const r = Math.min(cw, ch) * 0.28;
+      const ix = item.prevX + (item.x - item.prevX) * frac;
+      const iy = item.prevY + (item.y - item.prevY) * frac;
+      const cx = ix * cw + cw / 2;
+      const cy = iy * ch + ch / 2;
+      const pop = (item.fx === 'shape' || item.fx === 'paint') ? (1 + 0.18 * Math.sin(frac * Math.PI)) : 1;
+      const r = Math.min(cw, ch) * 0.28 * pop;
       const col = this.COLORS[item.color] || this.COLORS.red;
+
       ctx.save();
       ctx.translate(cx, cy);
+      if (item.fx === 'scan') {
+        ctx.strokeStyle = 'rgba(56,189,248,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = col.hex;
       ctx.strokeStyle = item.quality === 'defect' ? '#fef08a' : '#fff';
       ctx.lineWidth = item.quality === 'defect' ? 3 : 2;
       ctx.beginPath();
-      if (item.shape === 'circle') {
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-      } else if (item.shape === 'square') {
-        ctx.rect(-r, -r, r * 2, r * 2);
-      } else {
+      if (item.shape === 'circle') ctx.arc(0, 0, r, 0, Math.PI * 2);
+      else if (item.shape === 'square') ctx.rect(-r, -r, r * 2, r * 2);
+      else {
         for (let k = 0; k < 10; k++) {
           const rad = k % 2 === 0 ? r * 1.15 : r * 0.5;
           const ang = -Math.PI / 2 + k * Math.PI / 5;
@@ -811,12 +962,42 @@ window.Adilou.LabFactory = {
       ctx.stroke();
       if (item.quality === 'defect') {
         ctx.fillStyle = '#fef08a';
-        ctx.font = 'bold 13px sans-serif';
+        ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('⚡', 0, 5);
+        ctx.fillText('⚡', 0, 4);
       }
       ctx.restore();
     });
+
+    // Particles
+    this.particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2));
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating popups
+    this.popups.forEach(pp => {
+      ctx.globalAlpha = Math.max(0, Math.min(1, pp.life * 1.5));
+      ctx.fillStyle = pp.color;
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(pp.text, pp.x, pp.y);
+    });
+    ctx.globalAlpha = 1;
+  },
+
+  valueOptionsFor(prop, current) {
+    let opts = [];
+    if (prop === 'couleur') opts = [['red', 'rouge'], ['blue', 'bleu'], ['green', 'vert'], ['yellow', 'jaune']];
+    else if (prop === 'forme') opts = [['circle', 'rond'], ['square', 'carré'], ['star', 'étoile']];
+    else if (prop === 'qualite') opts = [['defect', 'défaut'], ['ok', 'ok']];
+    else if (prop === 'compteur_pair') opts = [['oui', 'oui (pair)'], ['non', 'non (impair)']];
+    else opts = [['0', '0'], ['1', '1'], ['2', '2']];
+    return opts.map(([v, l]) => `<option value="${v}" ${current === v ? 'selected' : ''}>${l}</option>`).join('');
   },
 
   render() {
@@ -825,9 +1006,10 @@ window.Adilou.LabFactory = {
     const st = this.state;
     const completed = window.Adilou.Storage.getLab().completed || [];
 
-    const missionOpts = this.MISSIONS.map((m, idx) => {
-      const done = completed.includes(m.id) ? '✅ ' : '';
-      return `<option value="${idx}" ${idx === st.missionIndex ? 'selected' : ''}>${done}${m.title} (${m.tier})</option>`;
+    const missionOpts = Array.from({ length: 30 }, (_, i) => {
+      const n = i + 1;
+      const done = completed.includes(`fac_${st.tier}_${n}`) ? '✅ ' : '';
+      return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Mission ${n}/30</option>`;
     }).join('');
 
     const ruleRows = st.rules.map((r, i) => `
@@ -844,9 +1026,7 @@ window.Adilou.LabFactory = {
           <option value="==" ${r.op === '==' ? 'selected' : ''}>==</option>
           <option value="!=" ${r.op === '!=' ? 'selected' : ''}>!=</option>
         </select>
-        <select class="fac-select" data-rf="val">
-          ${this.valueOptionsFor(r.prop, r.val)}
-        </select>
+        <select class="fac-select" data-rf="val">${this.valueOptionsFor(r.prop, r.val)}</select>
         ${r.prop2 ? `
           <span>ET</span>
           <select class="fac-select" data-rf="prop2">
@@ -855,17 +1035,15 @@ window.Adilou.LabFactory = {
             <option value="qualite" ${r.prop2 === 'qualite' ? 'selected' : ''}>qualité</option>
           </select>
           <span>==</span>
-          <select class="fac-select" data-rf="val2">
-            ${this.valueOptionsFor(r.prop2, r.val2)}
-          </select>
-        ` : `<button type="button" class="lab-mini-btn" data-add-and="${i}" title="Ajouter une condition ET">+ET</button>`}
+          <select class="fac-select" data-rf="val2">${this.valueOptionsFor(r.prop2, r.val2)}</select>
+        ` : `<button type="button" class="lab-mini-btn" data-add-and="${i}">+ET</button>`}
         <span>ALORS</span>
         <select class="fac-select" data-rf="action">
           <option value="tout_droit" ${r.action === 'tout_droit' ? 'selected' : ''}>tout droit</option>
           <option value="gauche" ${r.action === 'gauche' ? 'selected' : ''}>gauche</option>
           <option value="droite" ${r.action === 'droite' ? 'selected' : ''}>droite</option>
         </select>
-        <button type="button" class="lab-mini-btn danger" data-del-rule="${i}" title="Supprimer">✕</button>
+        <button type="button" class="lab-mini-btn danger" data-del-rule="${i}">✕</button>
       </div>
     `).join('');
 
@@ -873,10 +1051,13 @@ window.Adilou.LabFactory = {
       <div class="lab-station-card">
         <div class="lab-station-top">
           <div>
-            <h3>🏭 L’Usine d’Adilou</h3>
+            <h3>🏭 ${st.mission.title}</h3>
             <p class="lab-station-desc">${st.mission.desc}</p>
           </div>
-          <select id="fac-mission-select" class="lab-select">${missionOpts}</select>
+          <div class="lab-mission-controls">
+            <select id="fac-mission-select" class="lab-select">${missionOpts}</select>
+            <button type="button" class="lab-rand-btn" id="fac-rand-btn">🎲 Aléatoire</button>
+          </div>
         </div>
 
         <div class="lab-split">
@@ -888,11 +1069,13 @@ window.Adilou.LabFactory = {
               <button type="button" class="lab-tool-btn ${st.tool === 'sorter' ? 'active' : ''}" data-tool="sorter">🚦 Trieur</button>
               <button type="button" class="lab-tool-btn ${st.tool === 'erase' ? 'active' : ''}" data-tool="erase">🗑️ Gomme</button>
               <button type="button" class="lab-tool-btn" id="fac-rotate-btn">🔄 ${this.DIRS[st.dir].name}</button>
+              <button type="button" class="lab-tool-btn ${st.showGhost ? 'active' : ''}" id="fac-ghost-btn" title="Guide fantôme">👻</button>
               ${st.tool === 'painter' ? `
                 <select id="fac-paint-color" class="lab-select-sm">
                   <option value="red" ${st.paintColor === 'red' ? 'selected' : ''}>🔴 Rouge</option>
                   <option value="blue" ${st.paintColor === 'blue' ? 'selected' : ''}>🔵 Bleu</option>
                   <option value="green" ${st.paintColor === 'green' ? 'selected' : ''}>🟢 Vert</option>
+                  <option value="yellow" ${st.paintColor === 'yellow' ? 'selected' : ''}>🟡 Jaune</option>
                 </select>` : ''}
             </div>
 
@@ -902,10 +1085,15 @@ window.Adilou.LabFactory = {
 
             <div class="lab-controls-row">
               <button type="button" class="btn btn-green" id="fac-run-btn">${st.running ? '⏸️ Pause' : '▶️ Lancer'}</button>
-              <button type="button" class="btn btn-blue" id="fac-step-btn">⏭️ Pas-à-pas</button>
+              <button type="button" class="btn btn-blue" id="fac-step-btn">⏭️ Pas</button>
               <button type="button" class="btn btn-cream" id="fac-reset-btn">🔄 Réinit</button>
               <button type="button" class="btn btn-orange" id="fac-hint-btn">💡 Pré-construire</button>
               <button type="button" class="btn btn-cream" id="fac-clear-btn">🧹 Vider</button>
+              <div class="lab-speed-pills">
+                ${[[0.5, '🐢'], [1, '×1'], [2, '⚡×2']].map(([sp, lbl]) =>
+                  `<button type="button" class="lab-speed-btn ${st.speed === sp ? 'active' : ''}" data-spd="${sp}">${lbl}</button>`
+                ).join('')}
+              </div>
             </div>
 
             <div id="fac-stats" class="lab-stats-bar">
@@ -942,17 +1130,13 @@ window.Adilou.LabFactory = {
               <div class="lab-code-panel">
                 <div class="lab-panel-label">function trier(piece, compteur, memoire)</div>
                 <textarea id="fac-js-editor" class="lab-code-editor" rows="8" spellcheck="false">${st.jsCode}</textarea>
-                <div class="lab-muted" style="margin-top:4px;">Propriétés : <code>piece.couleur</code> ('red'|'blue'|'green'|'yellow'), <code>piece.forme</code> ('circle'|'square'|'star'), <code>piece.qualite</code> ('ok'|'defect'), <code>compteur</code>.</div>
                 ${st.jsError ? `<div class="lab-error-box">⚠️ ${st.jsError}</div>` : ''}
               </div>
             `}
 
             <div class="lab-inspector-box">
-              <div class="lab-panel-label">🔍 Inspecteur Pas-à-Pas (dernière pièce triée)</div>
+              <div class="lab-panel-label">🔍 Inspecteur Pas-à-Pas</div>
               <div id="fac-inspector" class="lab-muted">En attente d’une pièce dans un Trieur…</div>
-            </div>
-            <div class="lab-tip-box">
-              Astuce : clique une case déjà équipée pour faire pivoter la machine (<code>→ ↓ ← ↑</code>). Re-clique un outil ou appuie sur 🔄.
             </div>
           </div>
         </div>
@@ -961,18 +1145,9 @@ window.Adilou.LabFactory = {
 
     this.canvas = c.querySelector('#fac-canvas');
     this.ctx = this.canvas?.getContext('2d') || null;
-    this.drawCanvas();
+    this.drawCanvas(1);
     this.bindEvents();
-  },
-
-  valueOptionsFor(prop, current) {
-    let opts = [];
-    if (prop === 'couleur') opts = [['red', 'rouge'], ['blue', 'bleu'], ['green', 'vert'], ['yellow', 'jaune']];
-    else if (prop === 'forme') opts = [['circle', 'rond'], ['square', 'carré'], ['star', 'étoile']];
-    else if (prop === 'qualite') opts = [['defect', 'défaut'], ['ok', 'ok']];
-    else if (prop === 'compteur_pair') opts = [['oui', 'oui (pair)'], ['non', 'non (impair)']];
-    else opts = [['0', '0'], ['1', '1'], ['2', '2']];
-    return opts.map(([v, l]) => `<option value="${v}" ${current === v ? 'selected' : ''}>${l}</option>`).join('');
+    this.startLoop();
   },
 
   bindEvents() {
@@ -980,24 +1155,30 @@ window.Adilou.LabFactory = {
     const st = this.state;
 
     c.querySelector('#fac-mission-select')?.addEventListener('change', (e) => {
-      this.stop();
-      this.state = this.createState(Number(e.target.value));
+      this.state = this.createState(Number(e.target.value), st.tier, null);
       this.render();
     });
-
+    c.querySelector('#fac-rand-btn')?.addEventListener('click', () => {
+      this.state = this.createState(1, st.tier, Date.now() & 0xffffff);
+      this.render();
+    });
     c.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
       st.tool = b.dataset.tool;
       this.render();
     }));
-
     c.querySelector('#fac-rotate-btn')?.addEventListener('click', () => {
       st.dir = (st.dir + 1) % 4;
       this.render();
     });
-
-    c.querySelector('#fac-paint-color')?.addEventListener('change', (e) => {
-      st.paintColor = e.target.value;
+    c.querySelector('#fac-ghost-btn')?.addEventListener('click', () => {
+      st.showGhost = !st.showGhost;
+      this.render();
     });
+    c.querySelector('#fac-paint-color')?.addEventListener('change', (e) => { st.paintColor = e.target.value; });
+    c.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => {
+      st.speed = Number(b.dataset.spd);
+      this.render();
+    }));
 
     this.canvas?.addEventListener('pointerdown', (e) => {
       const rect = this.canvas.getBoundingClientRect();
@@ -1009,10 +1190,10 @@ window.Adilou.LabFactory = {
     });
 
     c.querySelector('#fac-run-btn')?.addEventListener('click', () => this.toggleRun());
-    c.querySelector('#fac-step-btn')?.addEventListener('click', () => { this.stop(); this.stepTick(); });
+    c.querySelector('#fac-step-btn')?.addEventListener('click', () => { st.running = false; this.tickAccum = 0; this.stepTick(); });
     c.querySelector('#fac-reset-btn')?.addEventListener('click', () => this.resetSim());
     c.querySelector('#fac-hint-btn')?.addEventListener('click', () => this.applyHint());
-    c.querySelector('#fac-clear-btn')?.addEventListener('click', () => { this.resetSim(); st.grid = {}; this.drawCanvas(); });
+    c.querySelector('#fac-clear-btn')?.addEventListener('click', () => { this.resetSim(); st.grid = {}; });
 
     c.querySelectorAll('[data-cmode]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.cmode === 'js' && st.codeMode === 'blocks') {
@@ -1021,29 +1202,21 @@ window.Adilou.LabFactory = {
       st.codeMode = b.dataset.cmode;
       this.render();
     }));
-
     c.querySelector('#fac-add-rule')?.addEventListener('click', () => {
       st.rules.push({ prop: 'couleur', op: '==', val: 'red', action: 'droite' });
       this.render();
     });
-
-    c.querySelector('#fac-else-select')?.addEventListener('change', (e) => {
-      st.elseAction = e.target.value;
-      this.syncUI();
-    });
-
+    c.querySelector('#fac-else-select')?.addEventListener('change', (e) => { st.elseAction = e.target.value; this.syncUI(); });
     c.querySelectorAll('[data-del-rule]').forEach(b => b.addEventListener('click', () => {
       st.rules.splice(Number(b.dataset.delRule), 1);
       this.render();
     }));
-
     c.querySelectorAll('[data-add-and]').forEach(b => b.addEventListener('click', () => {
       const idx = Number(b.dataset.addAnd);
       st.rules[idx].prop2 = 'couleur';
       st.rules[idx].val2 = 'red';
       this.render();
     }));
-
     c.querySelectorAll('.fac-rule-row').forEach(row => {
       const idx = Number(row.dataset.ruleIdx);
       row.querySelectorAll('[data-rf]').forEach(sel => sel.addEventListener('change', (e) => {
@@ -1061,9 +1234,6 @@ window.Adilou.LabFactory = {
         }
       }));
     });
-
-    c.querySelector('#fac-js-editor')?.addEventListener('input', (e) => {
-      st.jsCode = e.target.value;
-    });
+    c.querySelector('#fac-js-editor')?.addEventListener('input', (e) => { st.jsCode = e.target.value; });
   }
 };
