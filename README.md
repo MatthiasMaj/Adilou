@@ -1,9 +1,5 @@
 # 🦊 Adilou — Soutien scolaire ludique (de la PS au CM2)
 
-
-
-🌐 Site en ligne : https://matthiasmaj.github.io/Adilou/
-
 Une plateforme de soutien scolaire ludique pour petits et grands inspirée d’ADI / Adibou, de la **Petite Section (3–4 ans)** jusqu’au **CM2 (10–11 ans)**.
 
 ## Lancer la plateforme
@@ -25,5 +21,5 @@ Deux options simples (aucune installation requise, fonctionne hors ligne) :
   - 🎈 *Attrape-Étoiles & Ballons* (jeu d’adresse avec tes jetons)
   - 🧩 *L’Atelier des Puzzles* (40 puzzles illustrés en plein écran, tas interactif, choix 12 / 30 / 70 / 100 pièces)
   - 🎨 *L’Atelier de Peinture* (grand canevas libre, tampons et export PNG)
-  - ⛏️ *AdilouCraft 3D* (monde infini par chunks, cycle jour/nuit, eau qui s’écoule, 20 blocs, clavier/souris + tactile)
+  - ⛏️ *AdilouCraft 3D* (monde infini par chunks, **mode Créatif & Aventure** avec 10 cœurs, **craft & four**, outils/pioches/épées, grottes avec charbon/fer/or/diamant/lave, **portes, torches, lits, échelles & TNT**, eau qui s’écoule, cycle jour/nuit, loups apprivoisables, zombies optionnels la nuit, clavier/souris + tactile)
 - **🏆 Mon Carnet d’Aventures** : suivi des progrès, Défi du Jour adapté à chaque niveau (suite d’exercices multi-matières), album de **40 autocollants** et **Diplôme de Champion d’Adilou** téléchargeable en PNG.
