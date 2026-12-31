@@ -49,6 +49,12 @@ window.Adilou.LabCyber = {
       return {
         id, tier, num, scene: '🚀', title: `${numLbl} · Décollage (Off-by-one)`,
         desc: `La fusée doit compter de 1 à ${n} inclus (somme ${expected}), mais s’arrête à ${n - 1} (${got}) !`,
+        story: `La fusée rate son compte à rebours car la boucle oublie le dernier nombre ${n} !`,
+        steps: ['Avance en ⏭️ Pas-à-pas', 'Repère le signe < à la ligne 2', 'Choisis le bon correctif à droite !'],
+        hints: [
+          `Regarde la ligne 2 : "i < ${n}" s’arrête à ${n - 1}.`,
+          `Il faut inclure ${n} avec "<=" : for (let i = 1; i <= ${n}; i++) {`
+        ],
         lines: [`let total = 0;`, `for (let i = 1; i < ${n}; i++) {`, `  total += i;`, `}`, `return total;`],
         bugLine: 1,
         fixes: rng.shuffle([
@@ -71,6 +77,12 @@ window.Adilou.LabCyber = {
       return {
         id, tier, num, scene: '🎢', title: `${numLbl} · Condition inversée`,
         desc: `Le manège est autorisé dès ${thresh} cm (≥ ${thresh}), mais bloque les grands !`,
+        story: `Le portique du manège refuse ${testH} cm alors qu’il faudrait l’autoriser dès ${thresh} cm !`,
+        steps: ['Avance en ⏭️ Pas-à-pas', 'Observe la comparaison ligne 2', 'Choisis le bon symbole !'],
+        hints: [
+          `À la ligne 2, "<=" veut dire "plus petit ou égal", donc tout est inversé.`,
+          `Pour autoriser à partir de ${thresh} cm, il faut : if (taille >= ${thresh}) {`
+        ],
         lines: [`function acces(taille) {`, `  if (taille <= ${thresh}) {`, `    return "Autorisé";`, `  }`, `  return "Refusé";`, `}`],
         bugLine: 1,
         fixes: rng.shuffle([
@@ -90,6 +102,12 @@ window.Adilou.LabCyber = {
       return {
         id, tier, num, scene: '🧮', title: `${numLbl} · Variable écrasée`,
         desc: `La somme de [${a}, ${b}, ${c}] perd les nombres précédents à chaque tour de boucle !`,
+        story: `La calculatrice oublie toujours le résultat précédent pendant qu’elle additionne [${a}, ${b}, ${c}] !`,
+        steps: ['Avance en ⏭️ Pas-à-pas', 'Regarde total redevenir 0 à chaque tour', 'Choisis le bon correctif !'],
+        hints: [
+          `La ligne "let total = 0;" est à l’intérieur de la boucle for, donc elle efface total à chaque tour.`,
+          `Il faut déplacer "let total = 0;" AVANT la boucle.`
+        ],
         lines: [`function somme(liste) {`, `  for (const x of liste) {`, `    let total = 0;`, `    total += x;`, `  }`, `  return total;`, `}`],
         bugLine: 2,
         fixes: rng.shuffle([
@@ -110,6 +128,12 @@ window.Adilou.LabCyber = {
       return {
         id, tier, num, scene: '🔐', title: `${numLbl} · ET (&&) vs OU (||)`,
         desc: `Le coffre doit s’ouvrir SEULEMENT avec la clé ET le code secret !`,
+        story: `Faille de sécurité ! Le coffre s’ouvre même quand on n’a que la clé sans le code secret.`,
+        steps: ['Regarde la trace pas-à-pas', 'Repère "||" à la ligne 2', 'Remplace par l’opérateur ET !'],
+        hints: [
+          `En JavaScript, "||" signifie OU (un seul suffit). Pour exiger les deux, il faut ET.`,
+          `Choisis : if (aCle && aCode) {`
+        ],
         lines: [`function ouvrir(aCle, aCode) {`, `  if (aCle || aCode) {`, `    return true;`, `  }`, `  return false;`, `}`],
         bugLine: 1,
         fixes: rng.shuffle([
@@ -129,6 +153,12 @@ window.Adilou.LabCyber = {
       return {
         id, tier, num, scene: '⚡', title: `${numLbl} · Filtre pair (%)`,
         desc: `estPair(${n}) doit renvoyer true quand le reste de la division par 2 vaut 0 !`,
+        story: `Le trieur de nombres pairs renvoie false pour ${n} ! Trouve le bon reste de division.`,
+        steps: ['Observe la ligne 2', 'Calcule le reste de ' + n + ' ÷ 2', 'Choisis la bonne condition !'],
+        hints: [
+          `Un nombre pair divisé par 2 a toujours un reste égal à 0 (jamais 1).`,
+          `Choisis : return (n % 2 === 0);`
+        ],
         lines: [`function estPair(n) {`, `  return (n % 2 === 1);`, `}`],
         bugLine: 1,
         fixes: rng.shuffle([
@@ -146,6 +176,12 @@ window.Adilou.LabCyber = {
     return {
       id, tier, num, scene: '🌡️', title: `${numLbl} · Max négatif`,
       desc: `maxListe([${v1}, ${v2}, ${v3}]) renvoie 0 au lieu de ${v2} !`,
+      story: `En hiver il fait tout le temps sous zéro, mais la station météo annonce 0°C au lieu du vrai maximum ${v2}°C !`,
+      steps: ['Observe max = 0 ligne 2', 'Compare avec les températures négatives', 'Initialise max avec le 1er élément !'],
+      hints: [
+        `Comme 0 est plus grand que ${v1}, ${v2} et ${v3}, max ne change jamais !`,
+        `Il faut partir du premier élément de la liste : let max = liste[0];`
+      ],
       lines: [`function maxListe(liste) {`, `  let max = 0;`, `  for (const x of liste) {`, `    if (x > max) max = x;`, `  }`, `  return max;`, `}`],
       bugLine: 1,
       fixes: rng.shuffle([
@@ -173,23 +209,48 @@ window.Adilou.LabCyber = {
       const code = rng.int(65, tier === 'gs_cp' ? 70 : 90);
       const bin = code.toString(2).padStart(8, '0');
       const ans = String.fromCharCode(code);
-      return { id, tier, num, kind: 'binary', prompt: `Quelle lettre ASCII correspond à <code>${bin}</code> ?`, hint: `Clique les bits pour former ${code} dans le convertisseur.`, answer: ans, title: `${numLbl} · Binaire ASCII` };
+      return {
+        id, tier, num, kind: 'binary',
+        prompt: `Quelle lettre ASCII correspond à <code>${bin}</code> ?`,
+        hint: `Clique les bits pour former ${code} dans le convertisseur.`,
+        story: `Un message binaire arrive de la station spatiale : traduis les 8 bits <code>${bin}</code> en une lettre !`,
+        steps: ['Clique les mêmes bits (0/1) dans le convertisseur', 'Lis la lettre ASCII qui s’affiche', 'Écris la lettre et clique OK !'],
+        hints: [`Recopie exactement les 8 bits ${bin} dans le convertisseur en haut à gauche.`, `La valeur décimale est ${code}, ce qui donne la lettre "${ans}" !`],
+        answer: ans, title: `${numLbl} · Binaire ASCII`
+      };
     }
     if (kind === 2) {
       const word = rng.pick(this.WORDS.filter(w => tier === 'gs_cp' ? w.length <= 4 : true));
       const shift = rng.int(1, tier === 'gs_cp' ? 3 : 9);
       const cipher = this.caesar(word, shift);
-      return { id, tier, num, kind: 'caesar', shift, cipher, prompt: `Décode le message César <code>${cipher}</code> (décalage +${shift} appliqué) :`, hint: `Tourne la roue de César sur −${shift} ou teste la force brute !`, answer: word, title: `${numLbl} · Roue de César (+${shift})` };
+      return {
+        id, tier, num, kind: 'caesar', shift, cipher,
+        prompt: `Décode le message César <code>${cipher}</code> (décalage +${shift} appliqué) :`,
+        hint: `Tourne la roue de César sur −${shift} ou teste la force brute !`,
+        story: `Casse le code secret <code>${cipher}</code> ! Chaque lettre a été décalée de +${shift} dans l’alphabet.`,
+        steps: [`Tape ${cipher} dans la Roue de César`, `Recule de ${shift} (ou clique ⚡ Force Brute)`, 'Entre le mot en clair et clique OK !'],
+        hints: [`La 1re lettre "${cipher[0]}" reculée de ${shift} donne "${word[0]}".`, `Clique ⚡ Force Brute après avoir tapé ${cipher} dans la case : le mot commence par "${word.slice(0, 2)}".`],
+        answer: word, title: `${numLbl} · Roue de César (+${shift})`
+      };
     }
     const base = rng.int(10, 90);
     const key = rng.int(1, 15);
     const enc = base ^ key;
-    return { id, tier, num, kind: 'xor', prompt: `XOR réversible : si <code>${base} ^ ${key} = ${enc}</code>, combien vaut <code>${enc} ^ ${key}</code> ?`, hint: 'Appliquer XOR deux fois redonne exactement le nombre de départ !', answer: String(base), title: `${numLbl} · Masque XOR` };
+    return {
+      id, tier, num, kind: 'xor',
+      prompt: `XOR réversible : si <code>${base} ^ ${key} = ${enc}</code>, combien vaut <code>${enc} ^ ${key}</code> ?`,
+      hint: 'Appliquer XOR deux fois redonne exactement le nombre de départ !',
+      story: `Découvre le super-pouvoir du XOR : il chiffre et déchiffre avec la même clé !`,
+      steps: ['Observe l’opération de chiffrement', 'Applique le même XOR à l’envers', 'Écris le nombre secret et clique OK !'],
+      hints: [`XOR est son propre inverse : (A ^ K) ^ K = A.`, `Tu as juste à retrouver le nombre de départ avant "^ ${key}" : ${base} !`],
+      answer: String(base), title: `${numLbl} · Masque XOR`
+    };
   },
 
-  shortestPathMs(edges, allowSpy = true) {
-    const dist = {}; const nodes = Object.keys(this.NET_NODES);
-    nodes.forEach(n => { dist[n] = Infinity; }); dist.PC = 0;
+  shortestPathInfo(edges, allowSpy = true) {
+    const dist = {}, prev = {};
+    const nodes = Object.keys(this.NET_NODES);
+    nodes.forEach(n => { dist[n] = Infinity; prev[n] = null; }); dist.PC = 0;
     const vis = new Set();
     while (vis.size < nodes.length) {
       let u = null, best = Infinity;
@@ -200,10 +261,19 @@ window.Adilou.LabCyber = {
         if (e.down) return;
         if (!allowSpy && e.spy) return;
         const v = e.a === u ? e.b : e.b === u ? e.a : null;
-        if (v && dist[u] + e.ms < dist[v]) dist[v] = dist[u] + e.ms;
+        if (v && dist[u] + e.ms < dist[v]) { dist[v] = dist[u] + e.ms; prev[v] = u; }
       });
     }
-    return dist.SRV;
+    const path = [];
+    if (dist.SRV < Infinity) {
+      let cur = 'SRV';
+      while (cur) { path.unshift(cur); cur = prev[cur]; }
+    }
+    return { ms: dist.SRV, path };
+  },
+
+  shortestPathMs(edges, allowSpy = true) {
+    return this.shortestPathInfo(edges, allowSpy).ms;
   },
 
   generateNetMission(tier, num, customSeed = null) {
@@ -228,13 +298,22 @@ window.Adilou.LabCyber = {
       best = this.shortestPathMs(edges, true);
       if (best < Infinity) break;
     }
+    const info = this.shortestPathInfo(edges, true);
     const slack = tier === 'gs_cp' ? 14 : tier === 'ce1_ce2' ? 8 : 4;
     const maxMs = best + slack;
     const hasSpy = edges.some(e => e.spy);
+    const hasDown = edges.some(e => e.down);
+    const routeHint = info.path.length >= 2 ? info.path.join(' → ') : 'PC → SRV';
     return {
-      id, tier, num, edges, maxMs,
+      id, tier, num, edges, maxMs, bestPath: info.path,
       title: `${numLbl} · Routage ≤ ${maxMs} ms`,
-      desc: `Trace le chemin PC → SRV en ≤ ${maxMs} ms${edges.some(e => e.down) ? ' en contournant les ❌ pannes' : ''}${hasSpy ? ' et active 🔒 TLS si tu passes par un espion 🕵️' : ''} !`
+      desc: `Trace le chemin PC → SRV en ≤ ${maxMs} ms${hasDown ? ' en contournant les ❌ pannes' : ''}${hasSpy ? ' et active 🔒 TLS si tu passes par un espion 🕵️' : ''} !`,
+      story: `Envoie 3 paquets TCP de PC jusqu’au serveur 🌐 SRV en moins de ${maxMs} ms${hasDown ? ' sans passer par les câbles coupés ❌' : ''}${hasSpy ? ' et protège-les contre les espions 🕵️' : ''} !`,
+      steps: ['Clique les routeurs reliés de PC à SRV', hasSpy ? 'Active 🔒 TLS si une liaison a 🕵️' : 'Vise la latence la plus petite', 'Clique 📨 Envoyer 3 paquets TCP !'],
+      hints: [
+        `Additionne les millisecondes (ms) sur chaque câble${hasDown ? ' et contourne les ❌ rouges' : ''}${hasSpy ? '. Si tu passes par 🕵️, active le bouton 🔒 TLS !' : '.'}`,
+        `Chemin optimal trouvé (${info.ms} ms) : ${routeHint}${hasSpy ? ' (+ active 🔒 TLS !)' : ''}.`
+      ]
     };
   },
 
@@ -305,13 +384,17 @@ window.Adilou.LabCyber = {
       return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}Bug ${n}/10</option>`;
     }).join('');
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: b.id, emoji: b.scene, title: b.title,
+        story: b.story || b.desc, steps: b.steps || [], hints: b.hints || [],
+        done: completed.includes(b.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="bug-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="bug-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted"><strong>${b.title} :</strong> ${b.desc}</p>
           <div class="bug-code-box">
             ${b.lines.map((ln, i) => `<div class="bug-line ${i === curTrace.line ? 'active' : ''}"><span class="ln-no">${i + 1}</span><code>${ln.replace(/</g, '&lt;')}</code></div>`).join('')}
           </div>
@@ -340,6 +423,7 @@ window.Adilou.LabCyber = {
 
   bindBugs() {
     const c = this.container, st = this.bugState;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#bug-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateBugMission(st.tier, st.missionNum); st.step = 0; st.solved = false; st.msg = 'Avance pas-à-pas !'; this.render();
@@ -391,6 +475,11 @@ window.Adilou.LabCyber = {
     }).join('');
 
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: m.id, emoji: '🔐', title: m.title,
+        story: m.story || m.prompt, steps: m.steps || [], hints: m.hints || [m.hint],
+        done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-code-panel">
@@ -435,6 +524,7 @@ window.Adilou.LabCyber = {
 
   bindCrypto() {
     const c = this.container, st = this.cryptoState;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.prompt, hints: st.mission.hints || [st.mission.hint] });
     c.querySelectorAll('[data-cbit]').forEach(b => b.addEventListener('click', () => { st.byte[Number(b.dataset.cbit)] ^= 1; this.render(); }));
     c.querySelector('#cyb-c-text')?.addEventListener('input', (e) => { st.caesarText = e.target.value; });
     c.querySelector('#cyb-c-shift')?.addEventListener('input', (e) => { st.caesarShift = Number(e.target.value); this.render(); });
@@ -484,6 +574,11 @@ window.Adilou.LabCyber = {
     }).join('');
 
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: m.id, emoji: '🌐', title: m.title,
+        story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
+        done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
@@ -491,7 +586,6 @@ window.Adilou.LabCyber = {
             <button type="button" class="lab-rand-btn" id="net-rand-btn">🎲 Aléatoire</button>
             <button type="button" class="lab-tool-btn ${st.tls ? 'active' : ''}" id="net-tls-btn">${st.tls ? '🔒 TLS ON' : '🔓 TLS OFF'}</button>
           </div>
-          <p class="lab-muted"><strong>${m.title} :</strong> ${m.desc}</p>
           <svg id="net-svg" viewBox="0 0 640 300" style="width:100%;background:#0f172a;border-radius:14px;">${linesSvg}${nodesSvg}<g id="net-packets"></g></svg>
           <div class="lab-controls-row">
             <button type="button" class="btn btn-green" id="net-send-btn">📨 Envoyer 3 paquets TCP</button>
@@ -539,6 +633,7 @@ window.Adilou.LabCyber = {
 
   bindNet() {
     const c = this.container, st = this.netState;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#net-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateNetMission(st.tier, st.missionNum); st.path = ['PC']; st.tls = false; this.render();

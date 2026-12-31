@@ -108,6 +108,20 @@ window.Adilou.LabFactory = {
         desc: usePainter
           ? `Peins ${goalCount} ${this.SHAPES[srcShape].toLowerCase()}s en ${this.COLORS[targetCol].label} avec 🎨 avant la sortie !`
           : `Relie la source à la sortie avec des ➡️ Tapis pour livrer ${goalCount} ${this.SHAPES[srcShape].toLowerCase()}s ${this.COLORS[targetCol].label.toLowerCase()}s !`,
+        story: usePainter
+          ? `Les pièces sortent en ${this.COLORS[srcCol].label.toLowerCase()}, mais le client en veut ${goalCount} en ${this.COLORS[targetCol].label.toLowerCase()} !`
+          : `L’usine doit livrer ${goalCount} ${this.SHAPES[srcShape].toLowerCase()}s ${this.COLORS[targetCol].label.toLowerCase()}s jusqu’à la sortie jaune !`,
+        steps: usePainter
+          ? ['Pose des ➡️ Tapis jusqu’à la sortie', `Ajoute 1 🎨 Peintre (${this.COLORS[targetCol].label}) sur le chemin`, 'Clique ▶️ Lancer pour livrer !']
+          : ['Clique sur ➡️ Tapis', 'Trace une ligne de SRC jusqu’à la sortie', 'Clique ▶️ Lancer pour vérifier !'],
+        hints: [
+          usePainter
+            ? `Pense à choisir la couleur ${this.COLORS[targetCol].label} dans la liste déroulante à côté de 🎨 Peintre.`
+            : `Clique sur les cases entre la case verte SRC et la case jaune à droite (flèche →).`,
+          usePainter
+            ? `Active 👻 Guide pour voir l’emplacement conseillé, ou clique 💡 Pré-construire pour observer l’exemple !`
+            : `Active 👻 Guide pour afficher les pointillés, puis appuie sur ▶️ Lancer !`
+        ],
         goalCount, maxTicks: 80, sources, sinks, trashes: [], walls,
         defaultRules: [], defaultElse: 'tout_droit', defaultCode: `return 'tout_droit';`,
         hint
@@ -139,6 +153,12 @@ window.Adilou.LabFactory = {
         return {
           id, tier, num, title: `${numLbl} · Chaîne Peintre + Forme`,
           desc: `Peins en ${this.COLORS[targetCol].label} puis transforme en ${this.SHAPES[targetShape]} (${steps}× ✂️) pour livrer ${goalCount} pièces.`,
+          story: `Fabrique ${goalCount} ${this.SHAPES[targetShape]}s ${this.COLORS[targetCol].label.toLowerCase()}s sur une même chaîne de montage !`,
+          steps: [`Pose 1 🎨 Peintre (${this.COLORS[targetCol].label})`, `Ajoute ${steps}× ✂️ Forme (Rond→Carré→Étoile)`, 'Relie avec ➡️ Tapis et clique ▶️ Lancer'],
+          hints: [
+            `Chaque machine ✂️ Forme transforme d’un cran : Rond → Carré → Étoile. Il en faut donc ${steps}.`,
+            `Place le 🎨 Peintre (${this.COLORS[targetCol].label}) puis ${steps}× ✂️ Forme sur la ligne ${row + 1}, ou clique 💡 Pré-construire.`
+          ],
           goalCount, maxTicks: 100, sources, sinks, trashes: [], walls,
           defaultRules: [], defaultElse: 'tout_droit', defaultCode: `return 'tout_droit';`,
           hint
@@ -187,6 +207,14 @@ window.Adilou.LabFactory = {
         desc: sortByColor
           ? `Trie les ${this.COLORS[cA].label}s vers ${goUp ? 'le haut (gauche)' : 'le bas (droite)'} et les ${this.COLORS[cB].label}s tout droit (${goalCount} pièces).`
           : `Trie les ${this.SHAPES[sA]}s vers ${goUp ? 'le haut (gauche)' : 'le bas (droite)'} et les ${this.SHAPES[sB]}s tout droit (${goalCount} pièces).`,
+        story: `Deux commandes différentes arrivent sur le même tapis : aide le robot trieur à envoyer chaque pièce vers la bonne sortie !`,
+        steps: ['Place 1 🚦 Trieur au croisement', `Relie les 2 sorties (${goUp ? 'haut' : 'bas'} et droite)`, 'Vérifie la règle SI dans le panneau et lance ▶️'],
+        hints: [
+          `Quand le Trieur va vers →, tourner à "${action}" envoie la pièce vers ${goUp ? 'le haut (↑)' : 'le bas (↓)'}.`,
+          sortByColor
+            ? `Utilise : SI couleur == ${cA} ALORS ${action}, SINON tout droit.`
+            : `Utilise : SI forme == ${sA} ALORS ${action}, SINON tout droit.`
+        ],
         goalCount, maxTicks: 105, sources, sinks, trashes: [], walls,
         defaultRules: rules, defaultElse: 'tout_droit', defaultCode: jsCode, hint
       };
@@ -216,6 +244,12 @@ window.Adilou.LabFactory = {
         return {
           id, tier, num, title: `${numLbl} · Équilibrage (% 2)`,
           desc: `Répartis les pièces 1 sur 2 vers la Ligne A (${goUp ? 'haut' : 'bas'}) et 1 sur 2 vers la Ligne B (tout droit) !`,
+          story: `Pour éviter les embouteillages, partage la production entre les deux sorties : une pièce sur deux de chaque côté !`,
+          steps: ['Place 1 🚦 Trieur et relie les 2 sorties', 'Vérifie la règle "compteur pair == oui"', 'Lance ▶️ pour remplir les 2 sorties (≥ 3 chacune)'],
+          hints: [
+            `Le compteur compte 0, 1, 2, 3… Donc "compteur % 2 === 0" est vrai une fois sur deux !`,
+            `Règle exacte : SI compteur pair == oui ALORS ${action}, SINON tout droit.`
+          ],
           goalCount: 8, requireAllSinks: 3, maxTicks: 110, sources, sinks, trashes: [], walls,
           defaultRules: [{ prop: 'compteur_pair', op: '==', val: 'oui', action }],
           defaultElse: 'tout_droit',
@@ -245,6 +279,12 @@ window.Adilou.LabFactory = {
       return {
         id, tier, num, title: `${numLbl} · Condition Double (ET)`,
         desc: `Envoie uniquement ${this.SHAPES[tSh]} ET ${this.COLORS[tCol].label} vers ${goUp ? 'le haut' : 'le bas'}. Tous les autres vont tout droit !`,
+        story: `Attention au piège : cette fois il faut vérifier DEUX critères en même temps (la forme ET la couleur) !`,
+        steps: ['Place 1 🚦 Trieur vers les 2 sorties', 'Active la double condition ET dans le bloc SI', 'Lance ▶️ et vérifie 0 erreur'],
+        hints: [
+          `Utilise le bouton +ET dans le panneau de droite pour tester la forme et la couleur ensemble.`,
+          `Règle exacte : SI forme == ${tSh} ET couleur == ${tCol} ALORS ${action}, SINON tout droit.`
+        ],
         goalCount: 8, maxTicks: 120, sources, sinks, trashes: [], walls,
         defaultRules: [{ prop: 'forme', op: '==', val: tSh, prop2: 'couleur', val2: tCol, action }],
         defaultElse: 'tout_droit',
@@ -286,6 +326,12 @@ window.Adilou.LabFactory = {
       return {
         id, tier, num, title: `${numLbl} · Contrôle Qualité`,
         desc: `Éjecte les pièces ⚡ défaut vers le Rebut en bas, peins les bonnes en ${this.COLORS[targetCol].label}${needShape ? ' et transforme en Carré' : ''} !`,
+        story: `Des pièces cassées (⚡) se cachent dans le lot ! Envoie-les au Rebut 🗑️ et finis la fabrication des bonnes pièces.`,
+        steps: ['Place 1 🚦 Trieur pour dévier ⚡ vers 🗑️', `Peins les bonnes pièces en ${this.COLORS[targetCol].label}${needShape ? ' + 1× ✂️ Forme' : ''}`, 'Lance ▶️ sans aucune erreur !'],
+        hints: [
+          `Commence par filtrer les pièces cassées avec la propriété "qualité == défaut" vers la droite (bas).`,
+          `Après le Trieur, ajoute 🎨 Peintre (${this.COLORS[targetCol].label})${needShape ? ' puis ✂️ Forme' : ''} avant la sortie.`
+        ],
         goalCount: rng.int(6, 8), maxTicks: 130, sources, sinks, trashes, walls,
         defaultRules: [{ prop: 'qualite', op: '==', val: 'defect', action: 'droite' }],
         defaultElse: 'tout_droit',
@@ -322,6 +368,12 @@ window.Adilou.LabFactory = {
       return {
         id, tier, num, title: `${numLbl} · Double Ligne Turbo`,
         desc: `Défi ingénieur : livre ${goalCount} ★ ${this.COLORS[targetCol].label}s en moins de ${maxTicks} cycles grâce aux 2 lignes parallèles !`,
+        story: `Le temps presse ! Fais tourner deux chaînes en parallèle pour doubler le débit de l’usine.`,
+        steps: [`Équipe les 2 lignes (lignes 3 et 5)`, `Sur chaque ligne : 🎨 ${this.COLORS[targetCol].label} + ✂️ Forme`, 'Lance ▶️ en vitesse ⚡×2 !'],
+        hints: [
+          `Un seul tapis ne suffit pas dans le chrono de ${maxTicks} cycles : utilise bien les deux sources SRC !`,
+          `Pose 🎨 Peintre (${this.COLORS[targetCol].label}) + ✂️ Forme dès les premières cases des deux lignes.`
+        ],
         goalCount, maxTicks, sources, sinks, trashes: [], walls: [],
         defaultRules: [], defaultElse: 'tout_droit', defaultCode: `return 'tout_droit';`, hint
       };
@@ -345,6 +397,12 @@ window.Adilou.LabFactory = {
     return {
       id, tier, num, title: `${numLbl} · Automate JS (% 3)`,
       desc: `Cycle : envoie 2 pièces vers la Sortie A (${goUp ? 'haut' : 'bas'}), puis 1 pièce tout droit (compteur % 3) !`,
+      story: `Programme un automate cyclique de 3 temps : 2 pièces pour la Sortie A, puis 1 pièce pour la Sortie B, en boucle !`,
+      steps: ['Place 1 🚦 Trieur et relie les 2 sorties', 'Écris le test compteur % 3 === 0', 'Lance ▶️ et vérifie les 2 compteurs (≥ 3)'],
+      hints: [
+        `Le modulo "compteur % 3" donne 0, 1, 2, 0, 1, 2… Idéal pour un cycle de 3 !`,
+        `Code exact : if (compteur % 3 === 0) return 'tout_droit'; return '${action}';`
+      ],
       goalCount: 9, requireAllSinks: 3, maxTicks: 105, sources, sinks, trashes: [], walls: [],
       defaultRules: [{ prop: 'compteur_mod3', op: '!=', val: '0', action }],
       defaultElse: 'tout_droit',
@@ -410,7 +468,7 @@ window.Adilou.LabFactory = {
         this.rafId = null;
         return;
       }
-      const dt = Math.min(0.08, (now - this.lastFrameAt) / 1000);
+      const dt = Math.max(0, Math.min(0.08, (now - this.lastFrameAt) / 1000));
       this.lastFrameAt = now;
       this.animTime += dt * (this.state?.speed || 1);
 
@@ -1051,14 +1109,25 @@ window.Adilou.LabFactory = {
       <div class="lab-station-card">
         <div class="lab-station-top">
           <div>
-            <h3>🏭 ${st.mission.title}</h3>
-            <p class="lab-station-desc">${st.mission.desc}</p>
+            <h3>🏭 L’Usine d’Adilou</h3>
           </div>
           <div class="lab-mission-controls">
             <select id="fac-mission-select" class="lab-select">${missionOpts}</select>
             <button type="button" class="lab-rand-btn" id="fac-rand-btn">🎲 Aléatoire</button>
           </div>
         </div>
+
+        ${window.Adilou.Lab.renderMissionCard({
+          missionId: st.mission.id,
+          emoji: '🏭',
+          title: st.mission.title,
+          story: st.mission.story || st.mission.desc,
+          steps: st.mission.steps || [],
+          hints: st.mission.hints || [],
+          done: completed.includes(st.mission.id),
+          rewardCoins: 20,
+          rewardStars: 1
+        })}
 
         <div class="lab-split">
           <div class="lab-canvas-col">
@@ -1153,6 +1222,12 @@ window.Adilou.LabFactory = {
   bindEvents() {
     const c = this.container;
     const st = this.state;
+
+    window.Adilou.Lab.bindMissionCard(c, {
+      missionId: st.mission.id,
+      story: st.mission.story || st.mission.desc,
+      hints: st.mission.hints || []
+    });
 
     c.querySelector('#fac-mission-select')?.addEventListener('change', (e) => {
       this.state = this.createState(Number(e.target.value), st.tier, null);

@@ -97,9 +97,33 @@ window.Adilou.LabRover = {
       defaultCode = `${hasSolar ? "if (c.dansSoleil && c.batterie < 78) return { vitesse: 0, virage: 0 };\n" : ''}if (c.distDevant < 78) return { vitesse: 0.65, virage: -1 };\nif (c.distDroite < 48) return { vitesse: 0.8, virage: -0.7 };\nif (c.distGauche < 48) return { vitesse: 0.8, virage: 0.7 };\nreturn { vitesse: 0.98, virage: Math.max(-1, Math.min(1, c.angleBut / 35)) };`;
     }
 
+    const story = solar.length
+      ? `Sur ${biome.name}, la batterie du rover est faible (${start.battery}%) ! Passe par la zone solaire ☀️ pour recharger puis rejoins le drapeau 🏁.`
+      : line
+        ? `Sur ${biome.name}, suis la piste dorée avec le capteur de ligne pour guider ton rover jusqu’au drapeau 🏁 !`
+        : obstacles.length > 0
+          ? `Sur ${biome.name}, évite les ${obstacles.length} cratère(s) grâce aux capteurs laser et rejoins la balise 🏁 en moins de ${maxTime}s !`
+          : `Sur ${biome.name}, fais rouler ton rover tout droit jusqu’à la balise verte 🏁 !`;
+    const steps = solar.length
+      ? ['Avance vers la zone solaire ☀️', 'Arrête-toi tant que batterie < 78%', 'Repars jusqu’à la balise 🏁 !']
+      : line
+        ? ['Observe le capteur c.surLigne (-1 / 0 / +1)', 'Tourne selon la ligne dorée', 'Clique ▶️ Lancer pour vérifier !']
+        : obstacles.length > 0
+          ? ['Regarde les 3 rayons laser du rover', 'Fais tourner le rover si distDevant < 75', 'Clique ▶️ Lancer jusqu’à 🏁 !']
+          : ['Garde le cap tout droit (vitesse 0.9)', 'Clique ▶️ Lancer pour démarrer', 'Atteins la balise verte 🏁 !'];
+    const hints = [
+      solar.length
+        ? 'Teste "if (c.dansSoleil && c.batterie < 78) return { vitesse: 0, virage: 0 };" pour recharger.'
+        : line
+          ? 'Quand c.surLigne vaut -1 la piste est à gauche (virage négatif) ; quand il vaut +1 elle est à droite.'
+          : 'Utilise c.distDevant pour éviter les cratères devant le rover, et c.angleBut pour revenir vers la balise.',
+      `Clique sur le bouton orange 💡 Exemple pour charger un pilotage fonctionnel et observer son comportement !`
+    ];
+
     return {
       id, tier, num, biome, title: `${numLbl} · ${biome.emoji} ${subtitle}`,
       desc: `${biome.name} : guide le rover jusqu’à la balise 🏁${solar.length ? ' (recharge sur ☀️ si batterie faible !)' : ''}${line ? ' en suivant la ligne dorée' : ''}.`,
+      story, steps, hints,
       start, goal, obstacles, solar, line, maxTime, defaultRules, defaultCode
     };
   },
@@ -188,7 +212,7 @@ window.Adilou.LabRover = {
     this.lastFrameAt = performance.now();
     const loop = (now) => {
       if (!this.container || !document.getElementById('rov-canvas')) { this.rafId = null; return; }
-      const dt = Math.min(0.06, (now - this.lastFrameAt) / 1000);
+      const dt = Math.max(0, Math.min(0.06, (now - this.lastFrameAt) / 1000));
       this.lastFrameAt = now;
       this.animTime += dt;
       this.particles = this.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
@@ -436,12 +460,23 @@ window.Adilou.LabRover = {
     c.innerHTML = `
       <div class="lab-station-card">
         <div class="lab-station-top">
-          <div><h3>🤖 ${st.mission.title}</h3><p class="lab-station-desc">${st.mission.desc}</p></div>
+          <div><h3>🤖 Mission Rover Autonome</h3></div>
           <div class="lab-mission-controls">
             <select id="rov-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="rov-rand-btn">🎲 Aléatoire</button>
           </div>
         </div>
+        ${window.Adilou.Lab.renderMissionCard({
+          missionId: st.mission.id,
+          emoji: st.mission.biome.emoji,
+          title: st.mission.title,
+          story: st.mission.story || st.mission.desc,
+          steps: st.mission.steps || [],
+          hints: st.mission.hints || [],
+          done: completed.includes(st.mission.id),
+          rewardCoins: 25,
+          rewardStars: 1
+        })}
         <div class="lab-split">
           <div class="lab-canvas-col">
             <canvas id="rov-canvas" width="640" height="380" class="lab-canvas"></canvas>
@@ -491,6 +526,12 @@ window.Adilou.LabRover = {
     this.canvas = c.querySelector('#rov-canvas');
     this.ctx = this.canvas?.getContext('2d') || null;
     this.drawCanvas(); this.syncUI(); this.startLoop();
+
+    window.Adilou.Lab.bindMissionCard(c, {
+      missionId: st.mission.id,
+      story: st.mission.story || st.mission.desc,
+      hints: st.mission.hints || []
+    });
 
     c.querySelector('#rov-mission-sel')?.addEventListener('change', (e) => { this.state = this.createState(Number(e.target.value), st.tier, null); this.computeSensors(); this.render(); });
     c.querySelector('#rov-rand-btn')?.addEventListener('click', () => { this.state = this.createState(1, st.tier, Date.now() & 0xffffff); this.computeSensors(); this.render(); });

@@ -6,6 +6,7 @@ window.Adilou.Lab = {
   TOTAL_MISSIONS: 150,       // 5 stations × 30 missions in current tier
   GRAND_TOTAL_MISSIONS: 750, // 5 stations × 30 missions × 5 tiers
   activeStation: null,
+  hintLevels: {}, // missionId -> 0 | 1 | 2
 
   // Shared deterministic PRNG utilities for procedural missions
   hashSeed(str) {
@@ -270,5 +271,90 @@ window.Adilou.Lab = {
     if (badge && stInfo) {
       badge.textContent = `${this.countDoneInTier(stInfo.prefixes, this.getTier())}/${stInfo.total} ✅`;
     }
+  },
+
+  escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  },
+
+  renderHintInner(level, hints) {
+    if (!level || !Array.isArray(hints) || hints.length === 0) return '';
+    const h1 = hints[0] || '';
+    const h2 = hints[1] || '';
+    let html = `<div class="lab-hint-item"><strong>🦊 Indice 1 :</strong> ${h1}</div>`;
+    if (level >= 2 && h2) {
+      html += `<div class="lab-hint-item lab-hint-item-2"><strong>✨ Coup de pouce :</strong> ${h2}</div>`;
+    }
+    return html;
+  },
+
+  hintButtonLabel(level) {
+    if (level === 1) return '💡 Plus d’aide (2/2)';
+    if (level >= 2) return '💡 Masquer l’indice';
+    return '💡 Indice (1/2)';
+  },
+
+  renderMissionCard({ missionId, emoji = '🎯', title = '', story = '', steps = [], hints = [], done = false, rewardCoins = 20, rewardStars = 1 }) {
+    const level = this.hintLevels[missionId] || 0;
+    const numIcons = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
+    const stepsHtml = (steps || []).map((st, i) => `
+      <span class="lab-step-chip"><span>${numIcons[i] || '•'}</span> ${st}</span>
+    `).join('');
+
+    return `
+      <div class="lab-mission-card" data-mission-id="${this.escapeHtml(missionId)}">
+        <div class="lab-mission-head">
+          <div class="lab-mission-title-wrap">
+            <span class="lab-mission-badge">${emoji} TA MISSION</span>
+            <strong class="lab-mission-title">${this.escapeHtml(title)}</strong>
+            <span class="lab-mission-reward ${done ? 'done' : ''}">
+              ${done ? '✅ Déjà réussie (entraînement)' : `🎁 +${rewardStars} ⭐ • +${rewardCoins} ☀️`}
+            </span>
+          </div>
+          <div class="lab-mission-actions">
+            <button type="button" class="lab-speak-btn" id="lab-speak-btn" title="Écouter la consigne">🔊 Écouter</button>
+            <button type="button" class="lab-hint-btn ${level > 0 ? 'open' : ''}" id="lab-hint-btn">${this.hintButtonLabel(level)}</button>
+          </div>
+        </div>
+        <p class="lab-mission-story">${story}</p>
+        ${stepsHtml ? `<div class="lab-mission-steps">${stepsHtml}</div>` : ''}
+        <div id="lab-hint-box" class="lab-hint-box ${level > 0 ? '' : 'hidden'}">
+          ${this.renderHintInner(level, hints)}
+        </div>
+      </div>
+    `;
+  },
+
+  bindMissionCard(container, { missionId, story = '', hints = [] }) {
+    if (!container) return;
+    const stripTags = (s) => String(s || '').replace(/<[^>]+>/g, '');
+    container.querySelector('#lab-speak-btn')?.addEventListener('click', () => {
+      window.Adilou.Audio?.playPop();
+      window.Adilou.Audio?.speak(stripTags(story));
+    });
+    container.querySelector('#lab-hint-btn')?.addEventListener('click', () => {
+      const prev = this.hintLevels[missionId] || 0;
+      const next = prev >= 2 ? 0 : prev + 1;
+      this.hintLevels[missionId] = next;
+      window.Adilou.Audio?.playPop();
+      const box = container.querySelector('#lab-hint-box');
+      const btn = container.querySelector('#lab-hint-btn');
+      if (btn) {
+        btn.textContent = this.hintButtonLabel(next);
+        btn.classList.toggle('open', next > 0);
+      }
+      if (box) {
+        if (next === 0) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+        } else {
+          box.innerHTML = this.renderHintInner(next, hints);
+          box.classList.remove('hidden');
+          if (window.Adilou.Audio?.voiceEnabled && hints[next - 1]) {
+            window.Adilou.Audio.speak(stripTags(hints[next - 1]));
+          }
+        }
+      }
+    });
   }
 };

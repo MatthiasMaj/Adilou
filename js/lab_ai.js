@@ -51,7 +51,13 @@ window.Adilou.LabAI = {
     return {
       id, tier, num, missing, minPerClass,
       title: `${numLbl} · Robot équilibré`,
-      desc: `Entraîne l’IA avec au moins ${minPerClass} exemple(s) de chaque forme (cercle, triangle, étoile) puis teste-la ! Astuce : essaie le dataset biaisé sans « ${missing} ».`
+      desc: `Entraîne l’IA avec au moins ${minPerClass} exemple(s) de chaque forme (cercle, triangle, étoile) puis teste-la ! Astuce : essaie le dataset biaisé sans « ${missing} ».`,
+      story: `Apprends à ton robot IA à reconnaître 3 formes sans oublier aucune catégorie !`,
+      steps: [`Dessine ou charge ≥ ${minPerClass} exemple(s) par forme`, 'Dessine une forme mystère', 'Clique 🔮 Demander à l’IA !'],
+      hints: [
+        `Si une forme manque (ex: « ${missing} »), l’IA est biaisée et fait des erreurs en toute confiance !`,
+        `Clique ✅ Dataset équilibré pour charger 3 exemples par forme, dessine une forme puis clique 🔮 Demander à l’IA.`
+      ]
     };
   },
 
@@ -88,7 +94,13 @@ window.Adilou.LabAI = {
     return {
       id, tier, num, kind, targetAcc, points: pts,
       title: `${numLbl} · ${labelMap[kind]}`,
-      desc: `Entraîne le réseau 2→4→1 jusqu’à atteindre ≥ ${targetAcc}% de précision !`
+      desc: `Entraîne le réseau 2→4→1 jusqu’à atteindre ≥ ${targetAcc}% de précision !`,
+      story: `Apprends au réseau de neurones à séparer les points bleus des points orange jusqu’à ${targetAcc}% de réussite !`,
+      steps: ['Clique ▶️ Entraîner ou ⏭️ +20 étapes', 'Regarde la courbe Loss descendre', `Atteins ≥ ${targetAcc}% de précision !`],
+      hints: [
+        `Plus la courbe Loss descend vers 0, mieux les poids (fils bleus/rouges) séparent les deux familles de points.`,
+        `Laisse tourner ▶️ Entraîner quelques secondes, ou monte un peu le taux lr (0.45) puis clique ⏭️ +20 étapes.`
+      ]
     };
   },
 
@@ -138,7 +150,13 @@ window.Adilou.LabAI = {
     return {
       id, tier, num, start, goal, traps, walls,
       title: `${numLbl} · Labyrinthe ${trapCount}🔥`,
-      desc: `Entraîne le robot par essais/erreurs jusqu’à atteindre 💎 sans tomber dans les ${trapCount} pièges !`
+      desc: `Entraîne le robot par essais/erreurs jusqu’à atteindre 💎 sans tomber dans les ${trapCount} pièges !`,
+      story: `Le petit robot 🤖 ne connaît pas le chemin ! Fais-le s’entraîner par essais/erreurs pour trouver le diamant 💎 sans toucher le feu 🔥.`,
+      steps: ['Clique ⚡ +120 épisodes pour entraîner', 'Observe les flèches vertes apparaître', 'Clique 🎬 Voir le robot courir !'],
+      hints: [
+        `Une grosse récompense 💎 (+60) et une grosse pénalité 🔥 (-50) aident le robot à éviter le feu.`,
+        `Appuie 1 ou 2 fois sur ⚡ +120 épisodes puis lance 🎬 Voir le robot courir pour valider !`
+      ]
     };
   },
 
@@ -418,13 +436,17 @@ window.Adilou.LabAI = {
     }).join('');
 
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: st.mission.id, emoji: '🎨', title: st.mission.title,
+        story: st.mission.story || st.mission.desc, steps: st.mission.steps || [], hints: st.mission.hints || [],
+        done: completed.includes(st.mission.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="knn-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="knn-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted"><strong>${st.mission.title} :</strong> ${st.mission.desc}</p>
           <canvas id="ai-draw-canvas" width="220" height="220" class="ai-draw-canvas"></canvas>
           <div class="lab-controls-row" style="margin-top:8px;">
             <button type="button" class="btn btn-cream" id="ai-clear-draw">🧹 Effacer</button>
@@ -458,6 +480,7 @@ window.Adilou.LabAI = {
 
   bindKnn() {
     const c = this.container, st = this.knn;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#knn-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateKnnMission(st.tier, st.missionNum);
@@ -540,13 +563,17 @@ window.Adilou.LabAI = {
       return `<option value="${n}" ${m.customSeed === null && n === m.missionNum ? 'selected' : ''}>${done}Neurones ${n}/10</option>`;
     }).join('');
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: m.mission.id, emoji: '🕸️', title: m.mission.title,
+        story: m.mission.story || m.mission.desc, steps: m.mission.steps || [], hints: m.mission.hints || [],
+        done: completed.includes(m.mission.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="mlp-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="mlp-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted"><strong>${m.mission.title} :</strong> ${m.mission.desc}</p>
           <div class="lab-controls-row">
             <button type="button" class="btn btn-green" id="mlp-run-btn">${m.running ? '⏸️ Stop' : '▶️ Entraîner'}</button>
             <button type="button" class="btn btn-blue" id="mlp-step-btn">⏭️ +20 étapes</button>
@@ -601,6 +628,7 @@ window.Adilou.LabAI = {
 
   bindMlp() {
     const c = this.container, m = this.mlp;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: m.mission.id, story: m.mission.story || m.mission.desc, hints: m.mission.hints || [] });
     this.drawMlpCanvas();
     c.querySelector('#mlp-mission-sel')?.addEventListener('change', (e) => {
       this.stop(); m.missionNum = Number(e.target.value); m.customSeed = null;
@@ -661,13 +689,17 @@ window.Adilou.LabAI = {
       return `<option value="${n}" ${q.customSeed === null && n === q.missionNum ? 'selected' : ''}>${done}RL ${n}/10</option>`;
     }).join('');
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: q.mission.id, emoji: '🐭', title: q.mission.title,
+        story: q.mission.story || q.mission.desc, steps: q.mission.steps || [], hints: q.mission.hints || [],
+        done: completed.includes(q.mission.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="ql-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="ql-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted"><strong>${q.mission.title} :</strong> ${q.mission.desc}</p>
           <div class="lab-toolbar">
             <button type="button" class="lab-tool-btn ${q.editTool === 'trap' ? 'active' : ''}" data-ql-tool="trap">🔥 Piège</button>
             <button type="button" class="lab-tool-btn ${q.editTool === 'wall' ? 'active' : ''}" data-ql-tool="wall">🧱 Mur</button>
@@ -700,6 +732,7 @@ window.Adilou.LabAI = {
 
   bindQl() {
     const c = this.container, q = this.ql;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: q.mission.id, story: q.mission.story || q.mission.desc, hints: q.mission.hints || [] });
     c.querySelector('#ql-mission-sel')?.addEventListener('change', (e) => {
       this.stop(); q.missionNum = Number(e.target.value); q.customSeed = null;
       this.loadQlMission(this.generateQlMission(q.tier, q.missionNum)); this.render();

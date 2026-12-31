@@ -82,6 +82,12 @@ window.Adilou.LabElectronics = {
       id, tier, num, voltage,
       title: `${numLbl} (${voltage}V)`,
       desc: `Construis un circuit fermé protégé contenant : ${reqs.join(' + ')} !`,
+      story: `Fais circuler les électrons de la borne +${voltage}V jusqu’à la borne − GND sans court-circuit !`,
+      steps: ['Place une Résistance 330Ω pour protéger la LED', `Ajoute : ${reqs.join(' + ')}`, 'Clique ✅ Vérifier le défi !'],
+      hints: [
+        `Une LED seule brûle ! Place toujours une 〰️ Résistance 330Ω sur la même boucle que la LED.`,
+        `Clique sur le bouton orange 💡 Câbler exemple si tu veux voir un montage valide (${reqs.join(', ')}).`
+      ],
       example: ex,
       check: (sim, grid) => {
         if (sim.shortCircuit || sim.unprotectedLed) return false;
@@ -113,6 +119,12 @@ window.Adilou.LabElectronics = {
       return {
         id, tier, num, binTarget, title: `${numLbl} · Porte ${targetGate}`,
         desc: `Choisis la bonne porte logique pour obtenir : ${descMap[targetGate]}`,
+        story: `Configure le cerveau logique du circuit pour que la lampe S s’allume exactement selon la règle !`,
+        steps: ['Teste les interrupteurs A et B', 'Choisis la bonne porte dans G1', 'Clique ✅ Valider la table !'],
+        hints: [
+          `Compare la colonne "Attendu" et "Ton circuit" dans la table de vérité : toutes les lignes doivent avoir ✅.`,
+          `La porte recherchée est : ${targetGate} (${descMap[targetGate]})`
+        ],
         inputs: ['A', 'B'],
         slots: [{ id: 'G1', label: 'Porte G1 (A, B)', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'A', inB: 'B' }],
         outLabel: `S = ${targetGate}(A, B)`,
@@ -127,6 +139,12 @@ window.Adilou.LabElectronics = {
         return {
           id, tier, num, binTarget, title: `${numLbl} · NON avec une NAND`,
           desc: 'Réalise S = NON(A) en choisissant la porte qui inverse A quand ses deux entrées reçoivent A.',
+          story: `Avec une seule porte universelle, fabrique un inverseur : si A=0 alors S=1, et si A=1 alors S=0 !`,
+          steps: ['Observe la colonne Attendu (A=0→1, A=1→0)', 'Choisis la porte pour G1', 'Clique ✅ Valider la table !'],
+          hints: [
+            `Teste NAND(0, 0) = 1 et NAND(1, 1) = 0 : c’est exactement l’inverseur !`,
+            `Sélectionne NAND dans la liste G1.`
+          ],
           inputs: ['A'],
           slots: [{ id: 'G1', label: 'G1 (A, A)', opts: ['NAND', 'AND', 'OR', 'XOR'], inA: 'A', inB: 'A' }],
           outLabel: 'S = NON A',
@@ -138,6 +156,12 @@ window.Adilou.LabElectronics = {
       return {
         id, tier, num, binTarget, title: `${numLbl} · Porte ET avec 2 NAND`,
         desc: 'Combine deux portes NAND : G1(A,B) puis G2(G1,G1) pour obtenir A ET B !',
+        story: `Les vrais processeurs fabriquent tout avec des portes NAND ! Assemble deux portes pour obtenir un ET.`,
+        steps: ['G1 combine A et B', 'G2 inverse le résultat de G1', 'Clique ✅ Valider la table !'],
+        hints: [
+          `Un ET est l’inverse d’un NAND : il faut inverser la sortie de la première NAND avec une deuxième NAND !`,
+          `Sélectionne G1 = NAND et G2 = NAND.`
+        ],
         inputs: ['A', 'B'],
         slots: [
           { id: 'G1', label: 'G1 (A, B)', opts: ['NAND', 'OR', 'XOR', 'AND'], inA: 'A', inB: 'B' },
@@ -162,6 +186,12 @@ window.Adilou.LabElectronics = {
         desc: g1t === 'XOR' && g2t === 'AND'
           ? 'Demi-additionneur binaire : Somme S = A XOR B, Retenue R = A ET B !'
           : `Assemble deux sorties : S = A ${g1t} B et R = A ${g2t} B.`,
+        story: `Construis un petit bloc de calcul binaire avec deux sorties indépendantes S et R !`,
+        steps: ['Choisis la porte pour Sortie S', 'Choisis la porte pour Sortie R', 'Vérifie que toutes les lignes sont ✅ puis valide !'],
+        hints: [
+          `Regarde chaque sortie séparément : S doit valoir A ${g1t} B et R doit valoir A ${g2t} B.`,
+          `Solution exacte : Sortie S = ${g1t}, Sortie R = ${g2t}.`
+        ],
         inputs: ['A', 'B'],
         slots: [
           { id: 'G1', label: 'Sortie S', opts: ['AND', 'OR', 'XOR', 'NAND'], inA: 'A', inB: 'B' },
@@ -179,6 +209,12 @@ window.Adilou.LabElectronics = {
     return {
       id, tier, num, binTarget, title: `${numLbl} · Alarme 3 entrées`,
       desc: `Réalise S = (A ${op1} B) ${op3} (NON C) avec 3 portes !`,
+      story: `Programme une alarme intelligente à 3 capteurs : porte A, fenêtre B et clé de désactivation C !`,
+      steps: [`G1 combine A et B (${op1})`, 'G2 inverse le capteur C (NON C)', `G3 combine G1 et G2 (${op3})`],
+      hints: [
+        `Pour inverser C avec une porte à 2 entrées, utilise NAND(C, C).`,
+        `Solution exacte : G1 = ${op1}, G2 = NAND, G3 = ${op3}.`
+      ],
       inputs: ['A', 'B', 'C'],
       slots: [
         { id: 'G1', label: 'G1 (A, B)', opts: ['OR', 'AND', 'XOR', 'NAND'], inA: 'A', inB: 'B' },
@@ -205,6 +241,12 @@ window.Adilou.LabElectronics = {
       return {
         id, tier, num, kind: 'radar', thresh, title: `${numLbl} · Radar < ${thresh} cm`,
         desc: `Si la voiture approche à moins de ${thresh} cm → LED D1 (Rouge) ON + 'alert'. Sinon D3 (Vert) ON + 'ok' !`,
+        story: `Transforme ta carte Micro en radar de recul : quand la voiture est trop proche (< ${thresh} cm), déclenche l’alerte rouge !`,
+        steps: ['Glisse le curseur Ultrason pour tester la voiture', 'Vérifie D1 Rouge (<) et D3 Vert (≥)', 'Clique ✅ Tester & Valider !'],
+        hints: [
+          `Compare api.distance() avec ${thresh} dans une condition if (api.distance() < ${thresh}).`,
+          `Dans le if allume D1 (Rouge) ; dans le else allume D3 (Vert). Ou clique 💡 Charger exemple !`
+        ],
         code,
         validate: (run) => {
           const near = run({ dist: thresh - 8, temp: 22, a: false, b: false });
@@ -221,6 +263,12 @@ window.Adilou.LabElectronics = {
       return {
         id, tier, num, kind: 'barrier', thresh, openAng, title: `${numLbl} · Barrière Servo (${openAng}°)`,
         desc: `Ouvre la barrière à ${openAng}° quand distance < ${thresh} cm OU bouton A appuyé, sinon ferme à 0°.`,
+        story: `Automatise la barrière du parking : elle doit se lever à ${openAng}° quand une voiture arrive (< ${thresh} cm) OU si tu appuies sur le bouton A !`,
+        steps: ['Teste la voiture avec le curseur Ultrason', 'Teste aussi le bouton A sur la carte', 'Clique ✅ Tester & Valider !'],
+        hints: [
+          `Utilise l’opérateur OU (||) : if (api.distance() < ${thresh} || api.btnA()).`,
+          `Quand la condition est vraie : api.servo(${openAng}). Sinon : api.servo(0).`
+        ],
         code,
         validate: (run) => {
           const openD = run({ dist: thresh - 8, temp: 22, a: false, b: false });
@@ -237,6 +285,12 @@ window.Adilou.LabElectronics = {
     return {
       id, tier, num, kind: 'thermo', tHot, tLow, title: `${numLbl} · Thermostat (${tLow}/${tHot}°C)`,
       desc: `t ≥ ${tHot}°C → D1 Rouge + servo 150° ; ${tLow}–${tHot - 1}°C → D2 Jaune + 90° ; < ${tLow}°C → D3 Vert + 20°.`,
+      story: `Règle automatiquement la ventilation selon la température : froid (vert), agréable (jaune) ou trop chaud (rouge) !`,
+      steps: ['Fais bouger le curseur Température', 'Vérifie les 3 zones (froid / moyen / chaud)', 'Clique ✅ Tester & Valider !'],
+      hints: [
+        `Utilise if (t >= ${tHot}) ... else if (t >= ${tLow}) ... else ... pour gérer les 3 zones.`,
+        `Rouge = D1 + servo(150), Jaune = D2 + servo(90), Vert = D3 + servo(20).`
+      ],
       code,
       validate: (run) => {
         const hot = run({ dist: 50, temp: tHot + 3, a: false, b: false });
@@ -357,7 +411,7 @@ window.Adilou.LabElectronics = {
     const loop = (now) => {
       const canvas = this.container?.querySelector('#bb-electron-canvas');
       if (!canvas || this.tab !== 'breadboard') { this.rafId = null; return; }
-      const dt = Math.min(0.08, (now - this.lastFrameAt) / 1000);
+      const dt = Math.max(0, Math.min(0.08, (now - this.lastFrameAt) / 1000));
       this.lastFrameAt = now;
       this.animTime += dt;
       this.drawBreadboardCanvas(canvas);
@@ -383,10 +437,11 @@ window.Adilou.LabElectronics = {
         const segs = pts.length - 1;
         const dotCount = Math.max(3, Math.floor(segs * 1.1));
         for (let i = 0; i < dotCount; i++) {
-          const u = ((i / dotCount) + this.animTime * spd / segs) % 1;
+          const u = (((i / dotCount) + this.animTime * spd / segs) % 1 + 1) % 1;
           const pos = u * segs;
-          const idx = Math.min(segs - 1, Math.floor(pos));
+          const idx = Math.max(0, Math.min(segs - 1, Math.floor(pos)));
           const frac = pos - idx;
+          if (!pts[idx] || !pts[idx + 1]) continue;
           const x = (pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * frac + 0.5) * cw;
           const y = (pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * frac + 0.5) * ch;
           ctx.beginPath();
@@ -616,13 +671,17 @@ window.Adilou.LabElectronics = {
           : 'Circuit ouvert : relie la borne + à la borne −.';
 
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: m.id, emoji: '⚡', title: m.title,
+        story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
+        done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="bb-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="bb-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted" style="margin:6px 0;"><strong>${m.title} :</strong> ${m.desc}</p>
           <div class="lab-toolbar">
             ${[['wire', '➖ Fil'], ['resistor', '〰️ 330Ω'], ['led', '💡 LED'], ['switch', '🔘 Interr.'], ['ldr', '☀️ LDR'], ['buzzer', '🔊 Buzzer'], ['erase', '🗑️ Gomme']].map(([id, lbl]) =>
               `<button type="button" class="lab-tool-btn ${st.tool === id ? 'active' : ''}" data-bb-tool="${id}">${lbl}</button>`
@@ -662,6 +721,7 @@ window.Adilou.LabElectronics = {
   bindBreadboard() {
     const c = this.container;
     const st = this.bbState;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#bb-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateBreadboardMission(st.tier, st.missionNum);
@@ -714,13 +774,17 @@ window.Adilou.LabElectronics = {
     const sigCol = (v) => v ? '#22c55e' : '#475569';
 
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: m.id, emoji: '🧩', title: m.title,
+        story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
+        done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="lg-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="lg-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted" style="margin:6px 0;"><strong>${m.title} :</strong> ${m.desc}</p>
 
           <svg viewBox="0 0 420 110" class="logic-wire-svg">
             ${m.inputs.map((v, i) => {
@@ -792,6 +856,7 @@ window.Adilou.LabElectronics = {
   bindLogic() {
     const c = this.container;
     const st = this.logicState;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#lg-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateLogicMission(st.tier, st.missionNum);
@@ -840,13 +905,17 @@ window.Adilou.LabElectronics = {
     }).join('');
 
     return `
+      ${window.Adilou.Lab.renderMissionCard({
+        missionId: m.id, emoji: '🎛️', title: m.title,
+        story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
+        done: completed.includes(m.id), rewardCoins: 25, rewardStars: 1
+      })}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
             <select id="mcu-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="mcu-rand-btn">🎲 Aléatoire</button>
           </div>
-          <p class="lab-muted" style="margin:6px 0;"><strong>${m.title} :</strong> ${m.desc}</p>
 
           <!-- Live interactive mini-scene (car + barrier + thermometer) -->
           <svg viewBox="0 0 320 74" class="mcu-scene-svg">
@@ -929,6 +998,7 @@ window.Adilou.LabElectronics = {
   bindMcu() {
     const c = this.container;
     const st = this.mcuState;
+    window.Adilou.Lab.bindMissionCard(c, { missionId: st.mission.id, story: st.mission.story || st.mission.desc, hints: st.mission.hints || [] });
     c.querySelector('#mcu-mission-sel')?.addEventListener('change', (e) => {
       st.missionNum = Number(e.target.value); st.customSeed = null;
       st.mission = this.generateMcuMission(st.tier, st.missionNum);
