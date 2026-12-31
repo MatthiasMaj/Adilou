@@ -302,6 +302,7 @@ window.Adilou.LabFactory = {
       hoverCell: null,
       tool: 'belt',
       eraseMode: false,
+      moveMode: false,
       dir: 0,
       paintColor: 'red',
       codeMode: t === '4e_3e' ? 'js' : 'blocks',
@@ -704,6 +705,15 @@ window.Adilou.LabFactory = {
         ctx.strokeStyle = `rgba(250,204,21,${pulse})`; ctx.lineWidth = 3.5;
         ctx.strokeRect(px + 2, py + 2, cw - 4, ch - 4);
       }
+
+      if (st.eraseMode) {
+        const bx = px + cw - 11, by = py + 11;
+        ctx.beginPath(); ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✕', bx, by + 3.5);
+      }
     });
 
     // Hover drop highlight during drag
@@ -936,10 +946,13 @@ window.Adilou.LabFactory = {
           <div class="lab-canvas-col">
             <div class="fac-palette" aria-label="Palette de machines à glisser-déposer">
               ${palItems.map(([id, icon, lbl]) => `
-                <button type="button" class="fac-pal-item ${!st.eraseMode && st.tool === id ? 'active' : ''}" data-pal-tool="${id}" title="Glisse sur la grille ou clique">
+                <button type="button" class="fac-pal-item ${!st.eraseMode && !st.moveMode && st.tool === id ? 'active' : ''}" data-pal-tool="${id}" title="Glisse sur la grille ou clique">
                   <span>${icon}</span><small>${lbl}</small>
                 </button>`).join('')}
               <span class="fac-pal-sep" aria-hidden="true"></span>
+              <button type="button" class="fac-pal-item bb-move-btn ${st.moveMode ? 'active' : ''}" id="fac-move-btn" title="Mode Déplacer : glisse n’importe quel bloc posé">
+                <span>✋</span><small>${st.moveMode ? 'Dépl. ON' : 'Déplacer'}</small>
+              </button>
               <button type="button" class="fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="fac-erase-btn" title="Mode Gomme : clique les blocs à effacer">
                 <span>🗑️</span><small>${st.eraseMode ? 'Gomme ON' : 'Gomme'}</small>
               </button>
@@ -1023,6 +1036,7 @@ window.Adilou.LabFactory = {
       const target = this.canvasCellAt(e.clientX, e.clientY);
       cleanup();
       st.eraseMode = false;
+      st.moveMode = false;
       if (moved && target) {
         if (this.placeToolAt(target.x, target.y, toolId)) {
           window.Adilou.Audio?.playPop();
@@ -1048,8 +1062,14 @@ window.Adilou.LabFactory = {
     const c = this.container, st = this.state;
     if (!c) return;
     c.querySelectorAll('[data-pal-tool]').forEach(b => {
-      b.classList.toggle('active', !st.eraseMode && b.dataset.palTool === st.tool);
+      b.classList.toggle('active', !st.eraseMode && !st.moveMode && b.dataset.palTool === st.tool);
     });
+    const mv = c.querySelector('#fac-move-btn');
+    if (mv) {
+      mv.classList.toggle('active', st.moveMode);
+      const sm = mv.querySelector('small');
+      if (sm) sm.textContent = st.moveMode ? 'Dépl. ON' : 'Déplacer';
+    }
     const er = c.querySelector('#fac-erase-btn');
     if (er) {
       er.classList.toggle('active', st.eraseMode);
@@ -1057,7 +1077,7 @@ window.Adilou.LabFactory = {
       if (sm) sm.textContent = st.eraseMode ? 'Gomme ON' : 'Gomme';
     }
     if (this.canvas) {
-      this.canvas.style.cursor = st.eraseMode ? 'not-allowed' : 'crosshair';
+      this.canvas.style.cursor = st.eraseMode ? 'not-allowed' : st.moveMode ? 'grab' : 'crosshair';
     }
   },
 
@@ -1137,8 +1157,20 @@ window.Adilou.LabFactory = {
       });
     });
 
+    c.querySelector('#fac-move-btn')?.addEventListener('click', () => {
+      st.moveMode = !st.moveMode;
+      if (st.moveMode) st.eraseMode = false;
+      window.Adilou.Audio?.playPop();
+      this.syncPaletteButtons();
+      st.statusMsg = st.moveMode
+        ? '✋ Mode Déplacer ACTIF : glisse n’importe quel bloc (tapis compris) vers une case libre.'
+        : 'Mode Déplacer désactivé.';
+      this.syncUI();
+    });
+
     c.querySelector('#fac-erase-btn')?.addEventListener('click', () => {
       st.eraseMode = !st.eraseMode;
+      if (st.eraseMode) st.moveMode = false;
       window.Adilou.Audio?.playPop();
       this.syncPaletteButtons();
       st.statusMsg = st.eraseMode
@@ -1186,7 +1218,9 @@ window.Adilou.LabFactory = {
         const cur = this.canvasCellAt(me.clientX, me.clientY);
         if (!cur || (cur.x === lastCell.x && cur.y === lastCell.y)) return;
         dragged = true;
-        if (existing && st.tool !== 'belt') {
+        if (st.moveMode) {
+          if (existing) st.hoverCell = cur;
+        } else if (existing && st.tool !== 'belt') {
           st.hoverCell = cur;
         } else if (st.tool === 'belt') {
           const dx = cur.x - lastCell.x, dy = cur.y - lastCell.y;
@@ -1210,9 +1244,28 @@ window.Adilou.LabFactory = {
       const onUp = (ue) => {
         const endCell = this.canvasCellAt(ue.clientX, ue.clientY);
         cleanup();
+        if (st.moveMode) {
+          if (dragged && existing && endCell && !this.isFixed(endCell.x, endCell.y)) {
+            const endKey = `${endCell.x},${endCell.y}`;
+            if (endKey !== startKey && !st.grid[endKey]) {
+              st.grid[endKey] = existing;
+              delete st.grid[startKey];
+              st.selectedKey = endKey;
+              window.Adilou.Audio?.playPop();
+              st.statusMsg = '✋ Bloc déplacé avec toute sa configuration !';
+            }
+            this.renderConfigPanelOnly();
+            this.syncUI();
+          } else if (!dragged && existing) {
+            st.selectedKey = startKey;
+            this.renderConfigPanelOnly();
+            this.syncUI();
+          }
+          return;
+        }
         if (dragged && existing && st.tool !== 'belt' && endCell && !this.isFixed(endCell.x, endCell.y)) {
           const endKey = `${endCell.x},${endCell.y}`;
-          if (endKey !== startKey) {
+          if (endKey !== startKey && !st.grid[endKey]) {
             st.grid[endKey] = existing;
             delete st.grid[startKey];
             st.selectedKey = endKey;

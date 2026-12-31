@@ -20,7 +20,7 @@ window.Adilou.LabCyber = {
 
   bugState: { tier: null, missionNum: 1, customSeed: null, mission: null, step: 0, solved: false, msg: 'Clique ⏭️ Pas-à-pas pour repérer le bug !' },
   cryptoState: { tier: null, missionNum: 1, customSeed: null, mission: null, byte: [0, 1, 0, 0, 0, 0, 0, 1], caesarText: 'ADILOU', caesarShift: 3, xorText: 'CODE', xorKey: 42, bruteShow: false, ans: '', unlocked: false },
-  netState: { tier: null, missionNum: 1, customSeed: null, mission: null, path: ['PC'], tls: false, msg: 'Clique les routeurs pour tracer PC → SRV !' },
+  netState: { tier: null, missionNum: 1, customSeed: null, mission: null, path: ['PC'], tls: false, eraseMode: false, msg: 'Clique les routeurs pour tracer PC → SRV !' },
 
   getTier() { return window.Adilou.Lab?.getTier() || 'gs_cp'; },
   stop() { if (this.pktRafId) { cancelAnimationFrame(this.pktRafId); this.pktRafId = null; } },
@@ -584,7 +584,11 @@ window.Adilou.LabCyber = {
     }).join('');
     const nodesSvg = Object.entries(this.NET_NODES).map(([id, n]) => {
       const active = st.path.includes(id);
-      return `<g class="net-node" data-node="${id}" style="cursor:pointer;"><circle cx="${n.x}" cy="${n.y}" r="26" fill="${active ? '#0284c7' : '#1e293b'}" stroke="${active ? '#7dd3fc' : '#94a3b8'}" stroke-width="3"/><text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${n.label}</text></g>`;
+      const canErase = st.eraseMode && active && id !== 'PC';
+      const badge = canErase
+        ? `<circle cx="${n.x + 19}" cy="${n.y - 19}" r="9" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><text x="${n.x + 19}" y="${n.y - 15.5}" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">✕</text>`
+        : '';
+      return `<g class="net-node" data-node="${id}" style="cursor:${canErase ? 'not-allowed' : 'pointer'};"><circle cx="${n.x}" cy="${n.y}" r="26" fill="${active ? '#0284c7' : '#1e293b'}" stroke="${active ? '#7dd3fc' : '#94a3b8'}" stroke-width="3"/><text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${n.label}</text>${badge}</g>`;
     }).join('');
 
     return `
@@ -599,6 +603,7 @@ window.Adilou.LabCyber = {
             <select id="net-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="net-rand-btn">🎲 Aléatoire</button>
             <button type="button" class="lab-tool-btn ${st.tls ? 'active' : ''}" id="net-tls-btn">${st.tls ? '🔒 TLS ON' : '🔓 TLS OFF'}</button>
+            <button type="button" class="lab-tool-btn fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="net-erase-btn">${st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
           </div>
           <svg id="net-svg" viewBox="0 0 640 300" style="width:100%;background:#0f172a;border-radius:14px;">${linesSvg}${nodesSvg}<g id="net-packets"></g></svg>
           <div class="lab-controls-row">
@@ -656,10 +661,36 @@ window.Adilou.LabCyber = {
       st.customSeed = Date.now() & 0xffffff; st.mission = this.generateNetMission(st.tier, 1, st.customSeed); st.path = ['PC']; st.tls = false; this.render();
     });
     c.querySelector('#net-tls-btn')?.addEventListener('click', () => { st.tls = !st.tls; this.render(); });
-    c.querySelector('#net-reset-btn')?.addEventListener('click', () => { st.path = ['PC']; this.render(); });
+    c.querySelector('#net-erase-btn')?.addEventListener('click', () => {
+      st.eraseMode = !st.eraseMode;
+      st.msg = st.eraseMode
+        ? '🗑️ Gomme ON : clique un routeur de ta route pour couper à partir de là (PC reste fixé).'
+        : 'Clique les routeurs pour tracer PC → SRV !';
+      window.Adilou.Audio?.playPop();
+      this.render();
+    });
+    c.querySelector('#net-reset-btn')?.addEventListener('click', () => { st.path = ['PC']; st.eraseMode = false; this.render(); });
     c.querySelectorAll('[data-node]').forEach(g => g.addEventListener('click', () => {
       const id = g.dataset.node, last = st.path[st.path.length - 1];
-      if (id === last) return;
+      if (st.eraseMode) {
+        const idx = st.path.indexOf(id);
+        if (idx > 0) {
+          st.path = st.path.slice(0, idx);
+          st.msg = `🗑️ Tronçon supprimé ! Route : ${st.path.join(' → ')}`;
+          window.Adilou.Audio?.playPop();
+          this.render();
+        }
+        return;
+      }
+      if (id === last) {
+        if (st.path.length > 1) {
+          st.path.pop();
+          st.msg = `↩️ Dernier saut retiré ! Route : ${st.path.join(' → ')}`;
+          window.Adilou.Audio?.playPop();
+          this.render();
+        }
+        return;
+      }
       const edge = st.mission.edges.find(ed => (ed.a === last && ed.b === id) || (ed.b === last && ed.a === id));
       if (!edge) { window.Adilou.App?.toast(`Aucun câble entre ${last} et ${id} !`); return; }
       if (edge.down) { window.Adilou.Audio?.playError(); window.Adilou.App?.toast('❌ Câble coupé !'); return; }

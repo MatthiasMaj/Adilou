@@ -323,6 +323,8 @@ window.Adilou.LabRover = {
       program: [],
       reflexes: [],
       waypoints: [],
+      moveMode: false,
+      eraseMode: false,
       jsCode: `// Écris ton propre pilotage pour le rover !\n// Capteurs : c.distDevant, c.distGauche, c.distDroite, c.angleBalise, c.surLigne, c.batterie, c.dansSoleil\nreturn { vitesse: 0, virage: 0 };`,
       jsError: '',
       x: m.start.x, y: m.start.y, angle: m.start.angle, battery: m.start.battery,
@@ -587,6 +589,14 @@ window.Adilou.LabRover = {
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(w.reached ? '✓' : String(idx + 1), w.x, w.y + 4);
+      if (st.eraseMode) {
+        const bx = w.x + 13, by = w.y - 13;
+        ctx.beginPath(); ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✕', bx, by + 3.5);
+      }
     });
 
     // Goal beacon
@@ -689,13 +699,17 @@ window.Adilou.LabRover = {
         })}
         <div class="lab-split">
           <div class="lab-canvas-col">
-            <div class="rov-wp-hint">📍 Astuce : clique/touche la planète pour poser jusqu’à ${this.MAX_WAYPOINTS} balises de guidage (re-clique pour retirer) !</div>
-            <canvas id="rov-canvas" width="640" height="380" class="lab-canvas" style="cursor:crosshair;"></canvas>
+            <div class="rov-wp-hint">📍 Clique la planète pour poser jusqu’à ${this.MAX_WAYPOINTS} balises, glisse une balise pour la déplacer, ou active 🗑️ Gomme pour supprimer une seule balise !</div>
+            <div class="lab-toolbar">
+              <button type="button" class="lab-tool-btn bb-move-btn ${st.moveMode ? 'active' : ''}" id="rov-move-btn">${st.moveMode ? '✋ Déplacer ON' : '✋ Déplacer'}</button>
+              <button type="button" class="lab-tool-btn fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="rov-erase-btn">${st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
+              <button type="button" class="btn btn-cream" id="rov-clear-wp-btn" style="min-height:38px;padding:4px 12px;">🧹 Tout vider (${st.waypoints.length})</button>
+            </div>
+            <canvas id="rov-canvas" width="640" height="380" class="lab-canvas" style="cursor:${st.eraseMode ? 'not-allowed' : st.moveMode ? 'grab' : 'crosshair'};touch-action:none;"></canvas>
             <div class="lab-controls-row">
               <button type="button" class="btn btn-green" id="rov-run-btn">${st.running ? '⏸️ Pause' : '▶️ Lancer'}</button>
               <button type="button" class="btn btn-blue" id="rov-step-btn">⏭️ Pas</button>
               <button type="button" class="btn btn-cream" id="rov-reset-btn">🔄 Départ</button>
-              <button type="button" class="btn btn-cream" id="rov-clear-wp-btn">🗑️ Balises (${st.waypoints.length})</button>
               <button type="button" class="btn btn-orange" id="rov-hint-btn">💡 Exemple</button>
             </div>
             <div id="rov-telemetry" class="lab-stats-bar"></div>
@@ -754,14 +768,90 @@ window.Adilou.LabRover = {
       hints: st.mission.hints || []
     });
 
-    this.canvas?.addEventListener('pointerdown', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width * this.W;
-      const py = (e.clientY - rect.top) / rect.height * this.H;
-      this.toggleWaypointAt(px, py);
+    const syncWpBtn = () => {
       const wpBtn = c.querySelector('#rov-clear-wp-btn');
-      if (wpBtn) wpBtn.textContent = `🗑️ Balises (${st.waypoints.length})`;
+      if (wpBtn) wpBtn.textContent = `🧹 Tout vider (${st.waypoints.length})`;
+    };
+    const syncModeBtns = () => {
+      const mv = c.querySelector('#rov-move-btn');
+      if (mv) { mv.classList.toggle('active', st.moveMode); mv.textContent = st.moveMode ? '✋ Déplacer ON' : '✋ Déplacer'; }
+      const er = c.querySelector('#rov-erase-btn');
+      if (er) { er.classList.toggle('active', st.eraseMode); er.textContent = st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme'; }
+      if (this.canvas) this.canvas.style.cursor = st.eraseMode ? 'not-allowed' : st.moveMode ? 'grab' : 'crosshair';
+    };
+
+    c.querySelector('#rov-move-btn')?.addEventListener('click', () => {
+      st.moveMode = !st.moveMode;
+      if (st.moveMode) st.eraseMode = false;
+      window.Adilou.Audio?.playPop();
+      syncModeBtns();
+      st.statusMsg = st.moveMode ? '✋ Mode Déplacer ON : glisse une balise 📍 pour la repositionner.' : 'Mode Déplacer désactivé.';
+      this.syncUI();
     });
+    c.querySelector('#rov-erase-btn')?.addEventListener('click', () => {
+      st.eraseMode = !st.eraseMode;
+      if (st.eraseMode) st.moveMode = false;
+      window.Adilou.Audio?.playPop();
+      syncModeBtns();
+      st.statusMsg = st.eraseMode ? '🗑️ Gomme ON : clique une balise 📍 pour la supprimer.' : 'Mode Gomme désactivé.';
+      this.syncUI();
+    });
+
+    if (this.canvas) {
+      let dragWpIdx = -1;
+      const toPt = (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+          x: Math.max(18, Math.min(this.W - 18, (e.clientX - rect.left) / rect.width * this.W)),
+          y: Math.max(18, Math.min(this.H - 18, (e.clientY - rect.top) / rect.height * this.H))
+        };
+      };
+      this.canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const pt = toPt(e);
+        const hitIdx = st.waypoints.findIndex(w => Math.hypot(w.x - pt.x, w.y - pt.y) <= 22);
+        if (st.eraseMode) {
+          if (hitIdx >= 0) {
+            st.waypoints.splice(hitIdx, 1);
+            window.Adilou.Audio?.playPop();
+            st.statusMsg = `🗑️ Balise supprimée (${st.waypoints.length}/${this.MAX_WAYPOINTS}). Clique Gomme pour arrêter.`;
+            syncWpBtn();
+            this.syncUI();
+          }
+          return;
+        }
+        if (hitIdx >= 0) {
+          dragWpIdx = hitIdx;
+          this.canvas.setPointerCapture(e.pointerId);
+          this.canvas.style.cursor = 'grabbing';
+          return;
+        }
+        if (!st.moveMode) {
+          this.toggleWaypointAt(pt.x, pt.y);
+          syncWpBtn();
+        }
+      });
+      this.canvas.addEventListener('pointermove', (e) => {
+        if (dragWpIdx < 0) return;
+        const pt = toPt(e);
+        const wp = st.waypoints[dragWpIdx];
+        if (wp) {
+          wp.x = Math.round(pt.x);
+          wp.y = Math.round(pt.y);
+          wp.reached = false;
+        }
+      });
+      const endDrag = () => {
+        if (dragWpIdx >= 0) {
+          dragWpIdx = -1;
+          syncModeBtns();
+          st.statusMsg = '📍 Balise déplacée !';
+          this.syncUI();
+        }
+      };
+      this.canvas.addEventListener('pointerup', endDrag);
+      this.canvas.addEventListener('pointercancel', endDrag);
+    }
 
     c.querySelector('#rov-mission-sel')?.addEventListener('change', (e) => { this.state = this.createState(Number(e.target.value), st.tier, null); this.computeSensors(); this.render(); });
     c.querySelector('#rov-rand-btn')?.addEventListener('click', () => { this.state = this.createState(1, st.tier, Date.now() & 0xffffff); this.computeSensors(); this.render(); });

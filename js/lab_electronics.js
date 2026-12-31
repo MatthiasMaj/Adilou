@@ -33,7 +33,7 @@ window.Adilou.LabElectronics = {
     tier: null, missionNum: 1, customSeed: null, mission: null,
     light: 50, parts: [], wires: [], nextId: 1,
     selectedTerm: null, dragWire: null, dragPart: null, hoverTerm: null,
-    cutMode: false, moveMode: false,
+    eraseMode: false, moveMode: false,
     statusMsg: 'Tire un fil d’une borne ● à une autre — ou déplace librement les blocs !'
   },
   logicState: { tier: null, missionNum: 1, customSeed: null, mission: null, inputs: { A: 0, B: 0, C: 0 }, gates: { G1: 'AND', G2: 'AND', G3: 'AND' }, binA: 5, binB: 4, binTarget: 9 },
@@ -383,7 +383,7 @@ window.Adilou.LabElectronics = {
     st.selectedTerm = null;
     st.dragWire = null;
     st.dragPart = null;
-    st.cutMode = false;
+    st.eraseMode = false;
     st.moveMode = false;
     st.statusMsg = 'Tire un fil d’une borne ● à une autre — ou déplace librement les blocs !';
   },
@@ -544,8 +544,8 @@ window.Adilou.LabElectronics = {
         ctx.shadowBlur = 0;
       }
 
-      // Cut indicator in cut mode
-      if (st.cutMode) {
+      // Eraser indicator in erase mode
+      if (st.eraseMode) {
         const mx = 0.25 * p1.x + 0.5 * cp.x + 0.25 * p2.x;
         const my = 0.25 * p1.y + 0.5 * cp.y + 0.25 * p2.y;
         ctx.beginPath(); ctx.arc(mx, my, 9, 0, Math.PI * 2);
@@ -649,6 +649,16 @@ window.Adilou.LabElectronics = {
         ctx.lineWidth = isSel || isHov ? 3 : 2;
         ctx.stroke();
       });
+
+      // Red single-item delete badge on every non-battery component in Gomme mode
+      if (st.eraseMode && p.type !== 'battery') {
+        const bx = p.x + 28, by = p.y - 22;
+        ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✕', bx, by + 3.5);
+      }
     });
 
     // Sparks on short-circuit / unprotected LED
@@ -851,7 +861,7 @@ window.Adilou.LabElectronics = {
             <select id="bb-mission-sel" class="lab-select">${opts}</select>
             <button type="button" class="lab-rand-btn" id="bb-rand-btn">🎲 Aléatoire</button>
             <button type="button" class="lab-tool-btn bb-move-btn ${st.moveMode ? 'active' : ''}" id="bb-move-btn">${st.moveMode ? '✋ Déplacer ON' : '✋ Déplacer'}</button>
-            <button type="button" class="lab-tool-btn ${st.cutMode ? 'active' : ''}" id="bb-cut-btn">${st.cutMode ? '✂️ Couper ACTIF' : '✂️ Couper fil'}</button>
+            <button type="button" class="lab-tool-btn fac-erase-btn ${st.eraseMode ? 'active' : ''}" id="bb-erase-btn">${st.eraseMode ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
           </div>
           <div class="bb-add-bar">
             <span class="lab-muted">Ajouter :</span>
@@ -980,14 +990,17 @@ window.Adilou.LabElectronics = {
     });
     c.querySelector('#bb-move-btn')?.addEventListener('click', () => {
       st.moveMode = !st.moveMode;
-      if (st.moveMode) st.cutMode = false;
+      if (st.moveMode) st.eraseMode = false;
       st.selectedTerm = null;
       this.render();
     });
-    c.querySelector('#bb-cut-btn')?.addEventListener('click', () => {
-      st.cutMode = !st.cutMode;
-      if (st.cutMode) st.moveMode = false;
+    c.querySelector('#bb-erase-btn')?.addEventListener('click', () => {
+      st.eraseMode = !st.eraseMode;
+      if (st.eraseMode) st.moveMode = false;
       st.selectedTerm = null;
+      st.statusMsg = st.eraseMode
+        ? '🗑️ Gomme ON : clique un fil ou un composant ajouté pour le supprimer (la pile est protégée).'
+        : 'Tire un fil d’une borne ● à une autre — ou déplace librement les blocs !';
       this.render();
     });
     c.querySelectorAll('[data-bb-add]').forEach(b => b.addEventListener('click', () => {
@@ -996,7 +1009,8 @@ window.Adilou.LabElectronics = {
       const x = Math.min(this.BB_W - 80, 220 + ((idx * 95) % 340));
       const y = 100 + ((idx * 65) % 190);
       st.parts.push({ id: `${type}_${st.nextId++}`, type, x, y, closed: true });
-      st.cutMode = false;
+      st.eraseMode = false;
+      st.moveMode = false;
       window.Adilou.Audio?.playPop();
       this.render();
     }));
@@ -1015,10 +1029,32 @@ window.Adilou.LabElectronics = {
         canvas.setPointerCapture(e.pointerId);
         const pt = pos(e); downPos = pt; moved = false;
 
-        // Cut mode only cuts wires — NEVER deletes exercise components!
-        if (st.cutMode) {
+        // Persistent Eraser Mode: delete 1 non-battery component (+ attached wires) OR 1 wire!
+        if (st.eraseMode) {
+          const badgePart = st.parts.slice().reverse().find(p => p.type !== 'battery' && Math.hypot((p.x + 28) - pt.x, (p.y - 22) - pt.y) <= 13);
+          const bodyPart = badgePart || this.findPartBodyAt(pt.x, pt.y);
+          if (bodyPart && bodyPart.type !== 'battery') {
+            const pid = bodyPart.id;
+            st.parts = st.parts.filter(x => x.id !== pid);
+            st.wires = st.wires.filter(w => !w.from.startsWith(`${pid}:`) && !w.to.startsWith(`${pid}:`));
+            st.selectedTerm = null;
+            st.statusMsg = '🗑️ Composant supprimé (et ses fils). Clique Gomme pour arrêter.';
+            window.Adilou.Audio?.playPop();
+            this.render();
+            return;
+          }
           const wIdx = this.findWireAt(pt.x, pt.y);
-          if (wIdx >= 0) { st.wires.splice(wIdx, 1); window.Adilou.Audio?.playPop(); this.render(); }
+          if (wIdx >= 0) {
+            st.wires.splice(wIdx, 1);
+            st.statusMsg = '🗑️ Fil supprimé ! Clique Gomme pour arrêter.';
+            window.Adilou.Audio?.playPop();
+            this.render();
+            return;
+          }
+          if (bodyPart && bodyPart.type === 'battery') {
+            window.Adilou.Audio?.playError();
+            window.Adilou.App?.toast('La pile est protégée et ne peut pas être supprimée !');
+          }
           return;
         }
 
@@ -1062,7 +1098,7 @@ window.Adilou.LabElectronics = {
             p.y = Math.max(66, Math.min(this.BB_H - 66, pt.y - st.dragPart.oy));
           }
           canvas.style.cursor = 'grabbing';
-        } else if (st.cutMode) {
+        } else if (st.eraseMode) {
           canvas.style.cursor = 'not-allowed';
         } else if (st.hoverTerm) {
           canvas.style.cursor = 'crosshair';
@@ -1120,7 +1156,7 @@ window.Adilou.LabElectronics = {
     c.querySelector('#bb-example-btn')?.addEventListener('click', () => {
       st.parts = JSON.parse(JSON.stringify(st.mission.example.parts));
       st.wires = JSON.parse(JSON.stringify(st.mission.example.wires));
-      st.selectedTerm = null; st.cutMode = false;
+      st.selectedTerm = null; st.eraseMode = false; st.moveMode = false;
       this.render();
     });
     c.querySelector('#bb-clear-wires-btn')?.addEventListener('click', () => { st.wires = []; st.selectedTerm = null; this.render(); });

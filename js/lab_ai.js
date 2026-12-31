@@ -435,6 +435,15 @@ window.Adilou.LabAI = {
       return `<option value="${n}" ${st.customSeed === null && n === st.missionNum ? 'selected' : ''}>${done}k-NN ${n}/10</option>`;
     }).join('');
 
+    const iconMap = { cercle: '⭕', triangle: '🔺', etoile: '⭐' };
+    const startIdx = Math.max(0, st.samples.length - 18);
+    const sampleChipsHtml = st.samples.length === 0
+      ? '<div class="lab-muted">Aucun exemple mémorisé.</div>'
+      : st.samples.slice(startIdx).map((s, offset) => {
+          const idx = startIdx + offset;
+          return `<button type="button" class="ai-sample-chip" data-del-sample="${idx}" title="Supprimer cet exemple">${iconMap[s.label] || '•'} #${idx + 1} <span class="ai-chip-x">✕</span></button>`;
+        }).join('');
+
     return `
       ${window.Adilou.Lab.renderMissionCard({
         missionId: st.mission.id, emoji: '🎨', title: st.mission.title,
@@ -454,6 +463,10 @@ window.Adilou.LabAI = {
           </div>
           <div class="lab-controls-row">
             ${this.KNN_CLASSES.map(cl => `<button type="button" class="btn btn-cream" data-add-sample="${cl.id}">${cl.label} (${counts[cl.id]})</button>`).join('')}
+          </div>
+          <div class="ai-samples-wrap">
+            <div class="lab-muted" style="margin-bottom:4px;">Exemples mémorisés (${st.samples.length}) — clique pour en supprimer un seul :</div>
+            <div class="ai-samples-list">${sampleChipsHtml}</div>
           </div>
         </div>
         <div class="lab-side-col">
@@ -509,6 +522,15 @@ window.Adilou.LabAI = {
       st.msg = `✅ Exemple mémorisé ! Total : ${st.samples.length} dessins.`;
       window.Adilou.Audio?.playPop();
       this.render();
+    }));
+    c.querySelectorAll('[data-del-sample]').forEach(btn => btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.delSample);
+      if (idx >= 0 && idx < st.samples.length) {
+        st.samples.splice(idx, 1);
+        st.msg = `🗑️ Exemple supprimé ! Restant : ${st.samples.length} dessins.`;
+        window.Adilou.Audio?.playPop();
+        this.render();
+      }
     }));
     c.querySelector('#ai-predict-btn')?.addEventListener('click', () => {
       const vec = this.extractCanvasVec(canvas);
@@ -703,7 +725,7 @@ window.Adilou.LabAI = {
           <div class="lab-toolbar">
             <button type="button" class="lab-tool-btn ${q.editTool === 'trap' ? 'active' : ''}" data-ql-tool="trap">🔥 Piège</button>
             <button type="button" class="lab-tool-btn ${q.editTool === 'wall' ? 'active' : ''}" data-ql-tool="wall">🧱 Mur</button>
-            <button type="button" class="lab-tool-btn ${q.editTool === 'erase' ? 'active' : ''}" data-ql-tool="erase">🧹 Effacer</button>
+            <button type="button" class="lab-tool-btn fac-erase-btn ${q.editTool === 'erase' ? 'active' : ''}" data-ql-tool="erase">${q.editTool === 'erase' ? '🗑️ Gomme ON' : '🗑️ Gomme'}</button>
           </div>
           <div id="ql-grid" class="ql-grid">${this.renderQlGridHtml()}</div>
           <div class="lab-controls-row">
@@ -741,10 +763,24 @@ window.Adilou.LabAI = {
       this.stop(); q.customSeed = Date.now() & 0xffffff;
       this.loadQlMission(this.generateQlMission(q.tier, 1, q.customSeed)); this.render();
     });
-    c.querySelectorAll('[data-ql-tool]').forEach(b => b.addEventListener('click', () => { q.editTool = b.dataset.qlTool; this.render(); }));
+    c.querySelectorAll('[data-ql-tool]').forEach(b => b.addEventListener('click', () => {
+      const nextTool = b.dataset.qlTool;
+      q.editTool = (nextTool === 'erase' && q.editTool === 'erase') ? 'trap' : nextTool;
+      this.render();
+    }));
     c.querySelectorAll('[data-ql]').forEach(cell => cell.addEventListener('click', () => {
       const k = cell.dataset.ql;
       if (k === this.qKey(q.start.x, q.start.y) || k === this.qKey(q.goal.x, q.goal.y)) return;
+      const hadItem = q.traps.includes(k) || q.walls.includes(k);
+      if (q.editTool === 'erase') {
+        if (!hadItem) return;
+        q.traps = q.traps.filter(t => t !== k);
+        q.walls = q.walls.filter(w => w !== k);
+        window.Adilou.Audio?.playPop();
+        this.resetQ();
+        this.render();
+        return;
+      }
       q.traps = q.traps.filter(t => t !== k); q.walls = q.walls.filter(w => w !== k);
       if (q.editTool === 'trap') q.traps.push(k); else if (q.editTool === 'wall') q.walls.push(k);
       this.resetQ(); this.render();
