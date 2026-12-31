@@ -3839,29 +3839,90 @@ body.puzzle-fullscreen .puzzle-play-world {
 }
 
 @media (max-width: 680px) {
+  html, body {
+    overflow-x: clip;
+  }
   .hud {
-    padding: calc(6px + env(safe-area-inset-top)) 6px 6px 6px;
-    height: calc(60px + env(safe-area-inset-top));
+    position: sticky;
+    top: 0;
+    left: auto;
+    right: auto;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding: calc(6px + env(safe-area-inset-top)) 8px 6px 8px;
+    gap: 5px 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+  .hud-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 5px;
+    order: 1;
+  }
+  .hud-right {
+    flex: 0 0 auto;
     gap: 4px;
+    order: 2;
+  }
+  .hud-center {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+    gap: 6px;
+    order: 3;
+    padding-top: 2px;
   }
   .app-main.with-hud {
-    padding-top: calc(60px + env(safe-area-inset-top));
+    padding-top: 0;
   }
   .paint-world,
   .voxel-world {
-    height: calc(100vh - 60px - env(safe-area-inset-top));
-    height: calc(100dvh - 60px - env(safe-area-inset-top));
+    height: calc(100vh - 96px - env(safe-area-inset-top));
+    height: calc(100dvh - 96px - env(safe-area-inset-top));
   }
   .hud-stat {
-    padding: 0 7px;
+    padding: 0 9px;
     font-size: 0.85rem;
-    height: 34px;
+    height: 30px;
+    gap: 4px;
+  }
+  .hud-level-wrap {
+    min-width: 0;
+    flex: 1 1 auto;
   }
   .hud-level-select {
-    height: 36px;
-    line-height: 32px;
+    height: 34px;
+    line-height: 30px;
     padding: 0 6px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
+    width: 100%;
+    max-width: 120px;
+    min-width: 72px;
+  }
+  .hud-profile-pill {
+    height: 34px;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+  .hud-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 1.05rem;
+  }
+  .hud-icon-only, .hud-home, .hud-notebook {
+    width: 34px;
+    height: 34px;
+    font-size: 0.96rem;
+    flex-shrink: 0;
+  }
+  .fac-sticky-goal {
+    top: 4px;
   }
   .village-grid {
     grid-template-columns: 1fr;
