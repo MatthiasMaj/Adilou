@@ -4996,3 +4996,33 @@ body.puzzle-fullscreen .puzzle-play-world {
   box-shadow: 0 0 0 2px #facc15;
   transform: scale(1.1);
 }
+
+/* Interactive Wired Electronics Workbench */
+.bb-add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.bb-wire-tip {
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px dashed #38bdf8;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #bae6fd;
+  margin-bottom: 6px;
+}
+
+.bb-wire-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0f172a;
+  border-radius: 12px;
+  touch-action: none;
+  cursor: crosshair;
+}
