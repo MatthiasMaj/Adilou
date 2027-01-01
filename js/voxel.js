@@ -44,8 +44,8 @@ window.Adilou.Voxel = {
     { id: 24, name: 'Four', top: 3, side: 29, bot: 3, solid: true, mat: 'stone', interactive: 'craft', col: [0.50, 0.52, 0.55] },
     { id: 25, name: 'Coffre', top: 30, side: 31, bot: 6, solid: true, mat: 'wood', col: [0.72, 0.44, 0.16] },
     { id: 26, name: 'Torche', top: 32, side: 32, bot: 32, solid: false, trans: true, glow: true, thin: 'torch', mat: 'wood', col: [1.0, 0.82, 0.28] },
-    { id: 27, name: 'Porte', top: 33, side: 33, bot: 33, solid: true, mat: 'wood', interactive: 'door', col: [0.64, 0.38, 0.18] },
-    { id: 28, name: 'Porte ouverte', top: 34, side: 34, bot: 34, solid: false, trans: true, mat: 'wood', interactive: 'door', drop: 27, hidden: true, col: [0.64, 0.38, 0.18] },
+    { id: 27, name: 'Porte', top: 33, side: 33, bot: 33, solid: true, trans: true, thin: 'door_closed', mat: 'wood', interactive: 'door', col: [0.64, 0.38, 0.18] },
+    { id: 28, name: 'Porte ouverte', top: 33, side: 33, bot: 33, solid: false, trans: true, thin: 'door_open', mat: 'wood', interactive: 'door', drop: 27, hidden: true, col: [0.64, 0.38, 0.18] },
     { id: 29, name: 'Lit', top: 35, side: 36, bot: 6, solid: true, mat: 'wood', interactive: 'bed', col: [0.88, 0.24, 0.24] },
     { id: 30, name: 'Échelle', top: 37, side: 37, bot: 37, solid: false, trans: true, climbable: true, mat: 'wood', col: [0.78, 0.56, 0.28] },
     { id: 31, name: 'TNT', top: 38, side: 39, bot: 38, solid: true, mat: 'tnt', explosive: true, col: [0.90, 0.20, 0.18] },
@@ -528,12 +528,24 @@ window.Adilou.Voxel = {
       ctx.fillStyle = '#fde047'; ctx.fillRect(6, 1, 4, 4);
       ctx.fillStyle = '#fffbeb'; ctx.fillRect(7, 2, 2, 2);
     });
-    // 33: Porte fermée
+    // 33: Porte en chêne style Minecraft (panneaux bois, fenêtre 4 carreaux, charnières & poignée)
     tile(33, () => {
-      noise(['#92400e', '#78350f', '#b45309'], 331);
-      ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
-      ctx.fillStyle = '#bae6fd'; ctx.fillRect(4, 3, 8, 4);
-      ctx.fillStyle = '#fde047'; ctx.fillRect(11, 9, 2, 2);
+      noise(['#9a5a26', '#854b1d', '#b06d32'], 331);
+      // Outer dark oak frame
+      ctx.strokeStyle = '#4b270b'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 14, 14);
+      // Vertical plank seams
+      ctx.fillStyle = 'rgba(69,26,3,0.35)';
+      ctx.fillRect(5, 2, 1, 12); ctx.fillRect(10, 2, 1, 12);
+      // Upper 4-pane window with wooden mullions
+      ctx.fillStyle = '#4b270b'; ctx.fillRect(3, 2, 10, 6);
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(4, 3, 3, 2); ctx.fillRect(9, 3, 3, 2);
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(4, 6, 3, 1); ctx.fillRect(9, 6, 3, 1);
+      // Lower recessed wood panel
+      ctx.strokeStyle = '#5c310e'; ctx.lineWidth = 1; ctx.strokeRect(3.5, 9.5, 9, 4);
+      // Hinges (left) & iron/brass door handle (right)
+      ctx.fillStyle = '#334155'; ctx.fillRect(1, 3, 1, 2); ctx.fillRect(1, 11, 1, 2);
+      ctx.fillStyle = '#334155'; ctx.fillRect(11, 8, 3, 2);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(12, 8, 1, 1);
     });
     // 34: Porte ouverte
     tile(34, () => {
@@ -1094,9 +1106,9 @@ window.Adilou.Voxel = {
       set(cx0, y, cz1, 4);
       set(cx1, y, cz1, 4);
     }
-    // Front wooden door (interactive open/close!)
+    // Front wooden door (2-block-tall Minecraft oak door, interactive open/close!)
     set(24, fy + 1, cz0, 27);
-    set(24, fy + 2, cz0, 0);
+    set(24, fy + 2, cz0, 27);
     // Glass windows
     set(22, fy + 2, cz0, 8); set(26, fy + 2, cz0, 8);
     set(cx0, fy + 2, 22, 8); set(cx0, fy + 2, 24, 8);
@@ -2110,6 +2122,8 @@ window.Adilou.Voxel = {
               else if (b.thin === 'wire') { bx0 = 0.16; bx1 = 0.84; by0 = 0; by1 = 0.12; bz0 = 0.16; bz1 = 0.84; glw = b.power ? 1.0 : 0.0; }
               else if (b.thin === 'plate') { bx0 = 0.08; bx1 = 0.92; by0 = 0; by1 = 0.14; bz0 = 0.08; bz1 = 0.92; }
               else if (b.thin === 'lever') { bx0 = 0.32; bx1 = 0.68; by0 = 0; by1 = 0.52; bz0 = 0.32; bz1 = 0.68; glw = b.power ? 1.0 : 0.0; }
+              else if (b.thin === 'door_closed') { bx0 = 0.0; bx1 = 1.0; by0 = 0.0; by1 = 1.0; bz0 = 0.0; bz1 = 0.19; }
+              else if (b.thin === 'door_open') { bx0 = 0.0; bx1 = 0.19; by0 = 0.0; by1 = 1.0; bz0 = 0.0; bz1 = 1.0; }
               const sx = bx1 - bx0, sy = by1 - by0, sz = bz1 - bz0;
               for (let fi = 0; fi < 6; fi++) {
                 const f = FACES[fi];
@@ -2924,9 +2938,17 @@ window.Adilou.Voxel = {
       if (hit) {
         if (hit.id === 27 || hit.id === 28) {
           const nextDoor = hit.id === 27 ? 28 : 27;
-          setV(hit.x, hit.y, hit.z, nextDoor, true);
-          recordEditInIndex(hit.x, hit.y, hit.z, nextDoor);
-          window.Adilou.Storage.saveVoxelEdit(hit.x, hit.y, hit.z, nextDoor);
+          const toggleAt = (dx, dy, dz) => {
+            setV(dx, dy, dz, nextDoor, true);
+            recordEditInIndex(dx, dy, dz, nextDoor);
+            window.Adilou.Storage.saveVoxelEdit(dx, dy, dz, nextDoor);
+          };
+          toggleAt(hit.x, hit.y, hit.z);
+          // Toggle paired top/bottom door half in unison (true 2-block-tall Minecraft door!)
+          const upId = getV(hit.x, hit.y + 1, hit.z);
+          if (upId === 27 || upId === 28) toggleAt(hit.x, hit.y + 1, hit.z);
+          const dnId = getV(hit.x, hit.y - 1, hit.z);
+          if (dnId === 27 || dnId === 28) toggleAt(hit.x, hit.y - 1, hit.z);
           this.playBlockSound('wood', nextDoor === 28);
           rebuildDirty(8);
           return;
@@ -3004,6 +3026,12 @@ window.Adilou.Voxel = {
       setV(tx, ty, tz, state.selectedBlock, true);
       recordEditInIndex(tx, ty, tz, state.selectedBlock);
       window.Adilou.Storage.saveVoxelEdit(tx, ty, tz, state.selectedBlock);
+      // Placing a Minecraft door auto-places the top half if air
+      if (state.selectedBlock === 27 && this.inBounds(tx, ty + 1, tz) && getV(tx, ty + 1, tz) === 0) {
+        setV(tx, ty + 1, tz, 27, true);
+        recordEditInIndex(tx, ty + 1, tz, 27);
+        window.Adilou.Storage.saveVoxelEdit(tx, ty + 1, tz, 27);
+      }
       window.Adilou.Storage.unlockSticker('petit_batisseur');
 
       if (state.selectedBlock === 10) {
