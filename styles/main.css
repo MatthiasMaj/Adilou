@@ -206,11 +206,23 @@ input, textarea, select {
   font-size: 0.96rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.12s ease, background-color 0.12s ease;
+}
+
+.hud-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 
 .hud-btn:active {
   transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.25) !important;
+  filter: brightness(0.96);
+}
+
+.hud-btn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .hud-home {
@@ -250,10 +262,29 @@ input, textarea, select {
   height: 44px;
   padding: 0 14px 0 8px;
   background: #fff;
-  border: 2px solid #e2e8f0;
+  border: 2px solid #cbd5e1;
   border-radius: 999px;
   font-weight: 700;
-  box-shadow: inset 0 -2px 0 #e2e8f0;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #cbd5e1;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.hud-profile-pill:hover {
+  transform: translateY(-1px);
+  border-color: #60a5fa;
+  background: #f0f9ff;
+}
+
+.hud-profile-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #cbd5e1;
+  background: #e0f2fe;
+}
+
+.hud-profile-pill:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .hud-avatar {
@@ -290,6 +321,22 @@ input, textarea, select {
   white-space: nowrap;
   flex-shrink: 0;
   vertical-align: middle;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.12s ease;
+}
+
+.hud-level-select:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.hud-level-select:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--purple-dark);
+}
+
+.hud-level-select:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .hud-level-select option {
@@ -5095,12 +5142,10 @@ body.puzzle-fullscreen .puzzle-play-world {
 }
 
 .fac-sticky-goal {
-  position: sticky;
-  top: 72px;
-  z-index: 25;
-  background: #1e293b;
-  padding-top: 2px;
-  margin-bottom: 6px;
+  position: static;
+  background: transparent;
+  padding-top: 0;
+  margin-bottom: 10px;
   border-radius: 16px;
 }
 
@@ -5558,4 +5603,377 @@ button:active {
     filter: brightness(1.2) !important;
     box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.78) !important;
   }
+}
+
+/* --- Leçon, schéma animé & cas concrets intégrés à chaque mission du Labo --- */
+.lab-lesson-details {
+  margin-top: 10px;
+  background: #fdfaf2;
+  border: 2px solid #182230;
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: #182230;
+}
+.lab-lesson-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #182230;
+  padding: 2px 0;
+}
+.lab-lesson-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lab-lesson-stage {
+  background: #ffffff;
+  border: 1.5px solid #182230;
+  border-radius: 10px;
+  padding: 8px;
+}
+.lab-lesson-svg,
+.lab-app-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.lab-lesson-pts {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #1e293b;
+}
+.lab-lesson-pts li { margin-bottom: 4px; }
+.lab-lesson-formula {
+  background: #ffffff;
+  border: 1.5px solid #182230;
+  border-left: 5px solid #2563eb;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #182230;
+}
+.lab-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.lab-app-card {
+  background: #ffffff;
+  border: 2px solid #182230;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lab-app-title {
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #182230;
+}
+.lab-app-stage {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 4px;
+}
+.lab-app-text {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #465466;
+  line-height: 1.4;
+}
+
+/* --- UI unifiée Leçon & Atelier pratique pour TOUS les ateliers du Labo --- */
+.lab-unified-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.lab-unified-tab {
+  border: 2px solid #182230;
+  border-radius: 12px;
+  background: #e9e0cc;
+  color: #182230;
+  font-size: 0.92rem;
+  font-weight: 800;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+.lab-unified-tab:hover {
+  background: #fff8e7;
+}
+.lab-unified-tab.active {
+  background: #facc15;
+  color: #182230;
+  box-shadow: 3px 3px 0px #182230;
+}
+.lab-unified-sheet {
+  background: #ffffff;
+  border: 2.5px solid #182230;
+  border-radius: 18px;
+  box-shadow: 5px 5px 0px #182230;
+  padding: 20px 22px;
+  color: #182230;
+}
+.lab-lesson-unified-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Uniformise la coque de tous les ateliers sur le même thème clair KidzWeb */
+#screen-lab .lab-station-card {
+  background: #ffffff !important;
+  border: 2.5px solid #182230 !important;
+  border-radius: 18px !important;
+  box-shadow: 5px 5px 0px #182230 !important;
+  color: #182230 !important;
+}
+#screen-lab .lab-station-top h3,
+#screen-lab .lab-mission-title,
+#screen-lab .lab-mission-story,
+#screen-lab .lab-reallife-line,
+#screen-lab .lab-step-chip,
+#screen-lab .lab-panel-label,
+#screen-lab .lab-muted {
+  color: #182230 !important;
+}
+#screen-lab .lab-mission-card {
+  background: #fdfaf2 !important;
+  border: 2px solid #182230 !important;
+  box-shadow: 3px 3px 0px #182230 !important;
+  color: #182230 !important;
+}
+#screen-lab .lab-reallife-line {
+  background: #e0f2fe !important;
+  border: 1.5px solid #182230 !important;
+  border-radius: 10px !important;
+}
+#screen-lab .lab-step-chip {
+  background: #ffffff !important;
+  border: 1.5px solid #182230 !important;
+}
+#screen-lab .lab-code-panel {
+  background: #fdfaf2 !important;
+  border: 2px solid #182230 !important;
+  color: #182230 !important;
+}
+#screen-lab .lab-tool-btn,
+#screen-lab .lab-subtab {
+  background: #ffffff !important;
+  color: #182230 !important;
+  border: 2px solid #182230 !important;
+  font-weight: 800 !important;
+}
+#screen-lab .lab-tool-btn.active,
+#screen-lab .lab-subtab.active {
+  background: #facc15 !important;
+  color: #182230 !important;
+  box-shadow: 2px 2px 0px #182230 !important;
+}
+
+/* Assure un fond clair KidzWeb lisible sur tous les panneaux latéraux du Labo */
+#screen-lab .fac-config-card,
+#screen-lab .lab-inspector-box,
+#screen-lab .lab-side-panel {
+  background: #fdfaf2 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 14px !important;
+  color: #182230 !important;
+  box-shadow: 3px 3px 0px #182230 !important;
+}
+#screen-lab .fac-config-card *,
+#screen-lab .lab-inspector-box * {
+  color: #182230;
+}
+#screen-lab .fac-config-card button.active,
+#screen-lab .fac-config-card .btn-green,
+#screen-lab .fac-config-card .btn-blue {
+  color: #ffffff;
+}
+
+/* Cohérence visuelle KidzWeb sur les 5 ateliers du Labo (IA, Cyber, Électronique, Rover, Usine) */
+#screen-lab .ai-neighbors-box,
+#screen-lab .cyb-brute-box,
+#screen-lab .mcu-led-box,
+#screen-lab .mcu-servo-box,
+#screen-lab .lab-analogy-box,
+#screen-lab .elec-meter {
+  background: #fdfaf2 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 12px !important;
+  color: #182230 !important;
+}
+#screen-lab .lab-code-editor,
+#screen-lab .bug-code-box {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 10px !important;
+}
+
+/* --- Code couleur des boutons du Labo aligné sur Adilou Collège (KidzWeb) --- */
+#screen-lab .btn,
+#screen-lab .lab-rand-btn,
+#screen-lab .lab-speak-btn,
+#screen-lab .lab-hint-btn,
+#screen-lab .lab-tool-btn,
+#screen-lab .lab-speed-btn {
+  border: 2px solid #182230 !important;
+  border-radius: 12px !important;
+  box-shadow: 3px 3px 0px #182230 !important;
+  font-weight: 800 !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease !important;
+}
+#screen-lab .btn:active,
+#screen-lab .lab-rand-btn:active,
+#screen-lab .lab-speak-btn:active,
+#screen-lab .lab-hint-btn:active,
+#screen-lab .lab-tool-btn:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 1px 1px 0px #182230 !important;
+}
+
+/* Lancer / Valider / Vérifier → Menthe KidzWeb */
+#screen-lab .btn-green {
+  background: #34d399 !important;
+  color: #182230 !important;
+}
+#screen-lab .btn-green:hover {
+  background: #6ee7b7 !important;
+}
+
+/* Action secondaire forte (Pas, Suivant) → Bleu KidzWeb */
+#screen-lab .btn-blue,
+#screen-lab .lab-speed-btn.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+#screen-lab .btn-blue:hover {
+  background: #1d4ed8 !important;
+}
+
+/* Indice / Pré-construire / Aléatoire / Actif → Jaune KidzWeb */
+#screen-lab .btn-orange,
+#screen-lab .lab-hint-btn,
+#screen-lab .lab-rand-btn,
+#screen-lab .lab-tool-btn.active {
+  background: #facc15 !important;
+  color: #182230 !important;
+}
+#screen-lab .btn-orange:hover,
+#screen-lab .lab-hint-btn:hover,
+#screen-lab .lab-rand-btn:hover {
+  background: #fde047 !important;
+}
+
+/* Neutre (Réinit, Vider, Écouter, outils inactifs) → Blanc KidzWeb */
+#screen-lab .btn-cream,
+#screen-lab .lab-speak-btn,
+#screen-lab .lab-tool-btn,
+#screen-lab .lab-speed-btn {
+  background: #ffffff !important;
+  color: #182230 !important;
+}
+#screen-lab .btn-cream:hover,
+#screen-lab .lab-speak-btn:hover,
+#screen-lab .lab-tool-btn:hover {
+  background: #fdfaf2 !important;
+}
+
+/* Gomme active / Suppression → Corail KidzWeb */
+#screen-lab .fac-erase-btn.active,
+#screen-lab .btn-red {
+  background: #fb7185 !important;
+  color: #ffffff !important;
+}
+
+/* --- Éradication totale des boutons / selects noirs dans le Labo (100% KidzWeb) --- */
+#screen-lab .lab-select,
+#screen-lab .fac-select,
+#screen-lab select {
+  background: #ffffff !important;
+  color: #182230 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 10px !important;
+  box-shadow: 2.5px 2.5px 0px #182230 !important;
+  font-weight: 800 !important;
+}
+#screen-lab select option {
+  background: #ffffff !important;
+  color: #182230 !important;
+}
+
+#screen-lab .lab-tier-btn {
+  background: #ffffff !important;
+  color: #182230 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 10px !important;
+  box-shadow: 2.5px 2.5px 0px #182230 !important;
+  font-weight: 800 !important;
+}
+#screen-lab .lab-tier-btn:hover {
+  background: #fff8e7 !important;
+}
+#screen-lab .lab-tier-btn.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #182230 !important;
+}
+
+#screen-lab .fac-pal-item {
+  background: #ffffff !important;
+  color: #182230 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 12px !important;
+  box-shadow: 2.5px 2.5px 0px #182230 !important;
+  font-weight: 800 !important;
+}
+#screen-lab .fac-pal-item:hover {
+  background: #fff8e7 !important;
+}
+#screen-lab .fac-pal-item.active {
+  background: #facc15 !important;
+  color: #182230 !important;
+  border-color: #182230 !important;
+  box-shadow: 3px 3px 0px #182230 !important;
+}
+
+#screen-lab .lab-mini-btn {
+  background: #ffffff !important;
+  color: #182230 !important;
+  border: 2px solid #182230 !important;
+  border-radius: 10px !important;
+  box-shadow: 2px 2px 0px #182230 !important;
+  font-weight: 800 !important;
+  font-size: 1rem !important;
+}
+#screen-lab .lab-mini-btn:hover {
+  background: #e0f2fe !important;
+}
+#screen-lab .lab-mini-btn.fac-dir-active,
+#screen-lab .lab-mini-btn.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #182230 !important;
+}
+#screen-lab .lab-mini-btn.danger,
+#screen-lab #cfg-delete-btn {
+  background: #fb7185 !important;
+  color: #ffffff !important;
+  border: 2px solid #182230 !important;
+}
+#screen-lab .lab-mini-btn.danger:hover,
+#screen-lab #cfg-delete-btn:hover {
+  background: #f43f5e !important;
 }
