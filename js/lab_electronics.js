@@ -110,11 +110,30 @@ window.Adilou.LabElectronics = {
       ? parts.map(p => p.type === 'switch' ? { ...p, closed: true } : { ...p })
       : [{ id: 'bat', type: 'battery', x: 78, y: 180 }];
 
+    // Tailored "Pourquoi & Comment" for EVERY mission (why each component is needed & how it works)
+    const whyHow = [
+      '🛡️ <strong>Pourquoi une résistance 330 Ω ?</strong> Sans elle, le courant de la pile serait trop fort et grillerait instantanément la LED. Elle freine le courant pour rester dans une zone sûre (~10–25 mA).'
+    ];
+    if (wantSwitch) {
+      whyHow.push('🔘 <strong>Pourquoi un interrupteur ?</strong> Il permet d’ouvrir ou fermer la boucle électrique à volonté : ouvert = courant coupé, fermé = courant qui circule.');
+    }
+    if (wantParallel) {
+      whyHow.push('🔀 <strong>Pourquoi 2 LED en dérivation (parallèle) ?</strong> Chaque LED possède sa propre boucle reliée au + et au − : si une LED s’éteint ou grille, l’autre continue de briller avec la même force !');
+    }
+    if (wantBuzzer) {
+      whyHow.push('🔊 <strong>Pourquoi un buzzer ?</strong> Il transforme l’énergie électrique en vibration sonore (alerte) dès qu’il est traversé par un courant.');
+    }
+    if (wantLdr) {
+      whyHow.push('☀️ <strong>Pourquoi une photorésistance (LDR) ?</strong> Sa résistance baisse quand la luminosité augmente : plus il fait clair, plus le courant (et la vitesse des électrons !) augmente.');
+    }
+
     return {
       id, tier, num, voltage,
       title: `${numLbl} (${voltage}V)`,
       desc: `Raccorde les fils entre la pile et les composants : ${reqs.join(' + ')} !`,
       story: `Raccorde des fils souples de la borne +${voltage}V jusqu’à la borne − GND pour alimenter : ${reqs.join(' + ')} !`,
+      whyHow,
+      hasLdr: wantLdr,
       steps: [
         tier === 'gs_cp' ? 'Les composants sont déjà posés sur la table' : `Ajoute : ${reqs.join(' + ')}`,
         'Tire un fil d’une borne ● à une autre (ou clique ● puis ●)',
@@ -411,7 +430,8 @@ window.Adilou.LabElectronics = {
 
   // Real graph-based Ohm solver over connected wire terminals
   solveBreadboard(parts, wires, lightPct = 50, voltage = 9.0) {
-    const rLdr = Math.round(100 + (lightPct / 100) * 4900);
+    // Real photoresistor (LDR) physics: dark (0%) = 5000 Ω (blocks current), bright (100%) = 100 Ω (lets current flow!)
+    const rLdr = Math.round(5000 - (lightPct / 100) * 4900);
     const adj = {};
     const addEdge = (u, v, edge) => {
       if (!adj[u]) adj[u] = [];
@@ -481,6 +501,7 @@ window.Adilou.LabElectronics = {
 
   startBreadboardAnim() {
     if (this.rafId) cancelAnimationFrame(this.rafId);
+    if (typeof this.electronPhase !== 'number') this.electronPhase = 0;
     this.lastFrameAt = performance.now();
     const loop = (now) => {
       const canvas = this.container?.querySelector('#bb-wire-canvas');
@@ -488,6 +509,18 @@ window.Adilou.LabElectronics = {
       const dt = Math.max(0, Math.min(0.08, (now - this.lastFrameAt) / 1000));
       this.lastFrameAt = now;
       this.animTime += dt;
+      const st = this.bbState;
+      const sim = this.solveBreadboard(st.parts, st.wires, st.light, st.mission.voltage);
+      // Integrate electron phase smoothly using instantaneous current (physically faithful: 0% dark = slow, 100% bright = fast when LDR is wired!)
+      const hasLdr = st.parts.some(p => p.type === 'ldr');
+      const eSpd = sim.shortCircuit
+        ? 2.6
+        : sim.closed
+          ? (hasLdr
+              ? Math.min(2.4, Math.max(0.06, (sim.currentMa / 12) * (0.4 + (st.light / 100) * 1.4)))
+              : Math.min(2.0, Math.max(0.18, sim.currentMa / 18)))
+          : 0;
+      this.electronPhase = (this.electronPhase + dt * eSpd) % 1;
       this.drawWorkbench(canvas);
       this.rafId = requestAnimationFrame(loop);
     };
@@ -499,17 +532,23 @@ window.Adilou.LabElectronics = {
     const W = this.BB_W, H = this.BB_H;
     const st = this.bbState;
     const sim = this.solveBreadboard(st.parts, st.wires, st.light, st.mission.voltage);
+    const hasLdrPlaced = st.parts.some(p => p.type === 'ldr');
 
-    // Lab workbench surface
+    // Lab workbench surface (subtle ambient brightness cue when slider moves)
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, W, H);
+    if (st.light > 0) {
+      ctx.fillStyle = `rgba(250, 204, 21, ${(st.light / 100) * 0.08})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.strokeStyle = 'rgba(148,163,184,0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
     // 1. Draw flexible Bézier wires + glowing animated electrons
-    const spd = sim.shortCircuit ? 2.4 : Math.min(1.9, Math.max(0.35, sim.currentMa / 24));
+    const eRadius = sim.shortCircuit ? 5.2 : Math.min(5.0, Math.max(3.0, 2.8 + (sim.currentMa / 18)));
+    const phase = typeof this.electronPhase === 'number' ? this.electronPhase : 0;
     st.wires.forEach((w, idx) => {
       const p1 = this.getTerminalPos(w.from);
       const p2 = this.getTerminalPos(w.to);
@@ -526,20 +565,21 @@ window.Adilou.LabElectronics = {
       ctx.lineWidth = active ? 5.5 : 4.5;
       ctx.stroke();
 
-      // Animated electrons following the curve
+      // Animated electrons following the curve smoothly (speed & glow follow current + brightness)
       if (active) {
         const rev = sim.activeWires[w.id];
         const count = 4;
         for (let i = 0; i < count; i++) {
-          let t = (((i / count) + this.animTime * spd) % 1 + 1) % 1;
+          let t = (((i / count) + phase) % 1 + 1) % 1;
           if (rev) t = 1 - t;
           const u = 1 - t;
           const ex = u * u * p1.x + 2 * u * t * cp.x + t * t * p2.x;
           const ey = u * u * p1.y + 2 * u * t * cp.y + t * t * p2.y;
-          ctx.beginPath(); ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(ex, ey, eRadius, 0, Math.PI * 2);
           ctx.fillStyle = sim.shortCircuit ? '#fde047' : '#e0f2fe';
           ctx.shadowColor = sim.shortCircuit ? '#ef4444' : '#38bdf8';
-          ctx.shadowBlur = 10; ctx.fill();
+          ctx.shadowBlur = hasLdrPlaced ? (4 + (st.light / 100) * 12) : 10;
+          ctx.fill();
         }
         ctx.shadowBlur = 0;
       }
@@ -858,6 +898,12 @@ window.Adilou.LabElectronics = {
         story: m.story || m.desc, steps: m.steps || [], hints: m.hints || [],
         done: completed.includes(m.id), rewardCoins: 20, rewardStars: 1
       })}
+      ${Array.isArray(m.whyHow) && m.whyHow.length ? `
+        <div class="lab-analogy-box" style="margin:0 0 12px;background:#fffbeb;border:2px solid #182230;border-left:5px solid #2563eb;color:#1e293b;">
+          <div style="font-weight:800;margin-bottom:4px;">🧠 Pourquoi & Comment réussir cette mission ?</div>
+          ${m.whyHow.map(line => `<div style="margin:3px 0;font-size:0.88rem;">${line}</div>`).join('')}
+        </div>
+      ` : ''}
       <div class="lab-split">
         <div class="lab-canvas-col">
           <div class="lab-toolbar">
@@ -897,7 +943,12 @@ window.Adilou.LabElectronics = {
           <div class="lab-code-panel">
             <label class="lab-panel-label" for="bb-light">☀️ Luminosité ambiante (Capteur lumière : <span id="bb-light-val">${st.light}</span>%)</label>
             <input type="range" id="bb-light" min="0" max="100" value="${st.light}" style="width:100%;">
-            <div class="lab-muted">Frein lumière = <strong id="bb-ldr-val">${sim.rLdr} Ω</strong> — regarde les électrons accélérer le long des fils quand le courant (mA) augmente !</div>
+            <div class="lab-muted">
+              Frein lumière = <strong id="bb-ldr-val">${sim.rLdr} Ω</strong> —
+              ${st.parts.some(p => p.type === 'ldr')
+                ? 'regarde les électrons accélérer quand la luminosité monte !'
+                : '<strong>ajoute une photorésistance (LDR)</strong> dans le circuit pour voir la luminosité faire varier la vitesse des électrons !'}
+            </div>
             <div class="lab-analogy-box">
               💧 <strong>Analogie eau :</strong> Pile (<strong>${m.voltage.toFixed(1)}V</strong>) = pression • Résistance (<strong>330Ω</strong>) = rétrécissement qui protège la LED • Courant (<strong>mA</strong>) = débit.<br>
               📐 <strong>Loi d’Ohm :</strong> <code>I = U ÷ R</code> → plus R est grand, moins le courant passe !
@@ -1159,6 +1210,8 @@ window.Adilou.LabElectronics = {
     c.querySelector('#bb-light')?.addEventListener('input', (e) => {
       st.light = Number(e.target.value);
       this.syncBreadboardReadouts();
+      const cv = c.querySelector('#bb-wire-canvas');
+      if (cv) this.drawWorkbench(cv);
     });
     c.querySelector('#bb-example-btn')?.addEventListener('click', () => {
       st.parts = JSON.parse(JSON.stringify(st.mission.example.parts));

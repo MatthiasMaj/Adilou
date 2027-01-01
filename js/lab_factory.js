@@ -234,8 +234,14 @@ window.Adilou.LabFactory = {
       const sinks = [{ x: 9, y: row, label: `OK ${this.SHAPE_SYMBOL[targetShape]} ${this.COLORS[targetCol].label}`, accept: p => p.quality === 'ok' && p.color === targetCol && (!needShape || p.shape === targetShape) }];
       const trashes = [{ x: sx, y: 6, label: 'Rebut' }];
       const walls = decorateWalls(makeUsed(sources, sinks, trashes, hint), 3);
+      const fac65Themes = [
+        'Contrôle Qualité', 'Atelier Réparation (🔧)', 'Tri des Pièces Fragiles',
+        'Chaîne de Peinture', 'Inspection & Rebut', 'Ligne de Formage',
+        'Recyclage Automatique', 'Sortie Express', 'Contrôle & Finition', 'Chaîne Multi-Étapes'
+      ];
+      const fac65Title = fac65Themes[(num - 1) % fac65Themes.length];
       return {
-        id, tier, num, title: `${numLbl} · ${useRepairer ? 'Atelier Réparation (🔧)' : 'Contrôle Qualité'}`,
+        id, tier, num, title: `${numLbl} · ${fac65Title}`,
         desc: useRepairer ? `Répare les pièces ⚡ avec 🔧 Réparateur (mode Réparer) et peins en ${this.COLORS[targetCol].label} !` : `Éjecte les pièces ⚡ défaut vers le Rebut (ou répare-les avec 🔧), peins en ${this.COLORS[targetCol].label} !`,
         story: `Des pièces défectueuses (⚡) arrivent ! Tu peux soit les trier vers le Rebut 🗑️, soit les réparer directement avec 🔧 Réparateur.`,
         steps: [useRepairer ? 'Glisse 🔧 Réparateur (mode Réparer)' : 'Glisse 🚦 Trieur (défaut → droite) ou 🔧 Réparateur', `Ajoute 🎨 (${this.COLORS[targetCol].label})${needShape ? ' + ✂️ (Carré)' : ''}`, 'Clique ▶️ Lancer !'],
@@ -261,8 +267,13 @@ window.Adilou.LabFactory = {
       const goalCount = rng.int(10, 12), maxTicks = rng.int(40, 52);
       const sources = [{ x: 0, y: 2, dir: 0, seq: [{ shape: 'square', color: 'yellow', quality: 'ok' }] }, { x: 0, y: 4, dir: 0, seq: [{ shape: 'square', color: 'yellow', quality: 'ok' }] }];
       const sinks = [{ x: 9, y: 2, label: `★ ${this.COLORS[targetCol].label}`, accept: p => p.shape === 'star' && p.color === targetCol }, { x: 9, y: 4, label: `★ ${this.COLORS[targetCol].label}`, accept: p => p.shape === 'star' && p.color === targetCol }];
+      const fac43EvenThemes = [
+        'Double Ligne Turbo', 'Cadence Industrielle ×2', 'Usine Express Parallèle',
+        'Production Synchronisée', 'Ligne Twin-Flux'
+      ];
+      const fac43EvenTitle = fac43EvenThemes[Math.floor((num - 1) / 2) % fac43EvenThemes.length];
       return {
-        id, tier, num, title: `${numLbl} · Double Ligne Turbo`,
+        id, tier, num, title: `${numLbl} · ${fac43EvenTitle}`,
         desc: `Livre ${goalCount} ★ ${this.COLORS[targetCol].label}s en moins de ${maxTicks} cycles !`,
         story: `Fais tourner les 2 lignes en parallèle avec 🎨 (${this.COLORS[targetCol].label}) + ✂️ (Étoile) !`,
         steps: [`Équipe les lignes 3 et 5`, `Configure 🎨=${this.COLORS[targetCol].label} et ✂️=Étoile`, 'Lance ▶️ en ⚡×2 !'],
@@ -281,8 +292,13 @@ window.Adilou.LabFactory = {
     const col = rng.pick(colorKeys);
     const sources = [{ x: 0, y: row, dir: 0, seq: [{ shape: 'star', color: col, quality: 'ok' }] }];
     const sinks = [{ x: sx, y: sinkY, label: 'Sortie A (2/3)', accept: () => true }, { x: 9, y: row, label: 'Sortie B (1/3)', accept: () => true }];
+    const fac43OddThemes = [
+      'Cycle 2:1 (🔀 / JS % 3)', 'Répartition Modulo 3', 'Aiguillage Proportionnel',
+      'Equilibrage de Flux 2/3', 'Distribution Rythmée'
+    ];
+    const fac43OddTitle = fac43OddThemes[Math.floor((num - 1) / 2) % fac43OddThemes.length];
     return {
-      id, tier, num, title: `${numLbl} · Cycle 2:1 (🔀 / JS % 3)`,
+      id, tier, num, title: `${numLbl} · ${fac43OddTitle}`,
       desc: `Cycle : envoie 2 pièces vers la Sortie A (${goUp ? 'haut' : 'bas'}), puis 1 pièce tout droit !`,
       story: `Programme un cycle 2 pour 1 avec le bloc 🔀 Diviseur (mode 2:1) ou un 🚦 Trieur en JS (compteur % 3) !`,
       steps: ['Glisse 🔀 Diviseur (ou 🚦 Trieur)', `Configure mode "2:1 ${goUp ? 'Gauche' : 'Droite'}"`, 'Lance ▶️ et vérifie les 2 sorties'],
@@ -773,7 +789,9 @@ window.Adilou.LabFactory = {
       const col = this.COLORS[item.color] || this.COLORS.red;
       ctx.save(); ctx.translate(cx, cy);
       if (item.fx === 'scan') { ctx.strokeStyle = 'rgba(56,189,248,0.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.fillStyle = col.hex; ctx.strokeStyle = item.quality === 'defect' ? '#fef08a' : '#fff'; ctx.lineWidth = item.quality === 'defect' ? 3 : 2;
+      ctx.fillStyle = col.hex;
+      ctx.strokeStyle = item.quality === 'defect' ? '#182230' : '#ffffff';
+      ctx.lineWidth = item.quality === 'defect' ? 3 : 2.5;
       ctx.beginPath();
       if (item.shape === 'circle') ctx.arc(0, 0, r, 0, Math.PI * 2);
       else if (item.shape === 'square') ctx.rect(-r, -r, r * 2, r * 2);
@@ -785,7 +803,30 @@ window.Adilou.LabFactory = {
         ctx.closePath();
       }
       ctx.fill(); ctx.stroke();
-      if (item.quality === 'defect') { ctx.fillStyle = '#fef08a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', 0, 4); }
+      if (item.quality === 'defect') {
+        // High-contrast hazard ring + dark badge with crisp white "!" (readable on ALL colors: yellow, red, blue, green!)
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#182230';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fb7185';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✕', 0, 0.5);
+        ctx.restore();
+      }
       ctx.restore();
     });
 

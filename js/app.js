@@ -34,6 +34,20 @@ window.Adilou.App = {
       });
     }
 
+    const profilePill = document.getElementById('hud-profile-pill');
+    if (profilePill) {
+      profilePill.setAttribute('role', 'button');
+      profilePill.setAttribute('tabindex', '0');
+      profilePill.setAttribute('title', 'Options du compte (parcours Primaire / Collège, classe)');
+      profilePill.addEventListener('click', () => this.openAccountOptions());
+      profilePill.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.openAccountOptions();
+        }
+      });
+    }
+
     document.getElementById('hud-home-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       window.Adilou.Minigames.stopLoops();
@@ -46,6 +60,12 @@ window.Adilou.App = {
       window.Adilou.Minigames.stopLoops();
       window.Adilou.Lab?.stopLoops();
       window.Adilou.Notebook.open('progress');
+    });
+
+    document.getElementById('hud-college-btn')?.addEventListener('click', () => {
+      window.Adilou.Minigames.stopLoops();
+      window.Adilou.Lab?.stopLoops();
+      window.Adilou.College?.open();
     });
 
     document.getElementById('hud-voice-btn')?.addEventListener('click', () => {
@@ -62,7 +82,7 @@ window.Adilou.App = {
 
     // Universal instant touch highlight feedback for smartphone/tablet taps
     document.addEventListener('pointerdown', (e) => {
-      const btn = e.target?.closest?.('button, .choice-btn, .arcade-card, .sticker-card, .village-building, .lab-hub-card, .profile-card');
+      const btn = e.target?.closest?.('button, .hud-profile-pill, .hud-level-select, .choice-btn, .arcade-card, .sticker-card, .village-building, .lab-hub-card, .profile-card');
       if (!btn || btn.disabled) return;
       btn.classList.add('touch-flash');
       clearTimeout(btn._touchFlashTimer);
@@ -192,7 +212,16 @@ window.Adilou.App = {
 
     const hud = document.getElementById('hud');
     const main = document.getElementById('app-main');
+    if (name !== 'lab') {
+      document.body.classList.remove('college-lab-active');
+    }
+    if (name !== 'college' && !(name === 'lab' && window.Adilou.Lab?.fromCollege)) {
+      document.body.classList.remove('college-mode', 'college-lab-active');
+    }
     if (name === 'profiles') {
+      hud?.classList.add('hidden');
+      main?.classList.remove('with-hud');
+    } else if (name === 'college' || (name === 'lab' && window.Adilou.Lab?.fromCollege)) {
       hud?.classList.add('hidden');
       main?.classList.remove('with-hud');
     } else {
@@ -247,17 +276,22 @@ window.Adilou.App = {
       const cards = profiles.map(p => {
         const av = window.Adilou.Config.getAvatar(p.avatar);
         const lv = window.Adilou.Config.getLevel(p.level);
+        const isCollege = p.track === 'college';
+        const colLv = (p.college && p.college.level) || '6e';
+        const colXp = (p.college && p.college.xp) || 0;
+        const badgeHtml = isCollege
+          ? `<span class="profile-card-level" style="background:#facc15;color:#182230;border:1.5px solid #182230;">🎓 Collège · ${colLv}</span>`
+          : `<span class="profile-card-level" style="background:${lv.color};">${lv.emoji} ${lv.name}</span>`;
+        const statsHtml = isCollege
+          ? `<span>⚡ ${colXp} XP</span>`
+          : `<span>⭐ ${p.stars}</span><span>☀️ ${p.coins}</span><span>🎟️ ${p.tokens}</span>`;
         return `
           <div class="profile-card" data-select-id="${p.id}" role="button" tabindex="0">
             <button type="button" class="profile-card-delete" data-delete-id="${p.id}" title="Supprimer ce profil" aria-label="Supprimer">✕</button>
             <div class="profile-card-avatar" style="background:${av.bg};">${av.emoji}</div>
             <div class="profile-card-name">${p.name}</div>
-            <span class="profile-card-level" style="background:${lv.color};">${lv.emoji} ${lv.name}</span>
-            <div class="profile-card-stats">
-              <span>⭐ ${p.stars}</span>
-              <span>☀️ ${p.coins}</span>
-              <span>🎟️ ${p.tokens}</span>
-            </div>
+            ${badgeHtml}
+            <div class="profile-card-stats">${statsHtml}</div>
           </div>`;
       }).join('');
 
@@ -276,6 +310,9 @@ window.Adilou.App = {
         </button>
       `).join('');
 
+      const draftTrack = this.draftTrack === 'college' ? 'college' : 'primaire';
+      const draftCollegeLevel = ['6e', '5e', '4e', '3e'].includes(this.draftCollegeLevel) ? this.draftCollegeLevel : '6e';
+
       const levelsHtml = window.Adilou.Config.LEVELS.map(l => `
         <button type="button" class="level-option ${this.draftLevel === l.id ? 'selected' : ''}" data-pick-level="${l.id}" style="${this.draftLevel === l.id ? `background:${l.color};` : ''}">
           <span class="level-option-short">${l.emoji} ${l.shortName}</span>
@@ -283,19 +320,37 @@ window.Adilou.App = {
         </button>
       `).join('');
 
+      const collegeLevelsHtml = ['6e', '5e', '4e', '3e'].map(lv => `
+        <button type="button" class="level-option ${draftCollegeLevel === lv ? 'selected' : ''}" data-pick-col-level="${lv}" style="${draftCollegeLevel === lv ? 'background:#2563eb;color:#fff;' : ''}">
+          <span class="level-option-short">🎓 ${lv}</span>
+          <span class="level-option-age">Collège</span>
+        </button>
+      `).join('');
+
       panelHtml = `
-        <h2 class="profiles-section-title">Crée ton profil d’aventurier !</h2>
+        <h2 class="profiles-section-title">Crée ton profil d’élève !</h2>
         <form id="create-profile-form" class="create-form-grid">
           <div class="form-field">
             <label for="profile-name-input">1. Ton prénom :</label>
             <input id="profile-name-input" class="text-input" type="text" maxlength="18" placeholder="Ex : Léa, Lucas, Emma..." required>
           </div>
           <div class="form-field">
-            <label>2. Ta classe (de la PS au CM2) :</label>
-            <div class="level-picker">${levelsHtml}</div>
+            <label>2. Ton parcours :</label>
+            <div class="track-picker">
+              <button type="button" class="track-option ${draftTrack === 'primaire' ? 'selected' : ''}" data-pick-track="primaire">
+                🎒 Primaire (PS → CM2)
+              </button>
+              <button type="button" class="track-option ${draftTrack === 'college' ? 'selected' : ''}" data-pick-track="college">
+                🎓 Collège (6e → 3e)
+              </button>
+            </div>
           </div>
           <div class="form-field">
-            <label>3. Choisis ton style d’explorateur :</label>
+            <label>${draftTrack === 'college' ? '3. Ta classe de collège :' : '3. Ta classe (de la PS au CM2) :'}</label>
+            <div class="level-picker">${draftTrack === 'college' ? collegeLevelsHtml : levelsHtml}</div>
+          </div>
+          <div class="form-field">
+            <label>4. Choisis ton avatar :</label>
             <div class="avatar-picker">${avatarsHtml}</div>
           </div>
           <div class="profiles-actions" style="margin-top:6px;">
@@ -318,7 +373,10 @@ window.Adilou.App = {
             ${window.Adilou.Mascot.render('waving', this.draftAvatar ? window.Adilou.Config.getAvatar(this.draftAvatar).hat : 'explorer', 'profiles-mascot')}
             <div>
               <h1 class="logo-title">Adilou</h1>
-              <p class="logo-subtitle">🎒 Soutien scolaire ludique pour petits et grands, de la PS au CM2 !</p>
+              <p class="logo-subtitle">🎒 Soutien scolaire ludique pour petits et grands, de la PS à la 3e !</p>
+              <button type="button" class="profiles-college-entry" id="btn-enter-college" style="margin-top:10px;">
+                🎓 Passer en mode Collège (6e → 3e)
+              </button>
             </div>
           </div>
         </div>
@@ -330,12 +388,15 @@ window.Adilou.App = {
     `;
 
     // Bind list events
+    container.querySelector('#btn-enter-college')?.addEventListener('click', () => {
+      window.Adilou.College?.open();
+    });
     container.querySelectorAll('[data-select-id]').forEach(card => {
       card.addEventListener('click', (e) => {
         if (e.target.closest('[data-delete-id]')) return;
         window.Adilou.Audio.playSuccess();
-        window.Adilou.Storage.selectProfile(card.dataset.selectId);
-        window.Adilou.Village.open();
+        const p = window.Adilou.Storage.selectProfile(card.dataset.selectId);
+        this.openProfileHome(p);
       });
     });
 
@@ -394,6 +455,20 @@ window.Adilou.App = {
       });
     });
 
+    container.querySelectorAll('[data-pick-track]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.draftTrack = btn.dataset.pickTrack;
+        this.renderProfiles();
+      });
+    });
+
+    container.querySelectorAll('[data-pick-col-level]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.draftCollegeLevel = btn.dataset.pickColLevel;
+        this.renderProfiles();
+      });
+    });
+
     container.querySelectorAll('[data-pick-level]').forEach(btn => {
       btn.addEventListener('click', () => {
         window.Adilou.Audio.playPop();
@@ -408,14 +483,90 @@ window.Adilou.App = {
       if (!name) return;
       this._draftName = '';
       window.Adilou.Audio.playFanfare();
-      window.Adilou.Storage.createProfile({
+      const created = window.Adilou.Storage.createProfile({
         name,
+        track: this.draftTrack === 'college' ? 'college' : 'primaire',
         level: this.draftLevel,
+        collegeLevel: this.draftCollegeLevel || '6e',
         avatar: this.draftAvatar
       });
       this.launchConfetti();
-      window.Adilou.Village.open();
+      this.openProfileHome(created);
     });
+  },
+
+  openProfileHome(profile) {
+    const p = profile || window.Adilou.Storage.getActiveProfile();
+    if (p && p.track === 'college') {
+      const lv = (p.college && p.college.level) || '6e';
+      window.Adilou.College?.open(lv);
+    } else {
+      window.Adilou.Village.open();
+    }
+  },
+
+  openAccountOptions() {
+    const p = window.Adilou.Storage.getActiveProfile();
+    if (!p) return;
+    let selectedTrack = p.track === 'college' ? 'college' : 'primaire';
+    let selectedPriLv = p.level || 'CP';
+    let selectedColLv = (p.college && p.college.level) || '6e';
+
+    const renderOptModal = () => {
+      const lvButtons = selectedTrack === 'college'
+        ? ['6e', '5e', '4e', '3e'].map(lv => `
+            <button type="button" class="opt-lv-btn ${selectedColLv === lv ? 'active' : ''}" data-opt-col="${lv}">${lv}</button>
+          `).join('')
+        : window.Adilou.Config.LEVELS.map(l => `
+            <button type="button" class="opt-lv-btn ${selectedPriLv === l.id ? 'active' : ''}" data-opt-pri="${l.id}">${l.shortName}</button>
+          `).join('');
+
+      this.openModal(`
+        <h2 style="margin:0 0 6px;font-size:1.35rem;font-weight:900;">⚙️ Options du compte — ${p.name}</h2>
+        <p style="margin:0 0 14px;font-size:0.9rem;font-weight:700;color:#64748b;">
+          Choisis la page d’accueil ouverte automatiquement à chaque connexion.
+        </p>
+        <div class="track-picker" style="margin-bottom:14px;">
+          <button type="button" class="track-option ${selectedTrack === 'primaire' ? 'selected' : ''}" data-opt-track="primaire">
+            🎒 Primaire (PS → CM2)
+          </button>
+          <button type="button" class="track-option ${selectedTrack === 'college' ? 'selected' : ''}" data-opt-track="college">
+            🎓 Collège (6e → 3e)
+          </button>
+        </div>
+        <div class="opt-lv-grid" style="margin-bottom:18px;">${lvButtons}</div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-cream" id="opt-cancel">Annuler</button>
+          <button type="button" class="btn btn-green" id="opt-save">💾 Enregistrer</button>
+        </div>
+      `);
+
+      document.querySelectorAll('[data-opt-track]').forEach(b => {
+        b.addEventListener('click', () => { selectedTrack = b.dataset.optTrack; renderOptModal(); });
+      });
+      document.querySelectorAll('[data-opt-col]').forEach(b => {
+        b.addEventListener('click', () => { selectedColLv = b.dataset.optCol; renderOptModal(); });
+      });
+      document.querySelectorAll('[data-opt-pri]').forEach(b => {
+        b.addEventListener('click', () => { selectedPriLv = b.dataset.optPri; renderOptModal(); });
+      });
+      document.getElementById('opt-cancel')?.addEventListener('click', () => this.closeModal());
+      document.getElementById('opt-save')?.addEventListener('click', () => {
+        p.track = selectedTrack;
+        if (selectedTrack === 'college') {
+          p.college = p.college || { level: '6e', subjectId: 'maths', xp: 0, chapters: {}, seen: {}, wrong: [] };
+          p.college.level = selectedColLv;
+        } else {
+          p.level = selectedPriLv;
+        }
+        window.Adilou.Storage.save();
+        this.closeModal();
+        this.toast(selectedTrack === 'college' ? `Compte passé en Collège (${selectedColLv})` : `Compte passé en Primaire (${selectedPriLv})`);
+        this.openProfileHome(p);
+      });
+    };
+
+    renderOptModal();
   },
 
   openModal(html) {

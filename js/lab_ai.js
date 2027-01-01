@@ -48,11 +48,24 @@ window.Adilou.LabAI = {
     const numLbl = customSeed !== null ? '🎲 Aléatoire' : `k-NN ${num}/10`;
     const missing = rng.pick(['cercle', 'triangle', 'etoile']);
     const minPerClass = tier === 'gs_cp' ? 1 : tier === 'ce1_ce2' ? 2 : 3;
+    const knnThemes = [
+      { title: 'Robot trieur de formes', ctx: 'Apprends à ton robot d’usine à distinguer 3 pièces sans oublier aucune catégorie !' },
+      { title: 'Tri du recyclage intelligent', ctx: 'Entraîne l’IA à reconnaître 3 catégories de déchets recyclables de façon équilibrée !' },
+      { title: 'Station météo automatique', ctx: 'Aide le capteur IA à classer 3 types de signaux météo sans biais !' },
+      { title: 'Trieur agricole de fruits', ctx: 'Entraîne la caméra à classer 3 variétés en donnant autant d’exemples de chaque !' },
+      { title: 'Scanner médical d’aide', ctx: 'Équilibre les exemples pour éviter les faux diagnostics d’une classe oubliée !' },
+      { title: 'Analyse de trafic routier', ctx: 'Apprends au modèle à reconnaître 3 formes de panneaux sans négliger « ' + missing + ' » !' },
+      { title: 'Contrôle qualité batterie', ctx: 'Chaque catégorie doit être représentée dans le jeu de données pour une prédiction fiable !' },
+      { title: 'Détecteur de signes marins', ctx: 'Entraîne l’IA de navigation à classer 3 balises avec un jeu équilibré !' },
+      { title: 'Télescope astronomique IA', ctx: 'Apprends à l’algorithme k-NN à trier 3 signatures d’objets célestes !' },
+      { title: 'Modèle anti-biais complet', ctx: 'Vérifie que l’IA vote avec ses 3 voisins les plus proches sur un dataset équilibré !' }
+    ];
+    const theme = knnThemes[(num - 1) % knnThemes.length];
     return {
       id, tier, num, missing, minPerClass,
-      title: `${numLbl} · Robot équilibré`,
+      title: `${numLbl} · ${theme.title}`,
       desc: `Entraîne l’IA avec au moins ${minPerClass} exemple(s) de chaque forme (cercle, triangle, étoile) puis teste-la ! Astuce : essaie le dataset biaisé sans « ${missing} ».`,
-      story: `Apprends à ton robot IA à reconnaître 3 formes sans oublier aucune catégorie !`,
+      story: theme.ctx,
       steps: [`Dessine ou charge ≥ ${minPerClass} exemple(s) par forme`, 'Dessine une forme mystère', 'Clique 🔮 Demander à l’IA !'],
       hints: [
         `Si une forme manque (ex: « ${missing} »), l’IA est biaisée et fait des erreurs en toute confiance !`,

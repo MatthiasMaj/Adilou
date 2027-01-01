@@ -101,6 +101,7 @@ window.Adilou.Lab = {
   },
 
   getTier() {
+    if (this.fromCollege && this.tierOverride) return this.tierOverride;
     const lab = window.Adilou.Storage.getLab();
     if (lab && lab.tier) return lab.tier;
     const p = window.Adilou.Storage.getActiveProfile();
@@ -108,6 +109,7 @@ window.Adilou.Lab = {
   },
 
   setTier(tierId) {
+    if (this.fromCollege) this.tierOverride = tierId;
     window.Adilou.Storage.setLabTier(tierId);
     if (this.activeStation) {
       const mod = this.getStationModule(this.activeStation);
@@ -149,6 +151,7 @@ window.Adilou.Lab = {
   open(stationId = null) {
     this.stopLoops();
     this.activeStation = stationId;
+    document.body.classList.add('college-lab-active');
     window.Adilou.App.showScreen('lab');
     if (stationId) this.openStation(stationId);
     else this.renderHub();
@@ -196,7 +199,7 @@ window.Adilou.Lab = {
     container.innerHTML = `
       <div class="lab-world">
         <div class="lab-header">
-          <button type="button" class="btn btn-cream" id="lab-back-village">⬅️ Retour au Village</button>
+          <button type="button" class="btn btn-cream" id="lab-back-village">${this.fromCollege ? '← Techno / Collège' : '⬅️ Retour au Village'}</button>
           <div class="page-title-card">
             <span style="font-size:1.7rem;">🔬</span>
             <h1>Le Labo des Inventeurs</h1>
@@ -216,7 +219,11 @@ window.Adilou.Lab = {
 
     container.querySelector('#lab-back-village')?.addEventListener('click', () => {
       window.Adilou.Audio?.playClick();
-      window.Adilou.Village.open();
+      if (this.fromCollege && window.Adilou.College) {
+        window.Adilou.College.open(window.Adilou.College.state.level, 'techno');
+      } else {
+        window.Adilou.Village.open();
+      }
     });
     container.querySelectorAll('[data-tier]').forEach(b => b.addEventListener('click', () => {
       window.Adilou.Audio?.playPop();
@@ -231,15 +238,23 @@ window.Adilou.Lab = {
   openStation(id) {
     this.stopLoops();
     this.activeStation = id;
+    if (!this.stationTab) this.stationTab = 'play';
     const container = document.getElementById('screen-lab');
     if (!container) return;
     const stInfo = this.STATIONS.find(s => s.id === id) || this.STATIONS[0];
     const doneTier = this.countDoneInTier(stInfo.prefixes, this.getTier());
+    const lessonKey = id === 'electronics' ? 'elec_bb_1' : (stInfo.prefixes[0] || 'fac_') + '1';
+    const lessonBlock = window.Adilou.LabLessons
+      ? window.Adilou.LabLessons.renderBlock(lessonKey)
+          .replace('<details class="lab-lesson-details">', '<div class="lab-lesson-unified-body">')
+          .replace('</details>', '</div>')
+          .replace(/<summary>[^<]*<\/summary>/, '')
+      : '';
 
     container.innerHTML = `
       <div class="lab-world">
         <div class="lab-header">
-          <button type="button" class="btn btn-cream" id="lab-back-hub">⬅️ Retour au Labo</button>
+          <button type="button" class="btn btn-cream" id="lab-back-hub">${this.fromCollege ? '← Techno / Collège' : '⬅️ Retour au Labo'}</button>
           <div class="page-title-card">
             <span style="font-size:1.5rem;">${stInfo.icon}</span>
             <h1>${stInfo.title}</h1>
@@ -247,22 +262,50 @@ window.Adilou.Lab = {
           <div class="hud-stat stat-coins" id="lab-station-badge">${doneTier}/${stInfo.total} ✅</div>
         </div>
         ${this.renderTierBar()}
-        <div id="lab-station-mount"></div>
+        <div class="lab-unified-tabs" role="tablist">
+          <button type="button" class="lab-unified-tab ${this.stationTab === 'lesson' ? 'active' : ''}" id="lab-tab-lesson">📄 L’essentiel (Leçon & Schéma)</button>
+          <button type="button" class="lab-unified-tab ${this.stationTab === 'play' ? 'active' : ''}" id="lab-tab-play">🎮 Atelier pratique</button>
+        </div>
+        <div id="lab-lesson-view" class="lab-unified-sheet" style="${this.stationTab === 'lesson' ? '' : 'display:none;'}">
+          ${lessonBlock}
+          <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-green" id="lab-go-play-btn">🎮 Passer à l’atelier pratique →</button>
+          </div>
+        </div>
+        <div id="lab-station-mount" style="${this.stationTab === 'play' ? '' : 'display:none;'}"></div>
       </div>
     `;
 
     container.querySelector('#lab-back-hub')?.addEventListener('click', () => {
       window.Adilou.Audio?.playClick();
-      this.renderHub();
+      if (this.fromCollege && window.Adilou.College) {
+        window.Adilou.College.open(window.Adilou.College.state.level, 'techno');
+      } else {
+        this.renderHub();
+      }
+    });
+    container.querySelector('#lab-tab-lesson')?.addEventListener('click', () => {
+      this.stationTab = 'lesson';
+      this.openStation(id);
+    });
+    container.querySelector('#lab-tab-play')?.addEventListener('click', () => {
+      this.stationTab = 'play';
+      this.openStation(id);
+    });
+    container.querySelector('#lab-go-play-btn')?.addEventListener('click', () => {
+      this.stationTab = 'play';
+      this.openStation(id);
     });
     container.querySelectorAll('[data-tier]').forEach(b => b.addEventListener('click', () => {
       window.Adilou.Audio?.playPop();
       this.setTier(b.dataset.tier);
     }));
 
-    const mount = container.querySelector('#lab-station-mount');
-    const mod = this.getStationModule(id);
-    if (mod && mount) mod.mount(mount);
+    if (this.stationTab === 'play') {
+      const mount = container.querySelector('#lab-station-mount');
+      const mod = this.getStationModule(id);
+      if (mod && mount) mod.mount(mount);
+    }
   },
 
   updateStationBadge(id) {

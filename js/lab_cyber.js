@@ -41,13 +41,19 @@ window.Adilou.LabCyber = {
     const numLbl = customSeed !== null ? '🎲 Aléatoire' : `Bug ${num}/10`;
     const templates = tier === 'gs_cp' || tier === 'ce1_ce2' ? [0, 1] : tier === 'cm1_cm2' ? [0, 1, 2] : [2, 3, 4, 5];
     const kind = templates[num % templates.length];
+    const bugThemes = [
+      'Capteur de sécurité', 'Serveur d’école', 'Portail automatique', 'Borne météo',
+      'Calculateur de note', 'Filtre anti-spam', 'Robot de livraison', 'Alarme de salle',
+      'Console de jeu', 'Contrôle d’accès'
+    ];
+    const themeTag = bugThemes[(num - 1) % bugThemes.length];
 
     if (kind === 0) {
       const n = rng.int(3, 6);
       const expected = (n * (n + 1)) / 2;
       const got = expected - n;
       return {
-        id, tier, num, scene: '🚀', title: `${numLbl} · 1 nombre en trop / en moins`,
+        id, tier, num, scene: '🚀', title: `${numLbl} · ${themeTag} : 1 nombre en trop / en moins`,
         desc: `La fusée doit compter de 1 à ${n} inclus (somme ${expected}), mais s’arrête à ${n - 1} (${got}) !`,
         story: `La fusée rate son compte à rebours car la boucle oublie le dernier nombre ${n} !`,
         steps: ['Avance en ⏭️ Pas-à-pas', 'Repère le signe < à la ligne 2', 'Choisis le bon correctif à droite !'],
@@ -75,7 +81,7 @@ window.Adilou.LabCyber = {
       const thresh = rng.int(110, 140);
       const testH = thresh + 15;
       return {
-        id, tier, num, scene: '🎢', title: `${numLbl} · Condition inversée`,
+        id, tier, num, scene: '🎢', title: `${numLbl} · ${themeTag} : Condition inversée`,
         desc: `Le manège est autorisé dès ${thresh} cm (≥ ${thresh}), mais bloque les grands !`,
         story: `Le portique du manège refuse ${testH} cm alors qu’il faudrait l’autoriser dès ${thresh} cm !`,
         steps: ['Avance en ⏭️ Pas-à-pas', 'Observe la comparaison ligne 2', 'Choisis le bon symbole !'],
@@ -100,7 +106,7 @@ window.Adilou.LabCyber = {
     if (kind === 2) {
       const a = rng.int(2, 9), b = rng.int(2, 9), c = rng.int(2, 9);
       return {
-        id, tier, num, scene: '🧮', title: `${numLbl} · Variable écrasée`,
+        id, tier, num, scene: '🧮', title: `${numLbl} · ${themeTag} : Variable écrasée`,
         desc: `La somme de [${a}, ${b}, ${c}] perd les nombres précédents à chaque tour de boucle !`,
         story: `La calculatrice oublie toujours le résultat précédent pendant qu’elle additionne [${a}, ${b}, ${c}] !`,
         steps: ['Avance en ⏭️ Pas-à-pas', 'Regarde total redevenir 0 à chaque tour', 'Choisis le bon correctif !'],
@@ -126,7 +132,7 @@ window.Adilou.LabCyber = {
     }
     if (kind === 3) {
       return {
-        id, tier, num, scene: '🔐', title: `${numLbl} · ET (&&) vs OU (||)`,
+        id, tier, num, scene: '🔐', title: `${numLbl} · ${themeTag} : ET (&&) vs OU (||)`,
         desc: `Le coffre doit s’ouvrir SEULEMENT avec la clé ET le code secret !`,
         story: `Faille de sécurité ! Le coffre s’ouvre même quand on n’a que la clé sans le code secret.`,
         steps: ['Regarde la trace pas-à-pas', 'Repère "||" à la ligne 2', 'Remplace par l’opérateur ET !'],
@@ -151,7 +157,7 @@ window.Adilou.LabCyber = {
     if (kind === 4) {
       const n = rng.int(2, 6) * 2;
       return {
-        id, tier, num, scene: '⚡', title: `${numLbl} · Filtre pair (%)`,
+        id, tier, num, scene: '⚡', title: `${numLbl} · ${themeTag} : Filtre pair (%)`,
         desc: `estPair(${n}) doit renvoyer true quand le reste de la division par 2 vaut 0 !`,
         story: `Le trieur de nombres pairs renvoie false pour ${n} ! Trouve le bon reste de division.`,
         steps: ['Observe la ligne 2', 'Calcule le reste de ' + n + ' ÷ 2', 'Choisis la bonne condition !'],
@@ -174,7 +180,7 @@ window.Adilou.LabCyber = {
     }
     const v1 = -rng.int(6, 15), v2 = -rng.int(1, 5), v3 = -rng.int(10, 20);
     return {
-      id, tier, num, scene: '🌡️', title: `${numLbl} · Max négatif`,
+      id, tier, num, scene: '🌡️', title: `${numLbl} · ${themeTag} : Max négatif`,
       desc: `maxListe([${v1}, ${v2}, ${v3}]) renvoie 0 au lieu de ${v2} !`,
       story: `En hiver il fait tout le temps sous zéro, mais la station météo annonce 0°C au lieu du vrai maximum ${v2}°C !`,
       steps: ['Observe max = 0 ligne 2', 'Compare avec les températures négatives', 'Initialise max avec le 1er élément !'],

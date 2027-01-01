@@ -76,6 +76,14 @@ window.Adilou.Storage = {
     if (p.lab.tier !== null && !['gs_cp', 'ce1_ce2', 'cm1_cm2', '6e_5e', '4e_3e'].includes(p.lab.tier)) {
       p.lab.tier = null;
     }
+    if (!p.college || typeof p.college !== 'object') {
+      p.college = { level: '6e', subjectId: 'maths', xp: 0, chapters: {} };
+    }
+    if (!['6e', '5e', '4e', '3e'].includes(p.college.level)) p.college.level = '6e';
+    if (typeof p.college.subjectId !== 'string' || !p.college.subjectId) p.college.subjectId = 'maths';
+    if (typeof p.college.xp !== 'number' || p.college.xp < 0) p.college.xp = 0;
+    if (!p.college.chapters || typeof p.college.chapters !== 'object') p.college.chapters = {};
+    if (p.track !== 'college') p.track = 'primaire';
     return p;
   },
 
@@ -114,11 +122,14 @@ window.Adilou.Storage = {
     return this.data.profiles.find(p => p.id === this.data.activeProfileId) || null;
   },
 
-  createProfile({ name, level, avatar }) {
+  createProfile({ name, level, avatar, track, collegeLevel }) {
     if (!this.data) this.load();
+    const chosenTrack = track === 'college' ? 'college' : 'primaire';
+    const chosenCollegeLevel = ['6e', '5e', '4e', '3e'].includes(collegeLevel) ? collegeLevel : '6e';
     const profile = {
       id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
       name: (name || 'Explorateur').trim().slice(0, 18),
+      track: chosenTrack,
       level: level || 'CP',
       avatar: avatar || 'explorateur',
       stars: 0,
@@ -133,6 +144,7 @@ window.Adilou.Storage = {
       puzzlesDone: {},
       voxelWorld: { seed: 42, edits: {}, missionsDone: [], mode: 'creative', monsters: false, bag: null, home: null },
       lab: { completed: [], tier: null },
+      college: { level: chosenCollegeLevel, subjectId: 'maths', xp: 0, chapters: {}, seen: {}, wrong: [] },
       kingdom: {
         buildings: { chateau: 1 },
         timeMode: 'day',
