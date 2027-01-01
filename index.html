@@ -13,6 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <title>Adilou — Soutien scolaire ludique de la PS au CM2 !</title>
   <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/college.css">
 </head>
 <body>
   <!-- Global persistent HUD (hidden on profile screen) -->
@@ -55,6 +56,10 @@
       <button id="hud-notebook-btn" class="hud-btn hud-notebook" title="Carnet d’Aventures & Autocollants">
         <span class="btn-icon">🏆</span>
         <span class="btn-label">Carnet</span>
+      </button>
+      <button id="hud-college-btn" class="hud-btn hud-college" title="Passer en mode Collège (6e à 3e)">
+        <span class="btn-icon">🎓</span>
+        <span class="btn-label">Collège</span>
       </button>
       <button id="hud-voice-btn" class="hud-btn hud-icon-only" title="Activer / couper la voix d'Adilou" aria-label="Voix">
         <span id="hud-voice-icon">🗣️</span>
@@ -107,6 +112,11 @@
     <section id="screen-lab" class="screen screen-lab" aria-label="Le Labo des Inventeurs">
       <!-- Rendered by js/lab.js -->
     </section>
+
+    <!-- 8. Collège Mode (6e -> 3e, Cahier Moderne) -->
+    <section id="screen-college" class="screen screen-college" aria-label="Adilou Collège">
+      <!-- Rendered by js/college.js -->
+    </section>
   </main>
 
   <!-- Modal overlay -->
@@ -144,6 +154,7 @@
   <script src="js/three.min.js"></script>
   <script src="js/kingdom.js"></script>
   <script src="js/minigames.js"></script>
+  <script src="js/lab_lessons.js"></script>
   <script src="js/lab.js"></script>
   <script src="js/lab_factory.js"></script>
   <script src="js/lab_electronics.js"></script>
@@ -152,6 +163,20 @@
   <script src="js/lab_cyber.js"></script>
   <script src="js/village.js"></script>
   <script src="js/notebook.js"></script>
+  <script src="js/content/college_maths_fr.js"></script>
+  <script src="js/content/college_sciences.js"></script>
+  <script src="js/content/college_humanities_tech.js"></script>
+  <script src="js/content/college_6e_full.js"></script>
+  <script src="js/content/college_5e_full.js"></script>
+  <script src="js/content/college_4e_full.js"></script>
+  <script src="js/content/college_3e_full.js"></script>
+  <script src="js/content/college_6e_bank.js"></script>
+  <script src="js/content/college_generators.js"></script>
+  <script src="js/content/college_geo_data.js"></script>
+  <script src="js/college_maps.js"></script>
+  <script src="js/college_applications.js"></script>
+  <script src="js/college_diagrams.js"></script>
+  <script src="js/college.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
