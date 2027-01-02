@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Voxel Space Infini — GPU WebGL 60 FPS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0d1624;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    canvas#gl {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: crosshair;
+    }
+    .hud {
+      position: fixed;
+      top: 10px; left: 10px; right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.38;
+      pointer-events: auto;
+    }
+    .pill small { font-weight: 500; opacity: 0.85; font-size: 11px; }
+    .controls-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+    .btn {
+      background: rgba(15, 23, 42, 0.74);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:hover { background: rgba(37, 99, 235, 0.88); }
+    .crosshair {
+      position: fixed;
+      left: 50%; top: 50%;
+      width: 16px; height: 16px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.55;
+    }
+    .crosshair::before, .crosshair::after {
+      content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000;
+    }
+    .crosshair::before { left: 7px; top: 0; width: 2px; height: 16px; }
+    .crosshair::after  { top: 7px; left: 0; height: 2px; width: 16px; }
+    .crosshair.drone {
+      width: 32px; height: 32px;
+      border: 2px solid rgba(52, 211, 153, 0.85);
+      border-radius: 50%;
+    }
+    .crosshair.drone::before { left: 13px; top: 4px; height: 20px; background: #34d399; }
+    .crosshair.drone::after  { top: 13px; left: 4px; width: 20px; background: #34d399; }
+    .touch-pad {
+      position: fixed; bottom: 16px; left: 16px;
+      display: none;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+    }
+    .tbtn {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      color: #fff; font-size: 18px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    @media (pointer: coarse) { .touch-pad { display: grid; } }
+    .hp-wrap {
+      position: fixed;
+      bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hp-wrap.hidden { display: none; }
+    .hp-bar {
+      width: 240px; height: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.38);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .hp-fill {
+      width: 100%; height: 100%;
+      background: #34d399;
+      transition: width 0.14s ease, background 0.2s ease;
+    }
+    .hp-label {
+      font-size: 11.5px; font-weight: 900;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      letter-spacing: 0.3px;
+    }
+    .boom-flash {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 230, 120, 0.92), rgba(249, 115, 22, 0.85) 55%, rgba(15, 23, 42, 0.75) 100%);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 30;
+    }
+    .boom-flash.show { opacity: 1; }
+    .labels-layer {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 15;
+    }
+    .pilot-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.78);
+      color: #f8fafc;
+      border: 1.5px solid rgba(56, 189, 248, 0.85);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px #000;
+    }
+    .pilot-tag.edge {
+      background: rgba(37, 99, 235, 0.82);
+      border-color: #facc15;
+      transform: translate(-50%, -50%);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div class="labels-layer" id="labels-layer"></div>
+  <div class="crosshair" id="xhair"></div>
+  <div class="boom-flash" id="boom-flash"></div>
+  <div class="hp-wrap" id="hp-wrap">
+    <div class="hp-label" id="hp-label">❤️ 100 / 100</div>
+    <div class="hp-bar"><div class="hp-fill" id="hp-fill"></div></div>
+  </div>
+
+  <div class="hud">
+    <div class="pill">
+      ♾️ <span id="biome-label">Prairie</span> · <span id="alt-label">Alt 38 m</span> · <span id="coord-label">0, 0</span><br/>
+      <small id="help-label">A/Q/◀ ▶ incliner &amp; tourner · ▲/▼ tangage · Z/W/Shift gaz + · S gaz - · Souris option</small>
+    </div>
+    <div class="controls-bar">
+      <div class="pill" id="fps">-- FPS · 100%</div>
+      <select class="btn" id="sel-plane" title="Changer d'avion en vol" aria-label="Choisir un avion">
+        <option value="0">✈️ Coucou Rouge</option>
+        <option value="1">🛩️ Biplan Jaune</option>
+        <option value="2">🚀 Chasseur Jet</option>
+        <option value="3">🛥️ Hydravion Azur</option>
+        <option value="4">🛫 Cargo Titan</option>
+      </select>
+      <div class="pill" id="btn-online" title="Ciel partagé H24 (connexion automatique)">🟡 Connexion…</div>
+      <button class="btn" id="btn-season">🌸 Printemps</button>
+      <button class="btn" id="btn-time">☀️ Jour</button>
+      <button class="btn" id="btn-mode">Mode : ✈️ Avion</button>
+      <button class="btn" id="btn-gyro" title="Piloter en inclinant le téléphone ou la tablette">📱 Gyro : OFF</button>
+      <button class="btn" id="btn-drs">Qualité : Équilibrée</button>
+      <button class="btn" id="btn-back-adilou" title="Retourner à Adilou">⬅️ Retour</button>
+    </div>
+  </div>
+
+  <div class="touch-pad">
+    <div></div><button class="tbtn" data-key="w">▲</button><div></div>
+    <button class="tbtn" data-key="a">◀</button><button class="tbtn" data-key="s">▼</button><button class="tbtn" data-key="d">▶</button>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('gl');
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) {
+      document.body.innerHTML = '<div style="padding:40px;font-size:18px;">WebGL non disponible sur ce navigateur.</div>';
+      return;
+    }
+
+    // Full-screen triangle vertex shader
+    const VS = `
+      attribute vec2 aPos;
+      void main() {
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    // Infinite procedural multi-biome GPU terrain + transparent water + clouds + day/night!
+    const FS = `
+      precision highp float;
+
+      uniform vec2  uRes;
+      uniform vec3  uCamPos;
+      uniform float uYaw;
+      uniform float uPitch;
+      uniform float uTime;
+      uniform float uTimeOfDay;
+      uniform float uSeason;
+      uniform float uMaxDist;
+      uniform float uUnderwater;
+      uniform vec4  uRipples[6];
+      uniform sampler2D uNoiseTex;
+      uniform vec3  uPlanePos;
+      uniform vec3  uPlaneFwd;
+      uniform vec3  uPlaneUp;
+      uniform vec3  uPlaneRight;
+      uniform float uPropAngle;
+      uniform float uPlaneType;
+      uniform vec3  uOtherPos[12];
+      uniform vec3  uOtherFwd[12];
+      uniform vec3  uOtherUp[12];
+      uniform vec3  uOtherRight[12];
+      uniform float uOtherType[12];
+      uniform vec4  uBullets[8];
+
+      const float WATER_LEVEL = 0.0;
+
+      // Exact bit-for-bit shared hash & noise using hardware texture (ZERO float32/float64 drift!)
+      float hash21(vec2 p) {
+        return texture2D(uNoiseTex, (p + 0.5) / 256.0).r;
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      // Fast 4-octave FBM (4x faster on all GPUs, zero visual loss!)
+      const mat2 ROT = mat2(0.80, -0.60, 0.60, 0.80);
+      float fbm4(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p = ROT * p * 2.04 + vec2(17.1, 31.7);
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      // Ultra-fast continuous biome signals (2 noise calls instead of 10!)
+      vec2 getBiomeWeights(vec2 p) {
+        float temp = noise(p * 0.0014 + vec2(4.2, 8.7)) * 0.72 + noise(p * 0.0031 + vec2(1.3, 5.4)) * 0.28;
+        float moist = noise(p * 0.0012 + vec2(21.4, -11.3)) * 0.72 + noise(p * 0.0029 + vec2(7.1, -3.2)) * 0.28;
+        return vec2(temp, moist);
+      }
+
+      // Infinite smooth terrain height (returns meters!)
+      float getHeight(vec2 p) {
+        float n = fbm4(p * 0.0055);
+        float base = (n - 0.38) * 62.0;
+        float mountainFactor = smoothstep(0.54, 0.84, n);
+        return base + mountainFactor * mountainFactor * 92.0;
+      }
+
+      // Smooth surface normal via central finite differences
+      vec3 getNormal(vec2 p, float eps) {
+        float hx = getHeight(p + vec2(eps, 0.0)) - getHeight(p - vec2(eps, 0.0));
+        float hz = getHeight(p + vec2(0.0, eps)) - getHeight(p - vec2(0.0, eps));
+        return normalize(vec3(-hx, 2.0 * eps, -hz));
+      }
+
+      vec3 getBiomeColor(vec2 p, float h, vec3 nrm) {
+        vec2 bm = getBiomeWeights(p);
+        float temp = bm.x;
+        float moist = bm.y;
+        float slope = 1.0 - clamp(nrm.y, 0.0, 1.0);
+        float micro = (noise(p * 0.25) - 0.5) * 0.09;
+        float patchN = noise(p * 0.018);
+
+        // Season weights: 0=Printemps, 1=Été, 2=Automne, 3=Hiver
+        float sSpring = max(0.0, 1.0 - abs(uSeason - 0.0));
+        float sSummer = max(0.0, 1.0 - abs(uSeason - 1.0));
+        float sAutumn = max(0.0, 1.0 - abs(uSeason - 2.0));
+        float sWinter = max(0.0, 1.0 - abs(uSeason - 3.0)) + max(0.0, 1.0 - abs(uSeason - 4.0));
+
+        // 7 distinct infinite biomes
+        vec3 grass   = vec3(0.28, 0.56, 0.20) + micro;
+        // Seasonal meadow shift: blossom tint in spring, warm golden-green in summer, amber in autumn!
+        grass = mix(grass, vec3(0.36, 0.64, 0.24) + vec3(0.28, 0.05, 0.14) * smoothstep(0.68, 0.90, patchN), sSpring * 0.65);
+        grass = mix(grass, vec3(0.42, 0.56, 0.18), sSummer * 0.45);
+        grass = mix(grass, mix(vec3(0.68, 0.42, 0.16), vec3(0.56, 0.26, 0.14), patchN), sAutumn * 0.85);
+
+        vec3 forest  = vec3(0.16, 0.39, 0.15) + micro * 0.8;
+        forest = mix(forest, mix(vec3(0.76, 0.34, 0.10), vec3(0.58, 0.16, 0.12), patchN), sAutumn * 0.90);
+
+        vec3 tundra  = vec3(0.44, 0.49, 0.38) + micro * 0.7;
+        vec3 desert  = vec3(0.85, 0.70, 0.40) + micro * 0.6;
+        vec3 canyon  = vec3(0.71, 0.34, 0.21) + sin(h * 0.55) * 0.06 + micro * 0.6; // terracotta strata!
+        vec3 basalt  = vec3(0.19, 0.19, 0.22) + vec3(0.22, 0.06, 0.02) * smoothstep(0.74, 0.92, patchN);
+        vec3 rock    = vec3(0.46, 0.46, 0.48) + micro * 0.8;
+        vec3 snow    = vec3(0.92, 0.95, 0.99);
+        vec3 sand    = vec3(0.82, 0.75, 0.52) + micro * 0.5;
+
+        // Smooth organic blend between all 7 biomes
+        vec3 col = mix(grass, forest, smoothstep(0.46, 0.72, moist));
+        col = mix(col, tundra, smoothstep(0.32, 0.12, temp) * smoothstep(0.30, 0.60, moist));
+        col = mix(col, canyon, smoothstep(0.54, 0.72, temp) * smoothstep(0.26, 0.50, 1.0 - moist) * 0.82);
+        col = mix(col, desert, smoothstep(0.64, 0.82, temp) * (1.0 - smoothstep(0.32, 0.58, moist)));
+        // Rare volcanic basalt highlands at very high cold-dry elevation
+        col = mix(col, basalt, smoothstep(0.72, 0.88, noise(p * 0.0022 + vec2(9.1, 2.7))) * smoothstep(14.0, 32.0, h) * 0.78);
+
+        // Shoreline sand
+        col = mix(sand, col, smoothstep(0.2, 4.5, h));
+        // Exposed rock on steeper slopes
+        col = mix(col, rock, smoothstep(0.26, 0.50, slope));
+
+        // Seasonal snowline (high in summer, sweeping down to valleys in winter!)
+        float snowLine = mix(46.0, 74.0, temp) + sSummer * 14.0 - sAutumn * 10.0 - sWinter * 52.0;
+        float snowMask = smoothstep(snowLine, snowLine + 16.0, h) * (1.0 - smoothstep(0.42, 0.68, slope));
+        col = mix(col, snow, clamp(snowMask, 0.0, 1.0));
+
+        return col;
+      }
+
+      // Dynamic day/night sky & sun direction
+      void getAtmosphere(float tod, out vec3 sunDir, out vec3 skyTop, out vec3 fogCol, out float dayF, out float sunsetF, out float nightF) {
+        float ang = tod * 6.2831853;
+        sunDir = normalize(vec3(cos(ang) * 0.65, sin(ang), -0.45));
+        float el = sunDir.y;
+        dayF = smoothstep(-0.14, 0.40, el);
+        sunsetF = max(0.0, 1.0 - abs(el - 0.08) / 0.28);
+        nightF = smoothstep(0.16, -0.22, el);
+
+        skyTop = mix(vec3(0.04, 0.07, 0.19), vec3(0.24, 0.54, 0.89), dayF);
+        skyTop = mix(skyTop, vec3(0.45, 0.28, 0.54), sunsetF * 0.52);
+
+        fogCol = mix(vec3(0.08, 0.12, 0.24), vec3(0.75, 0.87, 0.96), dayF);
+        fogCol = mix(fogCol, vec3(0.96, 0.55, 0.40), sunsetF * 0.72);
+      }
+
+      vec3 renderSky(vec3 rd, vec3 sunDir, vec3 skyTop, vec3 fogCol, float sunsetF, float nightF, bool isRefl) {
+        float h = clamp(rd.y, 0.0, 1.0);
+        vec3 col = mix(fogCol, skyTop, pow(h, 0.55));
+
+        // Sun glow & crisp disk (softer in water reflection to avoid magnification)
+        float sDot = max(dot(rd, sunDir), 0.0);
+        col += vec3(1.0, 0.82, 0.52) * pow(sDot, isRefl ? 24.0 : 10.0) * (0.28 + sunsetF * 0.45);
+        if (!isRefl) {
+          col += vec3(1.0, 0.96, 0.84) * smoothstep(0.9985, 0.9993, sDot);
+        }
+
+        // Moon disk opposite sun (gentle sheen in reflection)
+        float mDot = max(dot(rd, -sunDir), 0.0);
+        if (!isRefl) {
+          col += vec3(0.86, 0.91, 1.0) * smoothstep(0.9988, 0.9994, mDot) * nightF;
+        } else {
+          col += vec3(0.75, 0.84, 1.0) * pow(mDot, 64.0) * nightF * 0.55;
+        }
+
+        // Soft twinkling stars at night (sky only — never stretched into big dots on water!)
+        if (!isRefl && nightF > 0.05 && rd.y > 0.06) {
+          vec2 sp = floor(rd.xz / (rd.y + 0.18) * 165.0);
+          float st = hash21(sp);
+          if (st > 0.9945) {
+            float tw = 0.65 + 0.35 * sin(uTime * 2.5 + st * 900.0);
+            col += vec3(0.95, 0.97, 1.0) * nightF * tw * smoothstep(0.06, 0.28, rd.y);
+          }
+        }
+
+        // Soft drifting clouds layer
+        if (rd.y > 0.025) {
+          vec2 cp = rd.xz / (rd.y + 0.12) * 1.15 + vec2(uTime * 0.028, uTime * 0.011);
+          float cl = fbm4(cp);
+          float cloudMask = smoothstep(0.54, 0.78, cl) * smoothstep(0.025, 0.18, rd.y);
+          vec3 cloudCol = mix(vec3(0.22, 0.26, 0.38), vec3(1.0, 0.98, 0.96), 1.0 - nightF * 0.82);
+          cloudCol = mix(cloudCol, vec3(1.0, 0.72, 0.56), sunsetF * 0.55);
+          col = mix(col, cloudCol, cloudMask * 0.72);
+        }
+        return col;
+      }
+
+      // Exact analytic ray-tree intersection (ZERO slicing, ZERO gaps, ZERO terrain FPS cost!)
+      float raySphere(vec3 ro, vec3 rd, vec3 c, float r) {
+        vec3 oc = ro - c;
+        float b = dot(oc, rd);
+        float h = b * b - dot(oc, oc) + r * r;
+        if (h < 0.0) return -1.0;
+        float t = -b - sqrt(h);
+        return t > 0.0 ? t : -1.0;
+      }
+
+      bool traceTrees(vec3 ro, vec3 rd, float terrainT, vec3 sunDir, out float bestT, out vec3 treeCol, out float shadeOut) {
+        bestT = terrainT;
+        bool found = false;
+        vec2 baseCell = floor(ro.xz / 18.0);
+        // Check crisp nearby cells along the ray using DDA-free 5x5 neighborhood
+        for (int gz = -4; gz <= 4; gz++) {
+          for (int gx = -4; gx <= 4; gx++) {
+            vec2 cell = baseCell + vec2(float(gx), float(gz));
+            float rnd = hash21(cell + vec2(31.7, 73.1));
+            if (rnd < 0.60) continue;
+            vec2 center = (cell + vec2(0.25 + fract(rnd * 13.7) * 0.5, 0.25 + fract(rnd * 29.3) * 0.5)) * 18.0;
+            vec2 bm = getBiomeWeights(center);
+            if (bm.x > 0.66 && bm.y < 0.52) continue;
+
+            // Quick ray-vertical-cylinder reject before calling getHeight!
+            vec2 oc = ro.xz - center;
+            float rdXZ2 = dot(rd.xz, rd.xz);
+            float tClosest = rdXZ2 > 0.0001 ? -dot(oc, rd.xz) / rdXZ2 : 0.0;
+            if (tClosest < -4.0 || tClosest > bestT + 4.0) continue;
+            vec2 dClosest = oc + rd.xz * max(0.0, tClosest);
+            if (dot(dClosest, dClosest) > 22.0) continue;
+
+            float gh = getHeight(center);
+            if (gh < 2.2 || gh > 48.0) continue;
+            float hScale = 0.85 + fract(rnd * 7.1) * 0.55;
+            float trunkH = 4.6 * hScale;
+            float trunkR = 0.58 * hScale;
+
+            // 1) Exact analytic trunk cylinder intersection
+            float a = rdXZ2;
+            float b = dot(oc, rd.xz);
+            float c = dot(oc, oc) - trunkR * trunkR;
+            float disc = b * b - a * c;
+            if (a > 0.0001 && disc >= 0.0) {
+              float tt = (-b - sqrt(disc)) / a;
+              if (tt > 0.2 && tt < bestT) {
+                float hitY = ro.y + rd.y * tt;
+                if (hitY >= gh - 0.5 && hitY <= gh + trunkH + 0.8) {
+                  vec3 hp = ro + rd * tt;
+                  vec3 nrm = normalize(vec3(hp.x - center.x, 0.0, hp.z - center.y));
+                  float barkN = hash21(vec2(floor(atan(nrm.z, nrm.x) * 4.0), floor((hitY - gh) * 2.4)));
+                  bestT = tt; found = true;
+                  treeCol = mix(vec3(0.30, 0.19, 0.11), vec3(0.43, 0.28, 0.16), barkN);
+                  shadeOut = clamp(0.42 + max(dot(nrm, sunDir), 0.0) * 0.68, 0.35, 1.15);
+                }
+              }
+            }
+
+            // 2) Exact analytic foliage lobes (3-tier pine OR sculpted 3-lobe oak!)
+            bool isPine = fract(rnd * 19.3) > 0.45;
+            float sAutumn = max(0.0, 1.0 - abs(uSeason - 2.0));
+            float sWinter = max(0.0, 1.0 - abs(uSeason - 3.0));
+            float sSpring = max(0.0, 1.0 - abs(uSeason - 0.0));
+
+            vec3 lobeC0, lobeC1, lobeC2;
+            float lobeR0, lobeR1, lobeR2;
+            if (isPine) {
+              lobeC0 = vec3(center.x, gh + trunkH + 0.6 * hScale, center.y); lobeR0 = 2.85 * hScale;
+              lobeC1 = vec3(center.x, gh + trunkH + 2.8 * hScale, center.y); lobeR1 = 2.15 * hScale;
+              lobeC2 = vec3(center.x, gh + trunkH + 4.7 * hScale, center.y); lobeR2 = 1.40 * hScale;
+            } else {
+              lobeC0 = vec3(center.x, gh + trunkH + 2.1 * hScale, center.y); lobeR0 = 2.45 * hScale;
+              lobeC1 = vec3(center.x + 1.25 * hScale, gh + trunkH + 1.3 * hScale, center.y + 0.65 * hScale); lobeR1 = 1.75 * hScale;
+              lobeC2 = vec3(center.x - 1.15 * hScale, gh + trunkH + 1.4 * hScale, center.y - 0.70 * hScale); lobeR2 = 1.80 * hScale;
+            }
+
+            for (int k = 0; k < 3; k++) {
+              vec3 lc = k == 0 ? lobeC0 : (k == 1 ? lobeC1 : lobeC2);
+              float lr = k == 0 ? lobeR0 : (k == 1 ? lobeR1 : lobeR2);
+              float ts = raySphere(ro, rd, lc, lr);
+              if (ts > 0.2 && ts < bestT) {
+                vec3 hp = ro + rd * ts;
+                vec3 nrm = normalize(hp - lc);
+                // Crisp micro-voxel shading quantization (looks finely voxelized with ZERO gaps!)
+                vec3 vq = floor((hp - vec3(center.x, gh, center.y)) / 0.35);
+                float leafN = hash21(vq.xz + cell + vq.y * 0.7);
+                vec3 baseLeaf = isPine ? vec3(0.11, 0.34, 0.14) : vec3(0.19, 0.46, 0.17);
+                baseLeaf = mix(baseLeaf, vec3(0.28, 0.56, 0.21) + vec3(0.26, 0.05, 0.14) * step(0.84, leafN), sSpring * 0.55);
+                baseLeaf = mix(baseLeaf, mix(vec3(0.76, 0.34, 0.09), vec3(0.60, 0.15, 0.10), leafN), sAutumn * (isPine ? 0.22 : 0.90));
+                if (sWinter > 0.2 && nrm.y > 0.35) {
+                  baseLeaf = mix(baseLeaf, vec3(0.93, 0.96, 1.0), sWinter * 0.88);
+                }
+                bestT = ts; found = true;
+                treeCol = baseLeaf;
+                shadeOut = clamp(0.38 + max(dot(nrm, sunDir), 0.0) * 0.74 + (leafN - 0.5) * 0.14, 0.32, 1.22);
+              }
+            }
+          }
+        }
+        return found;
+      }
+
+      // Exact analytic ray-box intersection for crisp 3D voxel airplane!
+      bool rayBox(vec3 ro, vec3 rd, vec3 bMin, vec3 bMax, out float tHit, out vec3 nrm) {
+        vec3 inv = 1.0 / (rd + vec3(0.00001));
+        vec3 t0 = (bMin - ro) * inv;
+        vec3 t1 = (bMax - ro) * inv;
+        vec3 tMin = min(t0, t1);
+        vec3 tMax = max(t0, t1);
+        float tNear = max(max(tMin.x, tMin.y), tMin.z);
+        float tFar  = min(min(tMax.x, tMax.y), tMax.z);
+        if (tNear > tFar || tFar < 0.0 || tNear < 0.2) return false;
+        tHit = tNear;
+        if (tNear == tMin.x) nrm = vec3(rd.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0);
+        else if (tNear == tMin.y) nrm = vec3(0.0, rd.y > 0.0 ? -1.0 : 1.0, 0.0);
+        else nrm = vec3(0.0, 0.0, rd.z > 0.0 ? -1.0 : 1.0);
+        return true;
+      }
+
+      // Render any of the 5 distinct 3D Voxel Airplane models!
+      bool tracePlaneModel(vec3 ro, vec3 rd, vec3 center, vec3 fwdP, vec3 upP, vec3 rightP, float pType, float propAng, float maxT, vec3 sunDir, out float bestT, out vec3 planeCol, out float shadeOut) {
+        vec3 lro = vec3(dot(ro - center, fwdP), dot(ro - center, upP), dot(ro - center, rightP));
+        vec3 lrd = vec3(dot(rd, fwdP), dot(rd, upP), dot(rd, rightP));
+        // Quick bounding sphere reject
+        vec3 oc = lro;
+        float b = dot(oc, lrd);
+        if (b * b - dot(oc, oc) + 110.0 < 0.0) return false;
+
+        bestT = maxT;
+        bool found = false;
+        float tH; vec3 nH;
+        float pSpin = abs(sin(propAng));
+
+        vec3 partsMin[9]; vec3 partsMax[9]; vec3 partsCol[9];
+        int count = 8;
+
+        if (pType < 0.5) {
+          // 0: Coucou Rouge (classic prop trainer)
+          partsMin[0] = vec3(-3.8, -0.75, -0.80); partsMax[0] = vec3( 3.2,  0.75,  0.80); partsCol[0] = vec3(0.95, 0.93, 0.87);
+          partsMin[1] = vec3( 3.2, -0.70, -0.76); partsMax[1] = vec3( 4.1,  0.70,  0.76); partsCol[1] = vec3(0.86, 0.17, 0.22);
+          partsMin[2] = vec3(-0.9,  0.65, -0.62); partsMax[2] = vec3( 1.6,  1.45,  0.62); partsCol[2] = vec3(0.18, 0.56, 0.82);
+          partsMin[3] = vec3(-0.8, -0.25, -6.20); partsMax[3] = vec3( 1.6,  0.22,  6.20); partsCol[3] = vec3(0.88, 0.18, 0.24);
+          partsMin[4] = vec3(-4.2,  0.15, -2.55); partsMax[4] = vec3(-2.7,  0.48,  2.55); partsCol[4] = vec3(0.88, 0.18, 0.24);
+          partsMin[5] = vec3(-4.3,  0.30, -0.24); partsMax[5] = vec3(-2.7,  2.35,  0.24); partsCol[5] = vec3(0.88, 0.18, 0.24);
+          partsMin[6] = vec3(-1.0, -1.35, -1.05); partsMax[6] = vec3( 1.4, -0.75,  1.05); partsCol[6] = vec3(0.20, 0.22, 0.26);
+          partsMin[7] = vec3( 4.1, -1.95 * (0.22 + 0.78 * pSpin), -0.18); partsMax[7] = vec3( 4.4, 1.95 * (0.22 + 0.78 * pSpin), 0.18); partsCol[7] = vec3(0.16, 0.17, 0.20);
+        } else if (pType < 1.5) {
+          // 1: Biplan Jaune (double-wing stunt plane!)
+          count = 9;
+          partsMin[0] = vec3(-3.6, -0.70, -0.75); partsMax[0] = vec3( 3.0,  0.70,  0.75); partsCol[0] = vec3(0.98, 0.80, 0.12);
+          partsMin[1] = vec3( 3.0, -0.68, -0.72); partsMax[1] = vec3( 3.9,  0.68,  0.72); partsCol[1] = vec3(0.14, 0.16, 0.20);
+          partsMin[2] = vec3(-1.1,  0.65, -0.58); partsMax[2] = vec3( 0.8,  1.25,  0.58); partsCol[2] = vec3(0.18, 0.56, 0.82);
+          partsMin[3] = vec3(-0.9, -0.55, -5.60); partsMax[3] = vec3( 1.3, -0.20,  5.60); partsCol[3] = vec3(0.98, 0.80, 0.12);
+          partsMin[4] = vec3(-0.6,  1.55, -5.80); partsMax[4] = vec3( 1.6,  1.88,  5.80); partsCol[4] = vec3(0.98, 0.80, 0.12); // upper wing
+          partsMin[5] = vec3(-4.0,  0.20, -2.30); partsMax[5] = vec3(-2.6,  0.50,  2.30); partsCol[5] = vec3(0.14, 0.16, 0.20);
+          partsMin[6] = vec3(-4.1,  0.35, -0.22); partsMax[6] = vec3(-2.6,  2.10,  0.22); partsCol[6] = vec3(0.98, 0.80, 0.12);
+          partsMin[7] = vec3( 3.9, -1.85 * (0.22 + 0.78 * pSpin), -0.18); partsMax[7] = vec3( 4.2, 1.85 * (0.22 + 0.78 * pSpin), 0.18); partsCol[7] = vec3(0.14, 0.16, 0.20);
+          partsMin[8] = vec3( 0.1, -0.20, -3.20); partsMax[8] = vec3( 0.5,  1.55,  3.20); partsCol[8] = vec3(0.28, 0.22, 0.16);
+        } else if (pType < 2.5) {
+          // 2: Chasseur Jet (sleek delta wings + twin tail + afterburner!)
+          partsMin[0] = vec3(-4.4, -0.58, -0.82); partsMax[0] = vec3( 3.6,  0.58,  0.82); partsCol[0] = vec3(0.46, 0.52, 0.60);
+          partsMin[1] = vec3( 3.6, -0.40, -0.52); partsMax[1] = vec3( 5.2,  0.35,  0.52); partsCol[1] = vec3(0.12, 0.54, 0.96);
+          partsMin[2] = vec3( 0.2,  0.52, -0.52); partsMax[2] = vec3( 2.4,  1.22,  0.52); partsCol[2] = vec3(0.12, 0.24, 0.36);
+          partsMin[3] = vec3(-2.6, -0.18, -5.80); partsMax[3] = vec3( 1.2,  0.16,  5.80); partsCol[3] = vec3(0.38, 0.44, 0.52);
+          partsMin[4] = vec3(-4.3,  0.20, -2.85); partsMax[4] = vec3(-2.8,  0.46,  2.85); partsCol[4] = vec3(0.12, 0.54, 0.96);
+          partsMin[5] = vec3(-4.5,  0.20, -1.05); partsMax[5] = vec3(-3.0,  2.45, -0.68); partsCol[5] = vec3(0.12, 0.54, 0.96);
+          partsMin[6] = vec3(-4.5,  0.20,  0.68); partsMax[6] = vec3(-3.0,  2.45,  1.05); partsCol[6] = vec3(0.12, 0.54, 0.96);
+          partsMin[7] = vec3(-5.3, -0.35, -0.45); partsMax[7] = vec3(-4.4,  0.35,  0.45); partsCol[7] = vec3(1.00, 0.56, 0.14); // jet glow
+        } else if (pType < 3.5) {
+          // 3: Hydravion Azur (wide high wings + twin sea floats!)
+          count = 9;
+          partsMin[0] = vec3(-4.0, -0.65, -0.90); partsMax[0] = vec3( 3.2,  0.90,  0.90); partsCol[0] = vec3(0.95, 0.97, 1.00);
+          partsMin[1] = vec3( 3.2, -0.58, -0.82); partsMax[1] = vec3( 4.1,  0.75,  0.82); partsCol[1] = vec3(0.12, 0.62, 0.88);
+          partsMin[2] = vec3(-0.6,  0.80, -0.78); partsMax[2] = vec3( 1.9,  1.52,  0.78); partsCol[2] = vec3(0.16, 0.36, 0.54);
+          partsMin[3] = vec3(-0.8,  1.20, -7.20); partsMax[3] = vec3( 1.6,  1.55,  7.20); partsCol[3] = vec3(0.14, 0.66, 0.92);
+          partsMin[4] = vec3(-4.4,  0.30, -2.80); partsMax[4] = vec3(-2.9,  0.62,  2.80); partsCol[4] = vec3(0.14, 0.66, 0.92);
+          partsMin[5] = vec3(-4.5,  0.45, -0.25); partsMax[5] = vec3(-2.9,  2.65,  0.25); partsCol[5] = vec3(0.14, 0.66, 0.92);
+          partsMin[6] = vec3(-2.0, -1.95, -2.05); partsMax[6] = vec3( 2.8, -1.35, -1.35); partsCol[6] = vec3(0.95, 0.97, 1.00); // left float
+          partsMin[7] = vec3(-2.0, -1.95,  1.35); partsMax[7] = vec3( 2.8, -1.35,  2.05); partsCol[7] = vec3(0.95, 0.97, 1.00); // right float
+          partsMin[8] = vec3( 4.1, -1.80 * (0.22 + 0.78 * pSpin), -0.18); partsMax[8] = vec3( 4.4, 1.80 * (0.22 + 0.78 * pSpin), 0.18); partsCol[8] = vec3(0.16, 0.17, 0.20);
+        } else {
+          // 4: Cargo Titan (heavy olive & sand transport with huge wings!)
+          count = 9;
+          partsMin[0] = vec3(-5.2, -1.25, -1.55); partsMax[0] = vec3( 4.4,  1.35,  1.55); partsCol[0] = vec3(0.36, 0.44, 0.30);
+          partsMin[1] = vec3( 4.4, -1.00, -1.35); partsMax[1] = vec3( 5.4,  0.90,  1.35); partsCol[1] = vec3(0.84, 0.74, 0.52);
+          partsMin[2] = vec3( 2.0,  1.05, -1.15); partsMax[2] = vec3( 3.9,  1.75,  1.15); partsCol[2] = vec3(0.18, 0.28, 0.36);
+          partsMin[3] = vec3(-1.4,  0.95, -8.80); partsMax[3] = vec3( 1.9,  1.45,  8.80); partsCol[3] = vec3(0.32, 0.40, 0.26);
+          partsMin[4] = vec3(-5.8,  0.95, -3.90); partsMax[4] = vec3(-3.8,  1.32,  3.90); partsCol[4] = vec3(0.84, 0.74, 0.52);
+          partsMin[5] = vec3(-5.9,  0.95, -0.35); partsMax[5] = vec3(-3.8,  3.85,  0.35); partsCol[5] = vec3(0.32, 0.40, 0.26);
+          partsMin[6] = vec3( 1.2,  0.25, -4.60); partsMax[6] = vec3( 2.6,  0.95, -3.70); partsCol[6] = vec3(0.22, 0.24, 0.26); // engine L
+          partsMin[7] = vec3( 1.2,  0.25,  3.70); partsMax[7] = vec3( 2.6,  0.95,  4.60); partsCol[7] = vec3(0.22, 0.24, 0.26); // engine R
+          partsMin[8] = vec3(-2.6, -1.70, -1.35); partsMax[8] = vec3( 2.0, -1.25,  1.35); partsCol[8] = vec3(0.22, 0.24, 0.26);
+        }
+
+        for (int i = 0; i < 9; i++) {
+          if (i >= count) break;
+          if (rayBox(lro, lrd, partsMin[i], partsMax[i], tH, nH) && tH < bestT) {
+            bestT = tH; found = true;
+            vec3 hp = lro + lrd * tH;
+            vec3 vq = floor(hp / 0.35);
+            float vVar = (hash21(vq.xy + vq.z) - 0.5) * 0.08;
+            vec3 wN = normalize(nH.x * fwdP + nH.y * upP + nH.z * rightP);
+            planeCol = partsCol[i] + vVar;
+            shadeOut = clamp(0.45 + max(dot(wN, sunDir), 0.0) * 0.72, 0.38, 1.20);
+          }
+        }
+        return found;
+      }
+
+      bool tracePlane(vec3 ro, vec3 rd, float maxT, vec3 sunDir, out float bestT, out vec3 planeCol, out float shadeOut) {
+        bool hitAny = tracePlaneModel(ro, rd, uPlanePos, uPlaneFwd, uPlaneUp, uPlaneRight, uPlaneType, uPropAngle, maxT, sunDir, bestT, planeCol, shadeOut);
+        float limitT = hitAny ? bestT : maxT;
+        for (int k = 0; k < 12; k++) {
+          if (uOtherType[k] < 0.0) continue;
+          float ot; vec3 oc; float os;
+          if (tracePlaneModel(ro, rd, uOtherPos[k], uOtherFwd[k], uOtherUp[k], uOtherRight[k], uOtherType[k], uTime * 28.0, limitT, sunDir, ot, oc, os)) {
+            hitAny = true; bestT = ot; limitT = ot; planeCol = oc; shadeOut = os;
+          }
+        }
+        return hitAny;
+      }
+
+      void main() {
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+
+        // Build clean 3D camera ray (yaw + pitch)
+        float cy = cos(uYaw), sy = sin(uYaw);
+        float cp = cos(uPitch), sp = sin(uPitch);
+        vec3 fwd   = vec3(cy * cp, sp, sy * cp);
+        vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
+        vec3 up    = cross(right, fwd);
+        vec3 rd    = normalize(fwd + right * (uv.x * 1.15) + up * (uv.y * 1.15));
+
+        vec3 sunDir, skyTop, fogCol;
+        float dayF, sunsetF, nightF;
+        getAtmosphere(uTimeOfDay, sunDir, skyTop, fogCol, dayF, sunsetF, nightF);
+
+        vec3 col = renderSky(rd, sunDir, skyTop, fogCol, sunsetF, nightF, false);
+
+        // Exact crisp original terrain raymarch + fine micro-voxel trees (zero terrain quality loss!)
+        float t = 0.25;
+        float dt = 0.85;
+        bool hit = false;
+        bool isTreeHit = false;
+        vec3 treeAlbedo = vec3(0.2);
+        float treeShade = 1.0;
+        vec3 hitPos = uCamPos;
+        vec3 lightDir = normalize(vec3(sunDir.x, max(0.18, sunDir.y), sunDir.z));
+
+        for (int i = 0; i < 64; i++) {
+          vec3 p = uCamPos + rd * t;
+          float h = getHeight(p.xz);
+          if (p.y < h) {
+            // 3-step binary refinement for crisp horizon silhouettes
+            float t0 = max(0.15, t - dt), t1 = t;
+            for (int j = 0; j < 3; j++) {
+              float tm = 0.5 * (t0 + t1);
+              vec3 pm = uCamPos + rd * tm;
+              if (pm.y < getHeight(pm.xz)) t1 = tm; else t0 = tm;
+            }
+            t = 0.5 * (t0 + t1);
+            hitPos = uCamPos + rd * t;
+            hit = true;
+            break;
+          }
+          dt = max(0.80, (p.y - h) * 0.52 + t * 0.026);
+          t += dt;
+          if (t > uMaxDist) break;
+        }
+
+        // Exact analytic micro-voxel trees (NEVER sliced, ZERO gaps, zero terrain slowdown!)
+        float treeT = uMaxDist;
+        if (traceTrees(uCamPos, rd, hit ? t : uMaxDist, lightDir, treeT, treeAlbedo, treeShade)) {
+          t = treeT;
+          hit = true;
+          isTreeHit = true;
+          hitPos = uCamPos + rd * t;
+        }
+
+        // Crisp 3D voxel airplane soaring over the infinite coastline!
+        float planeT = uMaxDist;
+        vec3 planeCol = vec3(0.9);
+        float planeShade = 1.0;
+        if (tracePlane(uCamPos, rd, hit ? t : uMaxDist, lightDir, planeT, planeCol, planeShade)) {
+          t = planeT;
+          hit = true;
+          isTreeHit = true;
+          treeAlbedo = planeCol;
+          treeShade = planeShade;
+          hitPos = uCamPos + rd * t;
+        }
+
+        // Check transparent water plane intersection (y = WATER_LEVEL)
+        float tWater = -1.0;
+        if (rd.y < -0.0005 && uCamPos.y > WATER_LEVEL) {
+          tWater = (WATER_LEVEL - uCamPos.y) / rd.y;
+        }
+        bool hitWater = (tWater > 0.0 && tWater < uMaxDist && (!hit || tWater < t));
+
+        if (hit) {
+          if (isTreeHit) {
+            float amb = mix(0.28, 0.45, dayF);
+            vec3 sunTint = mix(vec3(0.35, 0.44, 0.68), vec3(1.0, 0.96, 0.88), dayF);
+            col = treeAlbedo * (amb + sunTint * treeShade * 0.72);
+          } else {
+            vec3 nrm = getNormal(hitPos.xz, max(0.25, t * 0.004));
+            vec3 albedo = getBiomeColor(hitPos.xz, hitPos.y, nrm);
+            float diff = max(dot(nrm, normalize(vec3(sunDir.x, max(0.15, sunDir.y), sunDir.z))), 0.0);
+            float amb = mix(0.26, 0.44, dayF);
+            vec3 lit = mix(vec3(0.35, 0.44, 0.68), vec3(1.0, 0.96, 0.88), dayF) * diff * (0.65 + 0.35 * dayF);
+            lit = mix(lit, vec3(1.0, 0.65, 0.42) * diff, sunsetF * 0.45);
+            col = albedo * (amb + lit);
+          }
+        }
+
+        if (hitWater) {
+          vec3 wp = uCamPos + rd * tWater;
+          float waterDepth = hit ? max(0.0, t - tWater) : 60.0;
+          // Subtle animated wave normal + interactive GPU circular ripples!
+          float w1 = sin(wp.x * 0.22 + uTime * 1.9 + wp.z * 0.14);
+          float w2 = cos(wp.z * 0.19 - uTime * 1.6 + wp.x * 0.16);
+          float rBoost = 0.0;
+          for (int i = 0; i < 6; i++) {
+            vec4 rp = uRipples[i];
+            if (rp.w > 0.01) {
+              vec2 dVec = wp.xz - rp.xy;
+              float dist = length(dVec);
+              float ring = abs(dist - rp.z);
+              if (ring < 4.5) {
+                float wave = sin((dist - rp.z) * 1.8) * (1.0 - ring / 4.5) * rp.w;
+                vec2 dir = dist > 0.01 ? dVec / dist : vec2(1.0, 0.0);
+                w1 += dir.x * wave * 4.5;
+                w2 += dir.y * wave * 4.5;
+                rBoost += abs(wave) * 0.25;
+              }
+            }
+          }
+          // Attenuate wave tilt with distance so far water reflections stay silky and natural!
+          float wFade = 1.0 - smoothstep(35.0, 260.0, tWater);
+          vec3 wn = normalize(vec3(w1 * 0.042 * wFade, 1.0, w2 * 0.042 * wFade));
+
+          // Smooth sky reflection + soft sun/moon sheen (no magnified star/moon blobs!)
+          vec3 refl = renderSky(reflect(rd, wn), sunDir, skyTop, fogCol, sunsetF, nightF, true);
+          float fresnel = pow(1.0 - max(dot(-rd, wn), 0.0), 4.0);
+          float alpha = clamp(0.22 + (1.0 - exp(-waterDepth * 0.085)) * 0.72, 0.0, 0.90);
+          vec3 deepCol = mix(vec3(0.03, 0.12, 0.22), vec3(0.07, 0.38, 0.56), dayF);
+          vec3 waterCol = mix(deepCol, refl, 0.35 + fresnel * 0.55);
+
+          // Soft white shoreline foam + ripple glint
+          float foam = (1.0 - smoothstep(0.0, 2.2 + w1 * 0.4, waterDepth));
+          waterCol = mix(waterCol, vec3(0.92, 0.97, 1.0) * (0.35 + 0.65 * dayF), clamp(foam * 0.68 + rBoost * 0.55, 0.0, 0.85));
+
+          col = mix(col, waterCol, alpha);
+          t = tWater;
+        }
+
+        // Smooth atmospheric distance fog
+        if (hit || hitWater) {
+          float fog = smoothstep(uMaxDist * 0.22, uMaxDist * 0.98, t);
+          col = mix(col, fogCol, fog);
+        }
+
+        // Glowing 3D tracer bullets from twin wing-mounted machine guns!
+        float maxBulletT = (hit || hitWater) ? t : uMaxDist;
+        for (int i = 0; i < 8; i++) {
+          vec4 bl = uBullets[i];
+          if (bl.w < 0.5) continue;
+          vec3 toB = bl.xyz - uCamPos;
+          float proj = dot(toB, rd);
+          if (proj < 0.5 || proj > maxBulletT) continue;
+          vec3 closest = uCamPos + rd * proj;
+          float d = length(closest - bl.xyz);
+          if (d < 0.95) {
+            float glow = pow(1.0 - d / 0.95, 1.5);
+            col = mix(col, vec3(1.0, 0.88, 0.35), clamp(glow * 1.4, 0.0, 1.0));
+          }
+        }
+
+        // Soft underwater turquoise tint when diving below WATER_LEVEL
+        if (uUnderwater > 0.01) {
+          vec3 uwCol = mix(vec3(0.03, 0.16, 0.26), vec3(0.06, 0.36, 0.50), dayF);
+          col = mix(col, uwCol, clamp(uUnderwater * 0.62, 0.0, 0.68));
+        }
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(sh));
+        throw new Error('Shader compile failed');
+      }
+      return sh;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes       = gl.getUniformLocation(prog, 'uRes');
+    const uCamPos    = gl.getUniformLocation(prog, 'uCamPos');
+    const uYaw       = gl.getUniformLocation(prog, 'uYaw');
+    const uPitch     = gl.getUniformLocation(prog, 'uPitch');
+    const uTime      = gl.getUniformLocation(prog, 'uTime');
+    const uTimeOfDay  = gl.getUniformLocation(prog, 'uTimeOfDay');
+    const uSeason     = gl.getUniformLocation(prog, 'uSeason');
+    const uMaxDist    = gl.getUniformLocation(prog, 'uMaxDist');
+    const uUnderwater = gl.getUniformLocation(prog, 'uUnderwater');
+    const uRipples    = gl.getUniformLocation(prog, 'uRipples');
+    const uNoiseTex   = gl.getUniformLocation(prog, 'uNoiseTex');
+    const uPlanePos   = gl.getUniformLocation(prog, 'uPlanePos');
+    const uPlaneFwd   = gl.getUniformLocation(prog, 'uPlaneFwd');
+    const uPlaneUp    = gl.getUniformLocation(prog, 'uPlaneUp');
+    const uPlaneRight = gl.getUniformLocation(prog, 'uPlaneRight');
+    const uPropAngle  = gl.getUniformLocation(prog, 'uPropAngle');
+    const uPlaneType  = gl.getUniformLocation(prog, 'uPlaneType');
+    const uOtherPos   = gl.getUniformLocation(prog, 'uOtherPos');
+    const uOtherFwd   = gl.getUniformLocation(prog, 'uOtherFwd');
+    const uOtherUp    = gl.getUniformLocation(prog, 'uOtherUp');
+    const uOtherRight = gl.getUniformLocation(prog, 'uOtherRight');
+    const uOtherType  = gl.getUniformLocation(prog, 'uOtherType');
+    const uBullets    = gl.getUniformLocation(prog, 'uBullets');
+
+    // Wing-mounted tracer machine-gun bullet pool (8 active glowing bolts)
+    const bullets = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }));
+    const remoteBullets = [];
+    const bulletData = new Float32Array(32);
+    let bulletPtr = 0, fireTimer = 0, fireSide = 1;
+
+    // Airplane health, hit cooldown, explosion & respawn state
+    const MAX_HP = 100;
+    let planeHp = MAX_HP;
+    let hitCooldown = 0;
+    let respawnTimer = 0;
+    const hpWrap = document.getElementById('hp-wrap');
+    const hpFill = document.getElementById('hp-fill');
+    const hpLabel = document.getElementById('hp-label');
+    const boomFlash = document.getElementById('boom-flash');
+
+    function updateHpUI() {
+      const pct = Math.max(0, Math.min(100, (planeHp / MAX_HP) * 100));
+      hpFill.style.width = `${pct}%`;
+      hpFill.style.background = pct > 55 ? '#34d399' : (pct > 25 ? '#facc15' : '#fb7185');
+      hpLabel.textContent = planeHp > 0 ? `❤️ ${Math.round(planeHp)} / ${MAX_HP}` : '💥 Avion détruit !';
+    }
+    updateHpUI();
+
+    function damagePlane(amount, force = false) {
+      if (mode !== 'plane' || (!force && hitCooldown > 0) || respawnTimer > 0) return;
+      planeHp = Math.max(0, planeHp - amount);
+      hitCooldown = 0.85;
+      updateHpUI();
+      if (planeHp <= 0) {
+        respawnTimer = 1.45;
+        boomFlash.classList.add('show');
+        setTimeout(() => boomFlash.classList.remove('show'), 450);
+      }
+    }
+
+    const MAX_VISIBLE_OTHERS = 12; // 12 nearest other pilots + you = 13 planes in full 3D (WebGL1-safe on mobile/PC!)
+    const SPAWN_MIN_DIST = 45;
+    const SPAWN_MAX_DIST = 95;
+
+    function pickSmartSpawn() {
+      // If other pilots are online, spawn close enough to spot them immediately (45-95 m) facing them!
+      const list = Array.from(remotePilots.values());
+      const anchor = list.length > 0 ? list[Math.floor(Math.random() * list.length)] : { x: 0, z: 0 };
+      const ang = Math.random() * Math.PI * 2;
+      const dist = SPAWN_MIN_DIST + Math.random() * (SPAWN_MAX_DIST - SPAWN_MIN_DIST);
+      const sx = anchor.x + Math.cos(ang) * dist;
+      const sz = anchor.z + Math.sin(ang) * dist;
+      const sy = Math.max(0, getHeightJS(sx, sz)) + 40;
+      const faceYaw = Math.atan2(anchor.z - sz, anchor.x - sx);
+      return { x: sx, y: sy, z: sz, yaw: faceYaw };
+    }
+
+    function respawnPlane() {
+      const sp = pickSmartSpawn();
+      plane.x = sp.x; plane.y = sp.y; plane.z = sp.z; plane.yaw = sp.yaw;
+      plane.pitch = 0; plane.roll = 0; plane.speed = 36; plane.throttle = 0.65;
+      planeHp = MAX_HP; hitCooldown = 2.0; respawnTimer = 0;
+      updateHpUI();
+    }
+
+    // 5 playable voxel aircraft profiles (unique geometry + flight stats!)
+    const PLANE_SPECS = [
+      { name: 'Coucou Rouge',   maxSpd: 92,  rollRate: 1.9, pitchRate: 1.2, thrust: 74 },
+      { name: 'Biplan Jaune',   maxSpd: 78,  rollRate: 2.6, pitchRate: 1.6, thrust: 62 },
+      { name: 'Chasseur Jet',   maxSpd: 145, rollRate: 2.5, pitchRate: 1.5, thrust: 128 },
+      { name: 'Hydravion Azur', maxSpd: 82,  rollRate: 1.5, pitchRate: 1.0, thrust: 66 },
+      { name: 'Cargo Titan',    maxSpd: 70,  rollRate: 1.1, pitchRate: 0.8, thrust: 54 }
+    ];
+    let planeType = 0;
+
+    // Shared H24 Sky via Firebase Realtime Database (Spark free plan, europe-west1, zero external SDK!)
+    const FIREBASE_DB_URL = 'https://adilou-sky-default-rtdb.europe-west1.firebasedatabase.app';
+    const CALLSIGNS = ['Faucon', 'Aigle', 'Comète', 'Albatros', 'Colibri', 'Hirondelle', 'Éclair', 'Zéphyr', 'Phénix', 'Orion', 'Vega', 'Titan', 'Nova', 'Sirius', 'Mistral', 'Condor'];
+    const urlParams = new URLSearchParams(location.search);
+    const myDisplayName = (urlParams.get('name') || '').trim().replace(/[<>]/g, '').slice(0, 18);
+    const myCallIdx = Math.floor(Math.random() * CALLSIGNS.length);
+    const myCallNum = 10 + Math.floor(Math.random() * 89);
+    const myId = 'p_' + Math.random().toString(36).slice(2, 8);
+    function escHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function formatCallsign(idx, num, fallbackId, customName) {
+      if (customName && typeof customName === 'string' && customName.trim()) {
+        return escHtml(customName.trim().slice(0, 18));
+      }
+      const i = typeof idx === 'number' ? Math.abs(Math.floor(idx)) % CALLSIGNS.length : 0;
+      const n = typeof num === 'number' ? Math.floor(num) : (fallbackId ? fallbackId.slice(-2) : '01');
+      return `${CALLSIGNS[i]}-${n}`;
+    }
+    const labelsLayer = document.getElementById('labels-layer');
+    let netConnected = false, netSendTimer = 0, netPollTimer = 0, shotSeen = new Set();
+    let inFlightPut = false, inFlightPoll = false;
+    const remotePilots = new Map(); // id -> smoothed { x,y,z,yaw,pitch,roll, tx,ty,tz,tyaw,tpitch,troll, spd, type,cIdx,cNum,ts }
+
+    // Keep compat alias for existing shot/send checks
+    let wsConnected = false;
+    let ws = null;
+
+    async function fbPutPlane() {
+      if (!netConnected || inFlightPut) return;
+      inFlightPut = true;
+      try {
+        await fetch(`${FIREBASE_DB_URL}/sky/${myId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), z: +plane.z.toFixed(1),
+            yaw: +plane.yaw.toFixed(3), pitch: +plane.pitch.toFixed(3), roll: +plane.roll.toFixed(3),
+            spd: +plane.speed.toFixed(1),
+            type: planeType, cIdx: myCallIdx, cNum: myCallNum,
+            name: myDisplayName || formatCallsign(myCallIdx, myCallNum, myId),
+            ts: Date.now()
+          })
+        });
+      } catch {} finally { inFlightPut = false; }
+    }
+
+    async function fbSendShot(b) {
+      if (!netConnected) return;
+      try {
+        await fetch(`${FIREBASE_DB_URL}/shots/${myId}_${Date.now()}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: myId, x: +b.x.toFixed(1), y: +b.y.toFixed(1), z: +b.z.toFixed(1),
+            vx: +b.vx.toFixed(1), vy: +b.vy.toFixed(1), vz: +b.vz.toFixed(1), ts: Date.now()
+          })
+        });
+      } catch {}
+    }
+
+    async function fbPollSky() {
+      if (!netConnected || inFlightPoll) return;
+      inFlightPoll = true;
+      try {
+        const [skyRes, shotRes] = await Promise.all([
+          fetch(`${FIREBASE_DB_URL}/sky.json`),
+          fetch(`${FIREBASE_DB_URL}/shots.json`)
+        ]);
+        const now = Date.now();
+        if (skyRes.ok) {
+          const sky = await skyRes.json();
+          if (sky && typeof sky === 'object') {
+            for (const [rid, rp] of Object.entries(sky)) {
+              if (rid === myId || !rp || typeof rp.x !== 'number') continue;
+              if (now - (rp.ts || 0) > 8000) {
+                remotePilots.delete(rid);
+                continue;
+              }
+              const prev = remotePilots.get(rid);
+              if (prev) {
+                prev.tx = rp.x; prev.ty = rp.y; prev.tz = rp.z;
+                prev.tyaw = rp.yaw; prev.tpitch = rp.pitch; prev.troll = rp.roll;
+                prev.spd = typeof rp.spd === 'number' ? rp.spd : prev.spd;
+                prev.type = rp.type; prev.cIdx = rp.cIdx; prev.cNum = rp.cNum;
+                prev.name = typeof rp.name === 'string' ? rp.name : '';
+                prev.ts = performance.now();
+              } else {
+                remotePilots.set(rid, {
+                  id: rid,
+                  x: rp.x, y: rp.y, z: rp.z, yaw: rp.yaw, pitch: rp.pitch, roll: rp.roll,
+                  tx: rp.x, ty: rp.y, tz: rp.z, tyaw: rp.yaw, tpitch: rp.pitch, troll: rp.roll,
+                  spd: typeof rp.spd === 'number' ? rp.spd : 36,
+                  type: rp.type, cIdx: rp.cIdx, cNum: rp.cNum,
+                  name: typeof rp.name === 'string' ? rp.name : '',
+                  ts: performance.now()
+                });
+              }
+            }
+          }
+        }
+        if (shotRes.ok) {
+          const shots = await shotRes.json();
+          if (shots && typeof shots === 'object') {
+            for (const [sid, sh] of Object.entries(shots)) {
+              if (!sh || sh.id === myId || shotSeen.has(sid)) continue;
+              if (now - (sh.ts || 0) > 3000) {
+                fetch(`${FIREBASE_DB_URL}/shots/${sid}.json`, { method: 'DELETE' }).catch(() => {});
+                continue;
+              }
+              shotSeen.add(sid);
+              if (shotSeen.size > 60) shotSeen = new Set([...shotSeen].slice(-30));
+              remoteBullets.push({ x: sh.x, y: sh.y, z: sh.z, vx: sh.vx, vy: sh.vy, vz: sh.vz, life: 1.5 });
+              if (remoteBullets.length > 24) remoteBullets.shift();
+            }
+          }
+        }
+      } catch {} finally { inFlightPoll = false; }
+    }
+
+    function leaveSky() {
+      if (netConnected) {
+        netConnected = false; wsConnected = false;
+        fetch(`${FIREBASE_DB_URL}/sky/${myId}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
+      }
+    }
+
+    function connectSkyAuto() {
+      const pill = document.getElementById('btn-online');
+      netConnected = true; wsConnected = true;
+      pill.textContent = '🟡 Connexion…';
+      fbPutPlane();
+      fbPollSky().then(() => {
+        pill.textContent = `🟢 En ligne (${1 + remotePilots.size})`;
+        // Smart spawn near an active online pilot when joining!
+        if (remotePilots.size > 0 && mode === 'plane') respawnPlane();
+      }).catch(() => {
+        pill.textContent = '⚠️ Hors-ligne';
+      });
+    }
+
+    window.addEventListener('beforeunload', leaveSky);
+    window.addEventListener('pagehide', leaveSky);
+
+    document.getElementById('btn-back-adilou').addEventListener('click', e => {
+      e.stopPropagation();
+      leaveSky();
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'adilou-sky-close' }, '*');
+      } else {
+        history.back();
+      }
+    });
+    document.getElementById('sel-plane').addEventListener('change', e => {
+      planeType = parseInt(e.target.value, 10) || 0;
+      e.target.blur();
+    });
+    // Auto-join the shared sky immediately (no Solo mode!)
+    connectSkyAuto();
+
+    // Build shared 256x256 deterministic noise table used by BOTH GPU & CPU!
+    const NOISE_SIZE = 256;
+    const noiseBytes = new Uint8Array(NOISE_SIZE * NOISE_SIZE * 4);
+    const noiseTable = new Float32Array(NOISE_SIZE * NOISE_SIZE);
+    let seed = 133742;
+    for (let i = 0; i < NOISE_SIZE * NOISE_SIZE; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const b = (seed >>> 24) & 255;
+      noiseTable[i] = b / 255.0;
+      const o = i * 4;
+      noiseBytes[o] = b; noiseBytes[o + 1] = b; noiseBytes[o + 2] = b; noiseBytes[o + 3] = 255;
+    }
+    const noiseTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, noiseTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NOISE_SIZE, NOISE_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseBytes);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.uniform1i(uNoiseTex, 0);
+
+    // Interactive GPU ripple pool (max 6 expanding rings)
+    const ripples = Array.from({ length: 6 }, () => ({ x: 0, z: 0, r: 0, w: 0 }));
+    const rippleData = new Float32Array(24);
+    let ripplePtr = 0, rippleTimer = 0;
+    function spawnRipple(wx, wz, strength = 1.0) {
+      ripples[ripplePtr] = { x: wx, z: wz, r: 0.4, w: Math.min(1.5, strength) };
+      ripplePtr = (ripplePtr + 1) % 6;
+    }
+
+    // 100.000% BIT-EXACT match with GPU texture2D(uNoiseTex, (p + 0.5) / 256.0).r!
+    function hash21(px, py) {
+      const ix = ((Math.floor(px) & 255) + 256) & 255;
+      const iy = ((Math.floor(py) & 255) + 256) & 255;
+      return noiseTable[(iy << 8) | ix];
+    }
+    function noiseJS(px, py) {
+      const ix = Math.floor(px), iy = Math.floor(py);
+      const fx = px - ix, fy = py - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hash21(ix, iy), b = hash21(ix + 1, iy), c = hash21(ix, iy + 1), d = hash21(ix + 1, iy + 1);
+      return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+    }
+    function fbm4JS(px, py) {
+      let v = 0, a = 0.52, x = px, y = py;
+      for (let i = 0; i < 4; i++) {
+        v += a * noiseJS(x, y);
+        // GLSL mat2(0.80, -0.60, 0.60, 0.80) is COLUMN-MAJOR!
+        const nx = (0.80 * x + 0.60 * y) * 2.04 + 17.1;
+        const ny = (-0.60 * x + 0.80 * y) * 2.04 + 31.7;
+        x = nx; y = ny; a *= 0.48;
+      }
+      return v;
+    }
+    function getHeightJS(x, z) {
+      const n = fbm4JS(x * 0.0055, z * 0.0055);
+      const base = (n - 0.38) * 62.0;
+      const mf = Math.max(0, Math.min(1, (n - 0.54) / 0.30));
+      const mfs = mf * mf * (3 - 2 * mf);
+      return base + mfs * mfs * 92.0;
+    }
+    function getBiomeName(x, z) {
+      const temp = noiseJS(x * 0.0014 + 4.2, z * 0.0014 + 8.7) * 0.72 + noiseJS(x * 0.0031 + 1.3, z * 0.0031 + 5.4) * 0.28;
+      const moist = noiseJS(x * 0.0012 + 21.4, z * 0.0012 - 11.3) * 0.72 + noiseJS(x * 0.0029 + 7.1, z * 0.0029 - 3.2) * 0.28;
+      const volc = noiseJS(x * 0.0022 + 9.1, z * 0.0022 + 2.7);
+      const h = getHeightJS(x, z);
+      if (volc > 0.78 && h > 16) return 'Terres volcaniques';
+      if (h > 48) return 'Sommet enneigé';
+      if (temp > 0.68 && moist < 0.48) return 'Désert infini';
+      if (temp > 0.58 && moist < 0.54) return 'Canyon ocre';
+      if (temp < 0.28 && moist > 0.35) return 'Toundra boréale';
+      if (moist > 0.58) return 'Forêt émeraude';
+      return 'Prairie infinie';
+    }
+
+    // Fixed crisp quality presets (ZERO auto-resize flickering!)
+    const DRS_MODES = [
+      { label: 'Équilibrée', scale: 0.72 },
+      { label: 'Ultra Net',  scale: 1.00 },
+      { label: 'Éco Mobile', scale: 0.52 }
+    ];
+    let drsIdx = 0;
+    let renderScale = DRS_MODES[drsIdx].scale;
+
+    function resize() {
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const w = Math.max(320, Math.round(window.innerWidth * dpr * renderScale));
+      const h = Math.max(180, Math.round(window.innerHeight * dpr * renderScale));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        gl.viewport(0, 0, w, h);
+      }
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Modes: 'plane' (3rd-person propeller sim!), 'drone' (free fly), 'walk' (on foot)
+    let mode = 'plane';
+    const player = { x: 0, y: 26, z: 0, vy: 0, yaw: 0.4, pitch: -0.06, fly: true, onGround: false };
+    const plane = {
+      x: 0, y: 38, z: 0,
+      yaw: 0.4, pitch: 0.0, roll: 0.0,
+      throttle: 0.65, speed: 34, propAngle: 0
+    };
+    const chaseCam = { x: -18, y: 42, z: -8 };
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === ' ' || k === 'arrowup' || k === 'arrowdown' || k === 'arrowleft' || k === 'arrowright') e.preventDefault();
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    document.querySelectorAll('.tbtn').forEach(btn => {
+      const k = btn.dataset.key;
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; });
+      const off = e => { e.preventDefault(); keys[k] = false; };
+      btn.addEventListener('pointerup', off);
+      btn.addEventListener('pointercancel', off);
+      btn.addEventListener('pointerleave', off);
+    });
+
+    let dragging = false, lx = 0, ly = 0;
+    let touchFiring = false;
+    const activeTouchIds = new Set();
+
+    // Gyroscope (DeviceOrientationEvent) steering for smartphones & tablets
+    let gyroEnabled = false, gyroBaseBeta = null, gyroBaseGamma = null;
+    let gyroRoll = 0, gyroPitch = 0;
+    const btnGyro = document.getElementById('btn-gyro');
+
+    function handleDeviceOrientation(e) {
+      if (!gyroEnabled || e.beta === null || e.gamma === null) return;
+      const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+        ? screen.orientation.angle
+        : (typeof window.orientation === 'number' ? window.orientation : 0);
+      // Map screen tilt consistently for portrait and landscape holding
+      let rawRoll = e.gamma, rawPitch = e.beta;
+      if (angle === 90) { rawRoll = e.beta; rawPitch = -e.gamma; }
+      else if (angle === -90 || angle === 270) { rawRoll = -e.beta; rawPitch = e.gamma; }
+      else if (angle === 180) { rawRoll = -e.gamma; rawPitch = -e.beta; }
+
+      // Calibrate current comfortable holding angle on the first event
+      if (gyroBaseBeta === null || gyroBaseGamma === null) {
+        gyroBaseBeta = rawPitch;
+        gyroBaseGamma = rawRoll;
+      }
+      const dRoll = rawRoll - gyroBaseGamma;
+      const dPitch = rawPitch - gyroBaseBeta;
+      const dead = 3.5; // degrees deadzone against micro-shake
+      const norm = (val, maxDeg) => {
+        if (Math.abs(val) < dead) return 0;
+        const s = val > 0 ? val - dead : val + dead;
+        return Math.max(-1, Math.min(1, s / maxDeg));
+      };
+      // Smooth low-pass filter
+      gyroRoll  = gyroRoll  * 0.72 + norm(dRoll, 26) * 0.28;
+      gyroPitch = gyroPitch * 0.72 + norm(dPitch, 22) * 0.28;
+    }
+
+    btnGyro.addEventListener('click', async e => {
+      e.stopPropagation();
+      if (gyroEnabled) {
+        gyroEnabled = false; gyroRoll = 0; gyroPitch = 0;
+        gyroBaseBeta = null; gyroBaseGamma = null;
+        window.removeEventListener('deviceorientation', handleDeviceOrientation);
+        btnGyro.textContent = '📱 Gyro : OFF';
+        return;
+      }
+      if (typeof DeviceOrientationEvent === 'undefined') {
+        btnGyro.textContent = '📱 Gyro indispo';
+        return;
+      }
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const res = await DeviceOrientationEvent.requestPermission();
+          if (res !== 'granted') { btnGyro.textContent = '📱 Gyro refusé'; return; }
+        }
+        gyroEnabled = true; gyroBaseBeta = null; gyroBaseGamma = null;
+        gyroRoll = 0; gyroPitch = 0;
+        window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+        btnGyro.textContent = '📱 Gyro : ON';
+      } catch {
+        btnGyro.textContent = '📱 Gyro indispo';
+      }
+    });
+    canvas.addEventListener('click', () => {
+      if (mode !== 'plane' && !dragging && document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+        try { const p = canvas.requestPointerLock(); if (p?.catch) p.catch(() => {}); } catch {}
+      }
+    });
+    document.addEventListener('mousemove', e => {
+      if (document.pointerLockElement === canvas && mode !== 'plane') {
+        player.yaw += e.movementX * 0.0026;
+        player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - e.movementY * 0.0024));
+      }
+    });
+    canvas.addEventListener('pointerdown', e => {
+      if (document.pointerLockElement === canvas) return;
+      if (e.pointerType === 'touch') {
+        activeTouchIds.add(e.pointerId);
+        touchFiring = true; // Appuyer sur l'écran = tirer !
+        // If gyroscope is active, don't jerk the plane with drag on tap
+        if (gyroEnabled && mode === 'plane') return;
+      }
+      dragging = true; lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      if (mode === 'plane') {
+        if (e.pointerType === 'touch' && gyroEnabled) return;
+        plane.roll = Math.max(-1.05, Math.min(1.05, plane.roll + (e.clientX - lx) * 0.006));
+        plane.pitch = Math.max(-0.78, Math.min(0.78, plane.pitch - (e.clientY - ly) * 0.005));
+      } else {
+        player.yaw += (e.clientX - lx) * 0.0045;
+        player.pitch = Math.max(-1.15, Math.min(1.15, player.pitch - (e.clientY - ly) * 0.004));
+      }
+      lx = e.clientX; ly = e.clientY;
+    });
+    const endPointer = e => {
+      if (e && e.pointerType === 'touch') {
+        activeTouchIds.delete(e.pointerId);
+        if (activeTouchIds.size === 0) touchFiring = false;
+      }
+      dragging = false;
+    };
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+
+    document.getElementById('xhair').classList.add('drone');
+    function syncModeUI() {
+      const btn = document.getElementById('btn-mode');
+      const help = document.getElementById('help-label');
+      if (mode === 'plane') {
+        btn.textContent = 'Mode : ✈️ Avion';
+        help.textContent = 'A/Q/◀ ▶ incliner & tourner · ▲/▼ tangage · Z/W/Shift gaz + · S gaz - · Espace mitraillette';
+      } else if (mode === 'drone') {
+        btn.textContent = 'Mode : Drone';
+        help.textContent = 'ZQSD/Flèches · Shift rapide · Espace monter · C/Ctrl descendre';
+      } else {
+        btn.textContent = 'Mode : Marche';
+        help.textContent = 'ZQSD/Flèches · Shift courir · Espace sauter · Souris/glisser';
+      }
+      player.fly = (mode === 'drone');
+      hpWrap.classList.toggle('hidden', mode !== 'plane');
+      document.getElementById('xhair').classList.toggle('drone', mode !== 'walk');
+    }
+    syncModeUI();
+    document.getElementById('btn-mode').addEventListener('click', e => {
+      e.stopPropagation();
+      mode = mode === 'plane' ? 'walk' : (mode === 'walk' ? 'drone' : 'plane');
+      if (mode === 'plane') {
+        plane.x = player.x; plane.z = player.z;
+        plane.y = Math.max(player.y + 8, Math.max(0, getHeightJS(player.x, player.z)) + 28);
+        plane.yaw = player.yaw; plane.pitch = 0; plane.roll = 0;
+        plane.speed = 34; plane.throttle = 0.65;
+        planeHp = MAX_HP; hitCooldown = 1.5; respawnTimer = 0; updateHpUI();
+      }
+      syncModeUI();
+    });
+    document.getElementById('btn-drs').addEventListener('click', e => {
+      e.stopPropagation();
+      drsIdx = (drsIdx + 1) % DRS_MODES.length;
+      renderScale = DRS_MODES[drsIdx].scale;
+      e.currentTarget.textContent = `Qualité : ${DRS_MODES[drsIdx].label}`;
+      resize();
+    });
+
+    let seasonIdx = 0;
+    let seasonVal = 0;
+    const SEASONS = [
+      { label: '🌸 Printemps', val: 0.0 },
+      { label: '☀️ Été',       val: 1.0 },
+      { label: '🍂 Automne',   val: 2.0 },
+      { label: '❄️ Hiver',     val: 3.0 }
+    ];
+    document.getElementById('btn-season').addEventListener('click', e => {
+      e.stopPropagation();
+      seasonIdx = (seasonIdx + 1) % SEASONS.length;
+      seasonVal = SEASONS[seasonIdx].val;
+      e.currentTarget.textContent = SEASONS[seasonIdx].label;
+    });
+
+    let timeOfDay = 0.22, timeAuto = true, timeIdx = 0;
+    const TIMES = [
+      { label: '☀️ Jour',    val: 0.22, auto: true  },
+      { label: '🌅 Coucher', val: 0.49, auto: false },
+      { label: '🌙 Nuit',    val: 0.75, auto: false },
+      { label: '🌄 Aube',    val: 0.03, auto: false }
+    ];
+    document.getElementById('btn-time').addEventListener('click', e => {
+      e.stopPropagation();
+      timeIdx = (timeIdx + 1) % TIMES.length;
+      timeOfDay = TIMES[timeIdx].val;
+      timeAuto = TIMES[timeIdx].auto;
+      e.currentTarget.textContent = TIMES[timeIdx].label;
+    });
+
+    let last = performance.now(), frames = 0, fpsTimer = 0;
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (timeAuto) timeOfDay = (timeOfDay + dt * 0.008) % 1;
+
+      function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
+      function cross3(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+
+      let camX = player.x, camY = player.y, camZ = player.z, camYaw = player.yaw, camPitch = player.pitch;
+      let pFwd = [1, 0, 0], pUp = [0, 1, 0], pRight = [0, 0, 1];
+      let underwater = 0.0;
+
+      if (hitCooldown > 0) hitCooldown -= dt;
+      if (respawnTimer > 0) {
+        respawnTimer -= dt;
+        if (respawnTimer <= 0) respawnPlane();
+      }
+
+      if (mode === 'plane' && respawnTimer <= 0) {
+        // Real propeller airplane aerodynamics!
+        if (keys['z'] || keys['w'] || keys['shift']) plane.throttle = Math.min(1, plane.throttle + dt * 0.55);
+        if (keys['s'] || keys['c']) plane.throttle = Math.max(0.15, plane.throttle - dt * 0.55);
+
+        const rollIn = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['q'] || keys['arrowleft'] ? 1 : 0);
+        const pitchIn = (keys['arrowup'] || keys['e'] ? 1 : 0) - (keys['arrowdown'] ? 1 : 0);
+
+        const pSpec = PLANE_SPECS[planeType] || PLANE_SPECS[0];
+        if (gyroEnabled && rollIn === 0 && pitchIn === 0) {
+          // Direct intuitive tilt-to-attitude when gyroscope is ON!
+          const targetRoll = gyroRoll * 1.08;
+          const targetPitch = -gyroPitch * 0.78;
+          plane.roll += (targetRoll - plane.roll) * Math.min(1, dt * 6.5);
+          plane.pitch += (targetPitch - plane.pitch) * Math.min(1, dt * 6.5);
+        } else {
+          if (rollIn !== 0) plane.roll = Math.max(-1.12, Math.min(1.12, plane.roll + rollIn * dt * pSpec.rollRate));
+          else plane.roll *= Math.pow(0.18, dt); // natural dihedral stability!
+
+          if (pitchIn !== 0) plane.pitch = Math.max(-0.82, Math.min(0.82, plane.pitch + pitchIn * dt * pSpec.pitchRate));
+          else plane.pitch *= Math.pow(0.45, dt);
+        }
+
+        // Banking naturally turns the airplane (coordinated flight!)
+        const turnRate = Math.sin(plane.roll) * (0.9 + 0.5 * (plane.speed / 60));
+        plane.yaw += turnRate * dt;
+
+        // Thrust, quadratic drag & climb/dive energy exchange!
+        const targetThrust = 16 + plane.throttle * pSpec.thrust;
+        const accel = (targetThrust - plane.speed) * 0.85 - Math.sin(plane.pitch) * 18.0;
+        plane.speed = Math.max(12, Math.min(pSpec.maxSpd, plane.speed + accel * dt));
+        plane.propAngle += dt * (10 + plane.throttle * 42);
+
+        // Build exact orthonormal plane basis (matches shader tracePlane!)
+        const cp = Math.cos(plane.pitch), sp = Math.sin(plane.pitch);
+        const cy = Math.cos(plane.yaw), sy = Math.sin(plane.yaw);
+        pFwd = norm3([cy * cp, sp, sy * cp]);
+        const worldRight = norm3(cross3(pFwd, [0, 1, 0]));
+        const baseUp = cross3(worldRight, pFwd);
+        const cr = Math.cos(plane.roll), sr = Math.sin(plane.roll);
+        pUp = norm3([
+          baseUp[0] * cr + worldRight[0] * sr,
+          baseUp[1] * cr + worldRight[1] * sr,
+          baseUp[2] * cr + worldRight[2] * sr
+        ]);
+        pRight = norm3(cross3(pFwd, pUp));
+
+        // Integrate velocity + gentle stall sink below 19 m/s
+        const stallSink = Math.max(0, 19 - plane.speed) * 0.45;
+        plane.x += pFwd[0] * plane.speed * dt;
+        plane.y += pFwd[1] * plane.speed * dt - stallSink * dt;
+        plane.z += pFwd[2] * plane.speed * dt;
+
+        // Twin wing-mounted tracer machine gun on Spacebar or touch screen press!
+        fireTimer -= dt;
+        if ((keys[' '] || touchFiring) && fireTimer <= 0) {
+          fireTimer = 0.072; // ~14 rounds/sec
+          fireSide = -fireSide;
+          const b = bullets[bulletPtr];
+          bulletPtr = (bulletPtr + 1) % 8;
+          const muzzleOff = fireSide * 3.1;
+          b.x = plane.x + pFwd[0] * 3.2 + pRight[0] * muzzleOff;
+          b.y = plane.y + pFwd[1] * 3.2 + pRight[1] * muzzleOff - 0.15;
+          b.z = plane.z + pFwd[2] * 3.2 + pRight[2] * muzzleOff;
+          const bSpd = plane.speed + 165;
+          b.vx = pFwd[0] * bSpd;
+          b.vy = pFwd[1] * bSpd;
+          b.vz = pFwd[2] * bSpd;
+          b.life = 1.6;
+          if (netConnected) fbSendShot(b);
+        }
+
+        // Ground / water impact damage + bounce recovery!
+        const minPlaneY = Math.max(0.0, getHeightJS(plane.x, plane.z)) + 3.2;
+        if (plane.y < minPlaneY) {
+          plane.y = minPlaneY;
+          plane.pitch = Math.max(0.06, plane.pitch);
+          damagePlane(25 + Math.round((plane.speed / 120) * 20));
+          if (getHeightJS(plane.x, plane.z) < 0.0) spawnRipple(plane.x, plane.z, 1.3);
+        }
+
+        // Silky lagged 3rd-person chase camera behind & slightly above tail fin!
+        const distBack = 21.5 + (plane.speed / 96) * 5.0;
+        const tCamX = plane.x - pFwd[0] * distBack;
+        const tCamY = Math.max(getHeightJS(plane.x - pFwd[0] * distBack, plane.z - pFwd[2] * distBack) + 2.8, plane.y - pFwd[1] * distBack + 6.8);
+        const tCamZ = plane.z - pFwd[2] * distBack;
+        const follow = Math.min(1, dt * 8.5);
+        chaseCam.x += (tCamX - chaseCam.x) * follow;
+        chaseCam.y += (tCamY - chaseCam.y) * follow;
+        chaseCam.z += (tCamZ - chaseCam.z) * follow;
+
+        camX = chaseCam.x; camY = chaseCam.y; camZ = chaseCam.z;
+        const lookDx = (plane.x + pFwd[0] * 12) - camX;
+        const lookDy = (plane.y + pFwd[1] * 12 - 1.2) - camY;
+        const lookDz = (plane.z + pFwd[2] * 12) - camZ;
+        camYaw = Math.atan2(lookDz, lookDx);
+        camPitch = Math.atan2(lookDy, Math.hypot(lookDx, lookDz));
+        player.x = plane.x; player.y = plane.y; player.z = plane.z; player.yaw = plane.yaw;
+      } else {
+        if (keys['arrowleft'] && !keys['a'] && !keys['q']) player.yaw -= dt * 1.8;
+        if (keys['arrowright'] && !keys['d']) player.yaw += dt * 1.8;
+        let fwd = 0, str = 0;
+        if (keys['w'] || keys['z'] || keys['arrowup']) fwd += 1;
+        if (keys['s'] || keys['arrowdown']) fwd -= 1;
+        if (keys['d']) str += 1;
+        if (keys['a'] || keys['q']) str -= 1;
+
+        const spd = (keys['shift'] ? 72 : 28) * (player.fly ? 1.35 : 0.45);
+        const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+        if (fwd !== 0 || str !== 0) {
+          const l = Math.hypot(fwd, str) || 1;
+          fwd /= l; str /= l;
+          player.x += (cy * fwd - sy * str) * spd * dt;
+          player.z += (sy * fwd + cy * str) * spd * dt;
+        }
+
+        const hC = getHeightJS(player.x, player.z);
+        const terrainY = Math.max(
+          hC,
+          getHeightJS(player.x + 1.4, player.z),
+          getHeightJS(player.x - 1.4, player.z),
+          getHeightJS(player.x, player.z + 1.4),
+          getHeightJS(player.x, player.z - 1.4)
+        );
+        const onWater = hC < 0.0;
+        const surfaceY = Math.max(terrainY, 0.0);
+        const groundY = surfaceY + 2.1;
+        const moving = fwd !== 0 || str !== 0;
+
+        if (player.fly) {
+          if (keys[' ']) player.y += 38 * dt;
+          if (keys['c'] || keys['control']) player.y -= 38 * dt;
+          player.y = Math.max(groundY, player.y);
+        } else {
+          if (keys[' '] && player.onGround) {
+            player.vy = 11.2; player.onGround = false;
+            if (onWater) spawnRipple(player.x, player.z, 1.35);
+          }
+          player.vy -= 26 * dt;
+          player.y += player.vy * dt;
+          if (player.y <= groundY) {
+            if (!player.onGround && onWater) spawnRipple(player.x, player.z, 1.45);
+            player.y = groundY; player.vy = 0; player.onGround = true;
+          }
+          if (moving && onWater && player.onGround) {
+            rippleTimer -= dt;
+            if (rippleTimer <= 0) { spawnRipple(player.x, player.z, 0.85); rippleTimer = 0.28; }
+          }
+        }
+        camX = player.x; camY = player.y; camZ = player.z; camYaw = player.yaw; camPitch = player.pitch;
+      }
+
+      // Update expanding GPU water ripples
+      for (let i = 0; i < 6; i++) {
+        const rp = ripples[i];
+        if (rp.w > 0.01) {
+          rp.r += 14 * dt;
+          rp.w *= Math.pow(0.28, dt);
+          if (rp.w < 0.02) rp.w = 0;
+        }
+        rippleData[i * 4]     = rp.x;
+        rippleData[i * 4 + 1] = rp.z;
+        rippleData[i * 4 + 2] = rp.r;
+        rippleData[i * 4 + 3] = rp.w;
+      }
+
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform3f(uCamPos, camX, camY, camZ);
+      gl.uniform1f(uYaw, camYaw);
+      gl.uniform1f(uPitch, camPitch);
+      gl.uniform1f(uTime, now * 0.001);
+      gl.uniform1f(uTimeOfDay, timeOfDay);
+      gl.uniform1f(uSeason, seasonVal);
+      gl.uniform1f(uMaxDist, 420.0);
+      gl.uniform1f(uUnderwater, underwater);
+      gl.uniform4fv(uRipples, rippleData);
+      // Sync my plane state & poll other online pilots via Firebase RTDB (~10 Hz, non-overlapping!)
+      if (netConnected) {
+        netSendTimer -= dt;
+        if (netSendTimer <= 0) {
+          netSendTimer = 0.10;
+          fbPutPlane();
+        }
+        netPollTimer -= dt;
+        if (netPollTimer <= 0) {
+          netPollTimer = 0.11;
+          fbPollSky();
+        }
+      }
+
+      // Pack up to 12 NEAREST remote pilots with 60 FPS dead-reckoning + smooth interpolation!
+      const oPos = new Float32Array(MAX_VISIBLE_OTHERS * 3);
+      const oFwd = new Float32Array(MAX_VISIBLE_OTHERS * 3);
+      const oUp = new Float32Array(MAX_VISIBLE_OTHERS * 3);
+      const oRight = new Float32Array(MAX_VISIBLE_OTHERS * 3);
+      const oType = new Float32Array(MAX_VISIBLE_OTHERS).fill(-1);
+      const nowMs = performance.now();
+      const activeList = [];
+      const lerpAng = (a, b, t) => {
+        let d = b - a;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return a + d * t;
+      };
+      for (const [rid, rp] of remotePilots.entries()) {
+        if (nowMs - rp.ts > 5000) { remotePilots.delete(rid); continue; }
+        // Advance target smoothly forward (dead reckoning between network packets!)
+        const tSpd = rp.spd || 0;
+        const tcp = Math.cos(rp.tpitch), tsp = Math.sin(rp.tpitch);
+        rp.tx += Math.cos(rp.tyaw) * tcp * tSpd * dt;
+        rp.ty += tsp * tSpd * dt;
+        rp.tz += Math.sin(rp.tyaw) * tcp * tSpd * dt;
+        // Blend visual pose smoothly toward predicted target
+        const sm = Math.min(1, dt * 11.0);
+        rp.x += (rp.tx - rp.x) * sm;
+        rp.y += (rp.ty - rp.y) * sm;
+        rp.z += (rp.tz - rp.z) * sm;
+        rp.yaw   = lerpAng(rp.yaw, rp.tyaw, sm);
+        rp.pitch = lerpAng(rp.pitch, rp.tpitch, sm);
+        rp.roll  = lerpAng(rp.roll, rp.troll, sm);
+        // Immediate mid-air explosion if two airplanes collide!
+        if (mode === 'plane' && respawnTimer <= 0 && hitCooldown <= 0) {
+          if (Math.hypot(rp.x - plane.x, rp.y - plane.y, rp.z - plane.z) < 8.5) {
+            damagePlane(MAX_HP, true);
+          }
+        }
+        activeList.push(rp);
+      }
+      activeList.sort((a, b) =>
+        Math.hypot(a.x - plane.x, a.z - plane.z) - Math.hypot(b.x - plane.x, b.z - plane.z)
+      );
+      const limit = Math.min(MAX_VISIBLE_OTHERS, activeList.length);
+      for (let oi = 0; oi < limit; oi++) {
+        const rp = activeList[oi];
+        const rcp = Math.cos(rp.pitch), rsp = Math.sin(rp.pitch);
+        const rcy = Math.cos(rp.yaw), rsy = Math.sin(rp.yaw);
+        const rf = norm3([rcy * rcp, rsp, rsy * rcp]);
+        const rwr = norm3(cross3(rf, [0, 1, 0]));
+        const rbu = cross3(rwr, rf);
+        const rcr = Math.cos(rp.roll), rsr = Math.sin(rp.roll);
+        const ru = norm3([rbu[0]*rcr + rwr[0]*rsr, rbu[1]*rcr + rwr[1]*rsr, rbu[2]*rcr + rwr[2]*rsr]);
+        const rr = norm3(cross3(rf, ru));
+        oPos.set([rp.x, rp.y, rp.z], oi * 3);
+        oFwd.set(rf, oi * 3); oUp.set(ru, oi * 3); oRight.set(rr, oi * 3);
+        oType[oi] = rp.type || 0;
+      }
+      if (wsConnected) {
+        document.getElementById('btn-online').textContent = `🟢 En ligne (${1 + activeList.length})`;
+      }
+
+      gl.uniform3f(uPlanePos, plane.x, plane.y, plane.z);
+      gl.uniform3f(uPlaneFwd, pFwd[0], pFwd[1], pFwd[2]);
+      gl.uniform3f(uPlaneUp, pUp[0], pUp[1], pUp[2]);
+      gl.uniform3f(uPlaneRight, pRight[0], pRight[1], pRight[2]);
+      gl.uniform1f(uPropAngle, plane.propAngle);
+      gl.uniform1f(uPlaneType, planeType);
+      gl.uniform3fv(uOtherPos, oPos);
+      gl.uniform3fv(uOtherFwd, oFwd);
+      gl.uniform3fv(uOtherUp, oUp);
+      gl.uniform3fv(uOtherRight, oRight);
+      // Update tracer bullets + water splash ripples!
+      for (let i = 0; i < 8; i++) {
+        const b = bullets[i];
+        if (b.life > 0) {
+          b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+          b.life -= dt;
+          const gh = getHeightJS(b.x, b.z);
+          if (b.y <= 0.0 && gh < 0.0) {
+            spawnRipple(b.x, b.z, 1.15);
+            b.life = 0;
+          } else if (b.y <= gh) {
+            b.life = 0;
+          }
+        }
+        bulletData[i * 4]     = b.x;
+        bulletData[i * 4 + 1] = b.y;
+        bulletData[i * 4 + 2] = b.z;
+        bulletData[i * 4 + 3] = b.life > 0 ? 1.0 : 0.0;
+      }
+
+      // Check incoming remote player bullets for hit damage!
+      for (let i = remoteBullets.length - 1; i >= 0; i--) {
+        const rb = remoteBullets[i];
+        rb.x += rb.vx * dt; rb.y += rb.vy * dt; rb.z += rb.vz * dt;
+        rb.life -= dt;
+        if (mode === 'plane' && Math.hypot(rb.x - plane.x, rb.y - plane.y, rb.z - plane.z) < 5.2) {
+          damagePlane(15);
+          rb.life = 0;
+        }
+        if (rb.life <= 0) remoteBullets.splice(i, 1);
+      }
+
+      gl.uniform1fv(uOtherType, oType);
+      gl.uniform4fv(uBullets, bulletData);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // Update floating 3D sky callsigns & off-screen directional markers for online pilots!
+      if (activeList.length === 0) {
+        if (labelsLayer.childElementCount > 0) labelsLayer.innerHTML = '';
+      } else {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const aspect = vw / Math.max(1, vh);
+        const cYaw = Math.cos(camYaw), sYaw = Math.sin(camYaw);
+        const cPit = Math.cos(camPitch), sPit = Math.sin(camPitch);
+        const cFwd = [cYaw * cPit, sPit, sYaw * cPit];
+        const cRight = norm3(cross3(cFwd, [0, 1, 0]));
+        const cUp = cross3(cRight, cFwd);
+        const fovK = 1.15;
+
+        let html = '';
+        for (let i = 0; i < activeList.length; i++) {
+          const rp = activeList[i];
+          const label = formatCallsign(rp.cIdx, rp.cNum, rp.id, rp.name);
+          const dist = Math.round(Math.hypot(rp.x - camX, rp.y - camY, rp.z - camZ));
+          const vx = rp.x - camX, vy = (rp.y + 4.5) - camY, vz = rp.z - camZ;
+          const pz = vx * cFwd[0] + vy * cFwd[1] + vz * cFwd[2];
+          const px = vx * cRight[0] + vy * cRight[1] + vz * cRight[2];
+          const py = vx * cUp[0] + vy * cUp[1] + vz * cUp[2];
+
+          if (pz > 1.0) {
+            const sx = (px / (pz * fovK * aspect)) * 0.5 + 0.5;
+            const sy = 0.5 - (py / (pz * fovK)) * 0.5;
+            if (sx >= 0.04 && sx <= 0.96 && sy >= 0.06 && sy <= 0.92) {
+              html += `<div class="pilot-tag" style="left:${(sx * 100).toFixed(1)}%;top:${(sy * 100).toFixed(1)}%;">✈️ ${label} · ${dist} m</div>`;
+              continue;
+            }
+          }
+          // Off-screen / behind camera: pin clean yellow indicator at screen edge!
+          const ang = Math.atan2(-py, px);
+          const ex = Math.max(8, Math.min(92, 50 + Math.cos(ang) * 44));
+          const ey = Math.max(12, Math.min(88, 50 + Math.sin(ang) * 40));
+          html += `<div class="pilot-tag edge" style="left:${ex.toFixed(1)}%;top:${ey.toFixed(1)}%;">▸ ${label} · ${dist} m</div>`;
+        }
+        labelsLayer.innerHTML = html;
+      }
+
+      frames++; fpsTimer += dt;
+      if (fpsTimer >= 0.45) {
+        const fps = Math.round(frames / fpsTimer);
+        document.getElementById('fps').textContent = `${fps} FPS · ${Math.round(renderScale * 100)}%`;
+        document.getElementById('biome-label').textContent = getBiomeName(player.x, player.z);
+        document.getElementById('alt-label').textContent = mode === 'plane'
+          ? `Alt ${plane.y.toFixed(0)} m · ${Math.round(plane.speed * 1.94)} kt · Gaz ${Math.round(plane.throttle * 100)}%`
+          : `Alt ${player.y.toFixed(1)} m`;
+        document.getElementById('coord-label').textContent = `${Math.round(player.x)}, ${Math.round(player.z)}`;
+        frames = 0; fpsTimer = 0;
+      }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
