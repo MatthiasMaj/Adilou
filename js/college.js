@@ -205,6 +205,8 @@ window.Adilou.College = {
           <div class="col-xp-pill" title="Expérience totale en mode Collège">
             ${xpInfo.total.toLocaleString('fr-FR')} XP · Nv. ${xpInfo.level}
           </div>
+          <button type="button" class="col-btn col-btn-primary" id="col-sky-btn" title="Ciel d'Adilou : vol multijoueur en temps réel !">✈️ Ciel d’Adilou</button>
+          <button type="button" class="col-btn col-btn-primary" id="col-coretd-btn" title="Adilou Core : jeu d'usine et Tower Defense !">🏭 Adilou Core</button>
           <div class="col-utility-btns">
             <button type="button" class="col-icon-btn ${voiceEnabled ? '' : 'muted'}" id="col-voice-btn" title="Activer / couper la voix d’Adilou" aria-label="Voix">🗣️</button>
             <button type="button" class="col-icon-btn" id="col-fs-btn" title="Plein écran" aria-label="Plein écran">⛶</button>
@@ -623,6 +625,14 @@ window.Adilou.College = {
 
     // Bindings
     container.querySelector('#col-exit-btn')?.addEventListener('click', () => this.exitToPrimaire());
+
+    container.querySelector('#col-sky-btn')?.addEventListener('click', () => {
+      window.Adilou.Sky?.open('college');
+    });
+
+    container.querySelector('#col-coretd-btn')?.addEventListener('click', () => {
+      window.Adilou.CoreTD?.open();
+    });
 
     container.querySelector('#col-profile-pill')?.addEventListener('click', () => {
       window.Adilou.App?.openAccountOptions?.();

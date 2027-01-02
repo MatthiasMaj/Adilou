@@ -207,6 +207,7 @@ window.Adilou.App = {
     if (name === 'profiles') document.body.classList.remove('mobile-zen-fs');
     if (name !== 'kingdom') window.Adilou.Kingdom?.stop();
     if (name !== 'lab') window.Adilou.Lab?.stopLoops();
+    if (name !== 'coretd') window.Adilou.CoreTD?.stop();
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`)?.classList.add('active');
 
@@ -215,13 +216,13 @@ window.Adilou.App = {
     if (name !== 'lab') {
       document.body.classList.remove('college-lab-active');
     }
-    if (name !== 'college' && !(name === 'lab' && window.Adilou.Lab?.fromCollege)) {
+    if (name !== 'college' && name !== 'coretd' && !(name === 'lab' && window.Adilou.Lab?.fromCollege)) {
       document.body.classList.remove('college-mode', 'college-lab-active');
     }
     if (name === 'profiles') {
       hud?.classList.add('hidden');
       main?.classList.remove('with-hud');
-    } else if (name === 'college' || (name === 'lab' && window.Adilou.Lab?.fromCollege)) {
+    } else if (name === 'college' || name === 'coretd' || (name === 'lab' && window.Adilou.Lab?.fromCollege)) {
       hud?.classList.add('hidden');
       main?.classList.remove('with-hud');
     } else {
@@ -642,6 +643,56 @@ window.Adilou.App = {
       }
     };
     tick();
+  }
+};
+
+window.Adilou.Sky = {
+  overlay: null,
+  _onMessage: null,
+  _onKey: null,
+  open(from) {
+    if (this.overlay) return;
+    const p = window.Adilou.Storage?.getActiveProfile?.();
+    const name = p && p.name ? p.name : '';
+    const qs = new URLSearchParams({
+      name: name.slice(0, 18),
+      from: from === 'college' ? 'college' : 'primaire'
+    });
+    const ov = document.createElement('div');
+    ov.id = 'adilou-sky-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#020617;display:flex;';
+    const frame = document.createElement('iframe');
+    frame.src = `sky.html?${qs.toString()}`;
+    frame.style.cssText = 'border:0;width:100%;height:100%;display:block;flex:1;';
+    frame.allow = 'fullscreen; accelerometer; gyroscope';
+    ov.appendChild(frame);
+    document.body.appendChild(ov);
+    this.overlay = ov;
+
+    this._onMessage = (e) => {
+      if (e && e.data && e.data.type === 'adilou-sky-close') this.close();
+    };
+    this._onKey = (e) => {
+      if (e.key === 'Escape') this.close();
+    };
+    window.addEventListener('message', this._onMessage);
+    window.addEventListener('keydown', this._onKey);
+    frame.addEventListener('load', () => {
+      try { frame.focus(); } catch {}
+    });
+  },
+  close() {
+    if (!this.overlay) return;
+    window.removeEventListener('message', this._onMessage);
+    window.removeEventListener('keydown', this._onKey);
+    this._onMessage = null;
+    this._onKey = null;
+    try {
+      const fr = this.overlay.querySelector('iframe');
+      if (fr) fr.src = 'about:blank';
+    } catch {}
+    this.overlay.remove();
+    this.overlay = null;
   }
 };
 

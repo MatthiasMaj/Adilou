@@ -91,6 +91,14 @@ window.Adilou.Minigames = {
             <span class="arcade-cost-pill" style="background:#dcfce7;color:#15803d;">✨ Accès libre • 43 blocs • Craft, Redstone &amp; Robot-Code</span>
             <button type="button" class="btn btn-orange btn-lg" id="play-voxel-btn">Construire !</button>
           </div>
+
+          <div class="arcade-card">
+            <div class="arcade-icon" style="background:#e0f2fe;">✈️</div>
+            <h2>Ciel d’Adilou</h2>
+            <p>Pilote 5 avions 3D voxel et rejoins automatiquement tous les autres élèves dans le ciel en ligne !</p>
+            <span class="arcade-cost-pill" style="background:#dbeafe;color:#1d4ed8;">🌐 Multijoueur auto • 5 avions</span>
+            <button type="button" class="btn btn-primary btn-lg" id="play-sky-btn">Décoller !</button>
+          </div>
         </div>
       </div>
     `;
@@ -126,6 +134,11 @@ window.Adilou.Minigames = {
     document.getElementById('play-voxel-btn')?.addEventListener('click', () => {
       window.Adilou.Audio.playClick();
       window.Adilou.Voxel.open();
+    });
+
+    document.getElementById('play-sky-btn')?.addEventListener('click', () => {
+      window.Adilou.Audio.playClick();
+      window.Adilou.Sky?.open('primaire');
     });
   },
 
