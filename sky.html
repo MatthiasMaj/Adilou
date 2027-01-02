@@ -25,7 +25,7 @@
       position: fixed;
       top: 10px; left: 10px; right: 10px;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: flex-start;
       pointer-events: none;
       gap: 10px;
@@ -43,24 +43,50 @@
     }
     .pill small { font-weight: 500; opacity: 0.85; font-size: 11px; }
     .controls-bar {
-      display: flex;
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
       flex-wrap: wrap;
       justify-content: flex-end;
+      padding: 5px;
+      border-radius: 16px;
+      background: rgba(43, 50, 72, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 253, 245, 0.28);
+      box-shadow: 0 5px 16px rgba(43, 50, 72, 0.28);
       pointer-events: auto;
+      font-family: 'Fredoka', 'Nunito', 'Quicksand', 'Trebuchet MS', system-ui, sans-serif;
     }
-    .btn {
-      background: rgba(15, 23, 42, 0.74);
-      backdrop-filter: blur(6px);
-      color: #f8fafc;
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 11.5px;
+    .btn, .controls-bar .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 11px;
+      font-size: 13px;
       font-weight: 800;
+      font-family: inherit;
+      color: #fffdf5;
+      background: rgba(255, 253, 245, 0.12);
+      border: 1px solid rgba(255, 253, 245, 0.16);
       cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
     }
-    .btn:hover { background: rgba(37, 99, 235, 0.88); }
+    .btn:hover { background: rgba(255, 253, 245, 0.22); }
+    .btn:active { transform: translateY(1px); }
+    .controls-bar .pill {
+      cursor: default;
+      color: #d6f5d6;
+      background: rgba(88, 190, 56, 0.20);
+      border-color: rgba(122, 216, 79, 0.38);
+    }
+    .led-ok {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #58be38;
+      box-shadow: 0 0 0 2px rgba(88, 190, 56, 0.32);
+      display: inline-block;
+    }
     .crosshair {
       position: fixed;
       left: 50%; top: 50%;
@@ -158,10 +184,93 @@
       border-color: #facc15;
       transform: translate(-50%, -50%);
     }
+    .plane-big-btn {
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      padding: 8px 15px !important;
+      min-height: 40px;
+      border-color: #ffd93d !important;
+      background: #ffd93d !important;
+      color: #2b3248 !important;
+    }
+    .plane-big-btn:hover { background: #ffe366 !important; }
+    .plane-carousel {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 18px 12px 26px;
+      pointer-events: none;
+    }
+    .plane-carousel.hidden { display: none; }
+    .pc-panel {
+      pointer-events: auto;
+      width: min(760px, 96vw);
+      background: rgba(9, 14, 28, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      border-radius: 20px;
+      padding: 12px 14px 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+    .pc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; padding: 0 4px;
+      font-size: 14px; font-weight: 800; color: #f8fafc;
+    }
+    .pc-close {
+      background: rgba(51, 65, 85, 0.85); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 999px; width: 32px; height: 32px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .pc-body { display: flex; align-items: center; gap: 8px; }
+    .pc-nav {
+      flex: 0 0 38px; height: 38px;
+      border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(30, 41, 59, 0.9); color: #f8fafc;
+      font-size: 20px; font-weight: 800; cursor: pointer;
+    }
+    .pc-track {
+      flex: 1; display: flex; gap: 10px;
+      overflow-x: auto; scroll-snap-type: x mandatory;
+      scrollbar-width: none; padding: 4px 2px;
+    }
+    .pc-track::-webkit-scrollbar { display: none; }
+    .pc-card {
+      flex: 0 0 148px; scroll-snap-align: center;
+      background: rgba(30, 41, 59, 0.78);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 15px; padding: 10px 10px 11px;
+      color: #f8fafc; text-align: center; cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, background 0.14s;
+    }
+    .pc-card:hover { transform: translateY(-2px); border-color: rgba(125, 211, 252, 0.7); }
+    .pc-card.active {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.55);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+    .pc-card .pc-name { font-size: 13px; font-weight: 800; margin-top: 6px; }
+    .pc-stat {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 10px; color: #cbd5e1; margin-top: 4px;
+    }
+    .pc-bar { flex: 1; height: 5px; border-radius: 99px; background: rgba(15, 23, 42, 0.75); overflow: hidden; }
+    .pc-bar > i { display: block; height: 100%; border-radius: 99px; background: #38bdf8; }
+    @media (max-width: 600px) {
+      .pc-card { flex: 0 0 132px; }
+      .pc-nav { flex: 0 0 32px; height: 32px; font-size: 17px; }
+    }
   </style>
 </head>
 <body>
   <canvas id="gl"></canvas>
+  <canvas id="flock-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;"></canvas>
   <div class="labels-layer" id="labels-layer"></div>
   <div class="crosshair" id="xhair"></div>
   <div class="boom-flash" id="boom-flash"></div>
@@ -171,26 +280,24 @@
   </div>
 
   <div class="hud">
-    <div class="pill">
-      ♾️ <span id="biome-label">Prairie</span> · <span id="alt-label">Alt 38 m</span> · <span id="coord-label">0, 0</span><br/>
-      <small id="help-label">A/Q/◀ ▶ incliner &amp; tourner · ▲/▼ tangage · Z/W/Shift gaz + · S gaz - · Souris option</small>
-    </div>
     <div class="controls-bar">
-      <div class="pill" id="fps">-- FPS · 100%</div>
-      <select class="btn" id="sel-plane" title="Changer d'avion en vol" aria-label="Choisir un avion">
-        <option value="0">✈️ Coucou Rouge</option>
-        <option value="1">🛩️ Biplan Jaune</option>
-        <option value="2">🚀 Chasseur Jet</option>
-        <option value="3">🛥️ Hydravion Azur</option>
-        <option value="4">🛫 Cargo Titan</option>
-      </select>
+      <button class="btn plane-big-btn" id="btn-plane-picker" title="Choisir un avion">✈️ Avion</button>
       <div class="pill" id="btn-online" title="Ciel partagé H24 (connexion automatique)">🟡 Connexion…</div>
-      <button class="btn" id="btn-season">🌸 Printemps</button>
-      <button class="btn" id="btn-time">☀️ Jour</button>
-      <button class="btn" id="btn-mode">Mode : ✈️ Avion</button>
-      <button class="btn" id="btn-gyro" title="Piloter en inclinant le téléphone ou la tablette">📱 Gyro : OFF</button>
-      <button class="btn" id="btn-drs">Qualité : Équilibrée</button>
       <button class="btn" id="btn-back-adilou" title="Retourner à Adilou">⬅️ Retour</button>
+    </div>
+  </div>
+
+  <div class="plane-carousel hidden" id="plane-carousel">
+    <div class="pc-panel">
+      <div class="pc-head">
+        <span>Choisis ton avion (en vol !)</span>
+        <button type="button" class="pc-close" id="pc-close" aria-label="Fermer">✕</button>
+      </div>
+      <div class="pc-body">
+        <button type="button" class="pc-nav" id="pc-prev" aria-label="Précédent">‹</button>
+        <div class="pc-track" id="pc-track"></div>
+        <button type="button" class="pc-nav" id="pc-next" aria-label="Suivant">›</button>
+      </div>
     </div>
   </div>
 
@@ -243,6 +350,8 @@
       uniform vec3  uOtherRight[12];
       uniform float uOtherType[12];
       uniform vec4  uBullets[8];
+      uniform vec4  uCityCenter; // x, baseH, z, active(1/0)
+      uniform float uCitySeed;
 
       const float WATER_LEVEL = 0.0;
 
@@ -282,12 +391,18 @@
         return vec2(temp, moist);
       }
 
-      // Infinite smooth terrain height (returns meters!)
+      // Infinite smooth terrain height (returns meters!) with gentle city plateau flattening
       float getHeight(vec2 p) {
         float n = fbm4(p * 0.0055);
         float base = (n - 0.38) * 62.0;
         float mountainFactor = smoothstep(0.54, 0.84, n);
-        return base + mountainFactor * mountainFactor * 92.0;
+        float h = base + mountainFactor * mountainFactor * 92.0;
+        if (uCityCenter.w > 0.5) {
+          float cd = length(p - uCityCenter.xz);
+          float flatW = smoothstep(138.0, 82.0, cd);
+          h = mix(h, uCityCenter.y, flatW);
+        }
+        return h;
       }
 
       // Smooth surface normal via central finite differences
@@ -346,6 +461,41 @@
         float snowLine = mix(46.0, 74.0, temp) + sSummer * 14.0 - sAutumn * 10.0 - sWinter * 52.0;
         float snowMask = smoothstep(snowLine, snowLine + 16.0, h) * (1.0 - smoothstep(0.42, 0.68, slope));
         col = mix(col, snow, clamp(snowMask, 0.0, 1.0));
+
+        // Coherent city ground paint: trimmed lawns, paved plaza, cross-roads & aviation runway!
+        if (uCityCenter.w > 0.5) {
+          vec2 lp = p - uCityCenter.xz;
+          float cd = length(lp);
+          if (cd < 136.0) {
+            // Subtle manicured town lawn
+            col = mix(col, vec3(0.24, 0.50, 0.21) + micro * 0.4, smoothstep(92.0, 56.0, cd) * 0.65);
+            // Central paved cobblestone plaza
+            if (cd < 18.5) {
+              float cob = (noise(lp * 1.4) - 0.5) * 0.08;
+              col = mix(col, vec3(0.68, 0.66, 0.61) + cob, smoothstep(18.5, 16.2, cd));
+            }
+            // Cross roads (X and Z avenues) + dashed white centerlines
+            bool onRoadX = abs(lp.y) < 4.6 && lp.x > -66.0 && lp.x < 44.0;
+            bool onRoadZ = abs(lp.x) < 4.6 && lp.y > -66.0 && lp.y < 66.0;
+            if ((onRoadX || onRoadZ) && cd > 15.0) {
+              col = vec3(0.26, 0.28, 0.31) + micro * 0.25;
+              if ((onRoadX && abs(lp.y) < 0.28 && fract(lp.x * 0.16) < 0.45) ||
+                  (onRoadZ && abs(lp.x) < 0.28 && fract(lp.y * 0.16) < 0.45)) {
+                col = vec3(0.92, 0.92, 0.88);
+              }
+            }
+            // Straight aviation runway alongside the hangars!
+            if (lp.x > 40.0 && lp.x < 56.0 && lp.y > -118.0 && lp.y < 46.0) {
+              col = vec3(0.16, 0.18, 0.21) + micro * 0.15;
+              // Crisp white side borders
+              if (lp.x < 41.2 || lp.x > 54.8) col = vec3(0.92, 0.92, 0.90);
+              // Dashed centerline
+              if (abs(lp.x - 48.0) < 0.42 && fract(lp.y * 0.09) < 0.48) col = vec3(0.95, 0.94, 0.88);
+              // Threshold stripes at both ends
+              if ((lp.y < -104.0 || lp.y > 32.0) && fract(lp.x * 0.36) < 0.5) col = vec3(0.95, 0.95, 0.92);
+            }
+          }
+        }
 
         return col;
       }
@@ -420,91 +570,110 @@
       bool traceTrees(vec3 ro, vec3 rd, float terrainT, vec3 sunDir, out float bestT, out vec3 treeCol, out float shadeOut) {
         bestT = terrainT;
         bool found = false;
-        vec2 baseCell = floor(ro.xz / 18.0);
-        // Check crisp nearby cells along the ray using DDA-free 5x5 neighborhood
-        for (int gz = -4; gz <= 4; gz++) {
-          for (int gx = -4; gx <= 4; gx++) {
-            vec2 cell = baseCell + vec2(float(gx), float(gz));
-            float rnd = hash21(cell + vec2(31.7, 73.1));
-            if (rnd < 0.60) continue;
-            vec2 center = (cell + vec2(0.25 + fract(rnd * 13.7) * 0.5, 0.25 + fract(rnd * 29.3) * 0.5)) * 18.0;
+        const float CS = 18.0;
+        vec2 p = ro.xz / CS;
+        vec2 cell = floor(p);
+        vec2 d = rd.xz;
+        vec2 stp = vec2(d.x >= 0.0 ? 1.0 : -1.0, d.y >= 0.0 ? 1.0 : -1.0);
+        vec2 ad = vec2(max(abs(d.x), 1e-5), max(abs(d.y), 1e-5));
+        vec2 delta = 1.0 / ad;
+        vec2 side = vec2(
+          d.x >= 0.0 ? (cell.x + 1.0 - p.x) : (p.x - cell.x),
+          d.y >= 0.0 ? (cell.y + 1.0 - p.y) : (p.y - cell.y)
+        ) * delta;
+
+        // Fast 2D DDA grid traversal along the ray -> trees render all the way to terrain horizon (~420m)!
+        for (int stepIdx = 0; stepIdx < 28; stepIdx++) {
+          float rnd = hash21(cell + vec2(31.7, 73.1));
+          if (rnd >= 0.60) {
+            vec2 center = (cell + vec2(0.25 + fract(rnd * 13.7) * 0.5, 0.25 + fract(rnd * 29.3) * 0.5)) * CS;
+            bool inCityClear = false;
+            if (uCityCenter.w > 0.5) {
+              vec2 clp = center - uCityCenter.xz;
+              if (length(clp) < 88.0 || (clp.x > 30.0 && clp.x < 78.0 && clp.y > -128.0 && clp.y < 56.0)) inCityClear = true;
+            }
             vec2 bm = getBiomeWeights(center);
-            if (bm.x > 0.66 && bm.y < 0.52) continue;
+            if (!inCityClear && !(bm.x > 0.66 && bm.y < 0.52)) {
+              // Quick ray-vertical-cylinder reject before calling getHeight!
+              vec2 oc = ro.xz - center;
+              float rdXZ2 = dot(rd.xz, rd.xz);
+              float tClosest = rdXZ2 > 0.0001 ? -dot(oc, rd.xz) / rdXZ2 : 0.0;
+              vec2 dClosest = oc + rd.xz * max(0.0, tClosest);
+              if (tClosest >= -4.0 && tClosest <= bestT + 4.0 && dot(dClosest, dClosest) <= 22.0) {
+                float gh = getHeight(center);
+                if (gh >= 2.2 && gh <= 48.0) {
+                  float hScale = 0.85 + fract(rnd * 7.1) * 0.55;
+                  float trunkH = 4.6 * hScale;
+                  float trunkR = 0.58 * hScale;
 
-            // Quick ray-vertical-cylinder reject before calling getHeight!
-            vec2 oc = ro.xz - center;
-            float rdXZ2 = dot(rd.xz, rd.xz);
-            float tClosest = rdXZ2 > 0.0001 ? -dot(oc, rd.xz) / rdXZ2 : 0.0;
-            if (tClosest < -4.0 || tClosest > bestT + 4.0) continue;
-            vec2 dClosest = oc + rd.xz * max(0.0, tClosest);
-            if (dot(dClosest, dClosest) > 22.0) continue;
+                  // 1) Exact analytic trunk cylinder intersection
+                  float a = rdXZ2;
+                  float b = dot(oc, rd.xz);
+                  float c = dot(oc, oc) - trunkR * trunkR;
+                  float disc = b * b - a * c;
+                  if (a > 0.0001 && disc >= 0.0) {
+                    float tt = (-b - sqrt(disc)) / a;
+                    if (tt > 0.2 && tt < bestT) {
+                      float hitY = ro.y + rd.y * tt;
+                      if (hitY >= gh - 0.5 && hitY <= gh + trunkH + 0.8) {
+                        vec3 hp = ro + rd * tt;
+                        vec3 nrm = normalize(vec3(hp.x - center.x, 0.0, hp.z - center.y));
+                        float barkN = hash21(vec2(floor(atan(nrm.z, nrm.x) * 4.0), floor((hitY - gh) * 2.4)));
+                        bestT = tt; found = true;
+                        treeCol = mix(vec3(0.30, 0.19, 0.11), vec3(0.43, 0.28, 0.16), barkN);
+                        shadeOut = clamp(0.42 + max(dot(nrm, sunDir), 0.0) * 0.68, 0.35, 1.15);
+                      }
+                    }
+                  }
 
-            float gh = getHeight(center);
-            if (gh < 2.2 || gh > 48.0) continue;
-            float hScale = 0.85 + fract(rnd * 7.1) * 0.55;
-            float trunkH = 4.6 * hScale;
-            float trunkR = 0.58 * hScale;
+                  // 2) Exact analytic foliage lobes (3-tier pine OR sculpted 3-lobe oak!)
+                  bool isPine = fract(rnd * 19.3) > 0.45;
+                  float sAutumn = max(0.0, 1.0 - abs(uSeason - 2.0));
+                  float sWinter = max(0.0, 1.0 - abs(uSeason - 3.0));
+                  float sSpring = max(0.0, 1.0 - abs(uSeason - 0.0));
 
-            // 1) Exact analytic trunk cylinder intersection
-            float a = rdXZ2;
-            float b = dot(oc, rd.xz);
-            float c = dot(oc, oc) - trunkR * trunkR;
-            float disc = b * b - a * c;
-            if (a > 0.0001 && disc >= 0.0) {
-              float tt = (-b - sqrt(disc)) / a;
-              if (tt > 0.2 && tt < bestT) {
-                float hitY = ro.y + rd.y * tt;
-                if (hitY >= gh - 0.5 && hitY <= gh + trunkH + 0.8) {
-                  vec3 hp = ro + rd * tt;
-                  vec3 nrm = normalize(vec3(hp.x - center.x, 0.0, hp.z - center.y));
-                  float barkN = hash21(vec2(floor(atan(nrm.z, nrm.x) * 4.0), floor((hitY - gh) * 2.4)));
-                  bestT = tt; found = true;
-                  treeCol = mix(vec3(0.30, 0.19, 0.11), vec3(0.43, 0.28, 0.16), barkN);
-                  shadeOut = clamp(0.42 + max(dot(nrm, sunDir), 0.0) * 0.68, 0.35, 1.15);
+                  vec3 lobeC0, lobeC1, lobeC2;
+                  float lobeR0, lobeR1, lobeR2;
+                  if (isPine) {
+                    lobeC0 = vec3(center.x, gh + trunkH + 0.6 * hScale, center.y); lobeR0 = 2.85 * hScale;
+                    lobeC1 = vec3(center.x, gh + trunkH + 2.8 * hScale, center.y); lobeR1 = 2.15 * hScale;
+                    lobeC2 = vec3(center.x, gh + trunkH + 4.7 * hScale, center.y); lobeR2 = 1.40 * hScale;
+                  } else {
+                    lobeC0 = vec3(center.x, gh + trunkH + 2.1 * hScale, center.y); lobeR0 = 2.45 * hScale;
+                    lobeC1 = vec3(center.x + 1.25 * hScale, gh + trunkH + 1.3 * hScale, center.y + 0.65 * hScale); lobeR1 = 1.75 * hScale;
+                    lobeC2 = vec3(center.x - 1.15 * hScale, gh + trunkH + 1.4 * hScale, center.y - 0.70 * hScale); lobeR2 = 1.80 * hScale;
+                  }
+
+                  for (int k = 0; k < 3; k++) {
+                    vec3 lc = k == 0 ? lobeC0 : (k == 1 ? lobeC1 : lobeC2);
+                    float lr = k == 0 ? lobeR0 : (k == 1 ? lobeR1 : lobeR2);
+                    float ts = raySphere(ro, rd, lc, lr);
+                    if (ts > 0.2 && ts < bestT) {
+                      vec3 hp = ro + rd * ts;
+                      vec3 nrm = normalize(hp - lc);
+                      vec3 vq = floor((hp - vec3(center.x, gh, center.y)) / 0.35);
+                      float leafN = hash21(vq.xz + cell + vq.y * 0.7);
+                      vec3 baseLeaf = isPine ? vec3(0.11, 0.34, 0.14) : vec3(0.19, 0.46, 0.17);
+                      baseLeaf = mix(baseLeaf, vec3(0.28, 0.56, 0.21) + vec3(0.26, 0.05, 0.14) * step(0.84, leafN), sSpring * 0.55);
+                      baseLeaf = mix(baseLeaf, mix(vec3(0.76, 0.34, 0.09), vec3(0.60, 0.15, 0.10), leafN), sAutumn * (isPine ? 0.22 : 0.90));
+                      if (sWinter > 0.2 && nrm.y > 0.35) {
+                        baseLeaf = mix(baseLeaf, vec3(0.93, 0.96, 1.0), sWinter * 0.88);
+                      }
+                      bestT = ts; found = true;
+                      treeCol = baseLeaf;
+                      shadeOut = clamp(0.38 + max(dot(nrm, sunDir), 0.0) * 0.74 + (leafN - 0.5) * 0.14, 0.32, 1.22);
+                    }
+                  }
                 }
-              }
-            }
-
-            // 2) Exact analytic foliage lobes (3-tier pine OR sculpted 3-lobe oak!)
-            bool isPine = fract(rnd * 19.3) > 0.45;
-            float sAutumn = max(0.0, 1.0 - abs(uSeason - 2.0));
-            float sWinter = max(0.0, 1.0 - abs(uSeason - 3.0));
-            float sSpring = max(0.0, 1.0 - abs(uSeason - 0.0));
-
-            vec3 lobeC0, lobeC1, lobeC2;
-            float lobeR0, lobeR1, lobeR2;
-            if (isPine) {
-              lobeC0 = vec3(center.x, gh + trunkH + 0.6 * hScale, center.y); lobeR0 = 2.85 * hScale;
-              lobeC1 = vec3(center.x, gh + trunkH + 2.8 * hScale, center.y); lobeR1 = 2.15 * hScale;
-              lobeC2 = vec3(center.x, gh + trunkH + 4.7 * hScale, center.y); lobeR2 = 1.40 * hScale;
-            } else {
-              lobeC0 = vec3(center.x, gh + trunkH + 2.1 * hScale, center.y); lobeR0 = 2.45 * hScale;
-              lobeC1 = vec3(center.x + 1.25 * hScale, gh + trunkH + 1.3 * hScale, center.y + 0.65 * hScale); lobeR1 = 1.75 * hScale;
-              lobeC2 = vec3(center.x - 1.15 * hScale, gh + trunkH + 1.4 * hScale, center.y - 0.70 * hScale); lobeR2 = 1.80 * hScale;
-            }
-
-            for (int k = 0; k < 3; k++) {
-              vec3 lc = k == 0 ? lobeC0 : (k == 1 ? lobeC1 : lobeC2);
-              float lr = k == 0 ? lobeR0 : (k == 1 ? lobeR1 : lobeR2);
-              float ts = raySphere(ro, rd, lc, lr);
-              if (ts > 0.2 && ts < bestT) {
-                vec3 hp = ro + rd * ts;
-                vec3 nrm = normalize(hp - lc);
-                // Crisp micro-voxel shading quantization (looks finely voxelized with ZERO gaps!)
-                vec3 vq = floor((hp - vec3(center.x, gh, center.y)) / 0.35);
-                float leafN = hash21(vq.xz + cell + vq.y * 0.7);
-                vec3 baseLeaf = isPine ? vec3(0.11, 0.34, 0.14) : vec3(0.19, 0.46, 0.17);
-                baseLeaf = mix(baseLeaf, vec3(0.28, 0.56, 0.21) + vec3(0.26, 0.05, 0.14) * step(0.84, leafN), sSpring * 0.55);
-                baseLeaf = mix(baseLeaf, mix(vec3(0.76, 0.34, 0.09), vec3(0.60, 0.15, 0.10), leafN), sAutumn * (isPine ? 0.22 : 0.90));
-                if (sWinter > 0.2 && nrm.y > 0.35) {
-                  baseLeaf = mix(baseLeaf, vec3(0.93, 0.96, 1.0), sWinter * 0.88);
-                }
-                bestT = ts; found = true;
-                treeCol = baseLeaf;
-                shadeOut = clamp(0.38 + max(dot(nrm, sunDir), 0.0) * 0.74 + (leafN - 0.5) * 0.14, 0.32, 1.22);
               }
             }
           }
+
+          float nextT = min(side.x, side.y) * CS;
+          if (found && bestT < nextT) break;
+          if (nextT > terrainT) break;
+          if (side.x < side.y) { side.x += delta.x; cell.x += stp.x; }
+          else                 { side.y += delta.y; cell.y += stp.y; }
         }
         return found;
       }
@@ -524,6 +693,101 @@
         else if (tNear == tMin.y) nrm = vec3(0.0, rd.y > 0.0 ? -1.0 : 1.0, 0.0);
         else nrm = vec3(0.0, 0.0, rd.z > 0.0 ? -1.0 : 1.0);
         return true;
+      }
+
+      // Coherent village/town layout anchored to uCityCenter (plaza + cross-roads + runway + hangars!)
+      bool traceSingleBuilding(vec3 ro, vec3 rd, vec3 base, float bType, float seed, vec3 sunDir, float nightF, inout float bestT, inout vec3 bCol, inout float shadeOut) {
+        vec3 lro = ro - base;
+        // Quick sphere reject around building
+        float b = dot(lro - vec3(0.0, 10.0, 0.0), rd);
+        if (b * b - dot(lro - vec3(0.0, 10.0, 0.0), lro - vec3(0.0, 10.0, 0.0)) + 440.0 < 0.0) return false;
+
+        vec3 pMin[6]; vec3 pMax[6]; vec3 pCol[6];
+        int count = 5;
+        if (bType < 0.5) {
+          // 0: Phare / Tour de contrôle (blinking beacon visible from afar!)
+          float blink = smoothstep(0.3, 0.9, sin(uTime * 3.8 + seed * 12.0));
+          pMin[0] = vec3(-3.8, -4.0, -3.8); pMax[0] = vec3(3.8, 17.5, 3.8);  pCol[0] = vec3(0.92, 0.90, 0.85);
+          pMin[1] = vec3(-4.0, 10.0, -4.0); pMax[1] = vec3(4.0, 13.4, 4.0);  pCol[1] = vec3(0.84, 0.22, 0.18);
+          pMin[2] = vec3(-5.5, 17.5, -5.5); pMax[2] = vec3(5.5, 21.4, 5.5);  pCol[2] = vec3(0.32, 0.58, 0.80);
+          pMin[3] = vec3(-6.1, 21.4, -6.1); pMax[3] = vec3(6.1, 23.2, 6.1);  pCol[3] = vec3(0.24, 0.26, 0.30);
+          pMin[4] = vec3(-1.5, 23.2, -1.5); pMax[4] = vec3(1.5, 27.0, 1.5);  pCol[4] = mix(vec3(0.75, 0.28, 0.16), vec3(1.40, 0.88, 0.25), blink);
+        } else if (bType < 1.5) {
+          // 1: Maison / Chalet chaleureux à toit rouge
+          pMin[0] = vec3(-6.2, -4.0, -5.0); pMax[0] = vec3(6.2, 7.2, 5.0);   pCol[0] = vec3(0.89, 0.82, 0.69);
+          pMin[1] = vec3(-7.0, 7.2, -5.8);  pMax[1] = vec3(7.0, 9.6, 5.8);   pCol[1] = mix(vec3(0.72, 0.24, 0.16), vec3(0.28, 0.44, 0.64), step(0.65, fract(seed * 7.3)));
+          pMin[2] = vec3(-5.4, 9.6, -4.0);  pMax[2] = vec3(5.4, 11.8, 4.0);  pCol[2] = pCol[1] * 0.88;
+          pMin[3] = vec3(-3.6, 11.8, -2.2); pMax[3] = vec3(3.6, 13.6, 2.2);  pCol[3] = pCol[1] * 0.78;
+          pMin[4] = vec3(2.8, 9.6, 1.2);    pMax[4] = vec3(4.6, 15.8, 3.0);  pCol[4] = vec3(0.42, 0.36, 0.34);
+        } else if (bType < 2.5) {
+          // 2: Hangar d'aviation bleu-acier + bande jaune
+          count = 4;
+          pMin[0] = vec3(-7.4, -4.0, -10.0); pMax[0] = vec3(7.4, 9.2, 10.0);   pCol[0] = vec3(0.38, 0.48, 0.60);
+          pMin[1] = vec3(-8.0, 9.2, -10.6);  pMax[1] = vec3(8.0, 11.4, 10.6);  pCol[1] = vec3(0.24, 0.30, 0.38);
+          pMin[2] = vec3(-7.6, 5.8, -10.2);  pMax[2] = vec3(7.6, 6.8, 10.2);   pCol[2] = vec3(0.92, 0.72, 0.18);
+          pMin[3] = vec3(-7.55, -3.0, -5.6); pMax[3] = vec3(-7.25, 5.8, 5.6);  pCol[3] = vec3(0.10, 0.12, 0.16);
+        } else {
+          // 3: Donjon / Tour de pierre avec créneaux
+          count = 6;
+          pMin[0] = vec3(-5.2, -4.0, -5.2); pMax[0] = vec3(5.2, 16.5, 5.2);  pCol[0] = vec3(0.60, 0.59, 0.56);
+          pMin[1] = vec3(-6.0, 16.5, -6.0); pMax[1] = vec3(6.0, 18.8, 6.0);  pCol[1] = vec3(0.46, 0.45, 0.43);
+          pMin[2] = vec3(-6.0, 18.8, -6.0); pMax[2] = vec3(-3.4, 21.0, -3.4);pCol[2] = vec3(0.50, 0.49, 0.47);
+          pMin[3] = vec3(3.4, 18.8, -6.0);  pMax[3] = vec3(6.0, 21.0, -3.4); pCol[3] = vec3(0.50, 0.49, 0.47);
+          pMin[4] = vec3(-6.0, 18.8, 3.4);  pMax[4] = vec3(-3.4, 21.0, 6.0); pCol[4] = vec3(0.50, 0.49, 0.47);
+          pMin[5] = vec3(3.4, 18.8, 3.4);   pMax[5] = vec3(6.0, 21.0, 6.0);  pCol[5] = vec3(0.50, 0.49, 0.47);
+        }
+
+        bool found = false;
+        float tH; vec3 nH;
+        for (int i = 0; i < 6; i++) {
+          if (i >= count) break;
+          if (rayBox(lro, rd, pMin[i], pMax[i], tH, nH) && tH < bestT) {
+            vec3 hp = lro + rd * tH;
+            vec3 col = pCol[i];
+            float lit = clamp(0.40 + max(dot(nH, sunDir), 0.0) * 0.72, 0.34, 1.18);
+            vec3 vq = floor(hp / 0.8);
+            col += (hash21(vq.xy + vq.z + base.xz) - 0.5) * 0.05;
+            if (abs(nH.y) < 0.2 && i == 0 && hp.y > 2.2 && hp.y < 15.0) {
+              float wx = abs(nH.x) > 0.5 ? hp.z : hp.x;
+              float wGrid = step(0.62, fract(wx * 0.32)) * step(0.52, fract(hp.y * 0.28));
+              if (wGrid > 0.5 && fract(hp.y * 0.09) < 0.75) {
+                vec3 winDay = vec3(0.26, 0.44, 0.62);
+                vec3 winNight = vec3(1.25, 0.88, 0.38);
+                col = mix(winDay, winNight, smoothstep(0.15, 0.75, nightF));
+                lit = mix(lit, 1.35, smoothstep(0.15, 0.75, nightF));
+              }
+            }
+            bestT = tH; found = true;
+            bCol = col; shadeOut = lit;
+          }
+        }
+        return found;
+      }
+
+      bool traceBuildings(vec3 ro, vec3 rd, float maxT, vec3 sunDir, float nightF, out float bestT, out vec3 bCol, out float shadeOut) {
+        bestT = maxT;
+        if (uCityCenter.w < 0.5) return false;
+        vec3 c = uCityCenter.xyz;
+        // Quick city-wide bounding sphere reject (radius 130m)
+        vec3 oc = ro - c;
+        float b = dot(oc, rd);
+        if (b * b - dot(oc, oc) + 17000.0 < 0.0) return false;
+
+        bool hitAny = false;
+        float centerType = uCitySeed > 0.55 ? 0.0 : 3.0; // Tour de contrôle OU Donjon au centre
+        if (traceSingleBuilding(ro, rd, c, centerType, uCitySeed, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        // 4 houses framing the central plaza & crossroads
+        if (traceSingleBuilding(ro, rd, c + vec3(-22.0, 0.0, -22.0), 1.0, uCitySeed + 0.13, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        if (traceSingleBuilding(ro, rd, c + vec3( 22.0, 0.0, -22.0), 1.0, uCitySeed + 0.27, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        if (traceSingleBuilding(ro, rd, c + vec3(-22.0, 0.0,  22.0), 1.0, uCitySeed + 0.41, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        if (traceSingleBuilding(ro, rd, c + vec3( 22.0, 0.0,  22.0), 1.0, uCitySeed + 0.59, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        // 2 aviation hangars parked right beside the runway!
+        if (traceSingleBuilding(ro, rd, c + vec3( 66.0, 0.0, -34.0), 2.0, uCitySeed + 0.71, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        if (traceSingleBuilding(ro, rd, c + vec3( 66.0, 0.0,   8.0), 2.0, uCitySeed + 0.83, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        // 2 outer houses along the avenues
+        if (traceSingleBuilding(ro, rd, c + vec3(-46.0, 0.0, -18.0), 1.0, uCitySeed + 0.91, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        if (traceSingleBuilding(ro, rd, c + vec3(-18.0, 0.0, -46.0), 1.0, uCitySeed + 0.37, sunDir, nightF, bestT, bCol, shadeOut)) hitAny = true;
+        return hitAny;
       }
 
       // Render any of the 5 distinct 3D Voxel Airplane models!
@@ -686,11 +950,24 @@
           hitPos = uCamPos + rd * t;
         }
 
-        // Crisp 3D voxel airplane soaring over the infinite coastline!
-        float planeT = uMaxDist;
+        // Crisp analytic 3D buildings (control towers, houses, hangars, stone keeps)
+        float bldT = hit ? t : uMaxDist;
+        vec3 bldCol = vec3(0.8);
+        float bldShade = 1.0;
+        if (traceBuildings(uCamPos, rd, hit ? t : uMaxDist, lightDir, nightF, bldT, bldCol, bldShade)) {
+          t = bldT;
+          hit = true;
+          isTreeHit = true;
+          treeAlbedo = bldCol;
+          treeShade = bldShade;
+          hitPos = uCamPos + rd * t;
+        }
+
+        // Crisp 3D voxel airplanes visible up to 1200m in open sky (or occluded by terrain!)
+        float planeT = 1200.0;
         vec3 planeCol = vec3(0.9);
         float planeShade = 1.0;
-        if (tracePlane(uCamPos, rd, hit ? t : uMaxDist, lightDir, planeT, planeCol, planeShade)) {
+        if (tracePlane(uCamPos, rd, hit ? t : 1200.0, lightDir, planeT, planeCol, planeShade)) {
           t = planeT;
           hit = true;
           isTreeHit = true;
@@ -842,6 +1119,36 @@
     const uOtherRight = gl.getUniformLocation(prog, 'uOtherRight');
     const uOtherType  = gl.getUniformLocation(prog, 'uOtherType');
     const uBullets    = gl.getUniformLocation(prog, 'uBullets');
+    const uCityCenter = gl.getUniformLocation(prog, 'uCityCenter');
+    const uCitySeed   = gl.getUniformLocation(prog, 'uCitySeed');
+    const CITY_NAMES  = ['Bourg-Azur', 'Val-Soleil', 'Montclair', 'Bellevue', 'Aéro-Parc', 'Port-Vert', 'Rochebelle', 'Clairval'];
+    let activeCity = null; // { x, y, z, seed, name }
+    function cityHash(cx, cz) {
+      const s = Math.sin(cx * 127.1 + cz * 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    }
+
+    // Elegant sky flocks rendered as crisp atmospheric silhouettes on native-DPR 2D canvas
+    const flockCanvas = document.getElementById('flock-canvas');
+    const fctx = flockCanvas.getContext('2d');
+    function resizeFlock() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      flockCanvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+      flockCanvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeFlock);
+    resizeFlock();
+
+    const FLOCK_GROUPS = [
+      // 3 graceful V/ribbon bird flocks + 2 soaring pterosaur thermals + 1 swift swallow swarm
+      { kind: 'bird',  count: 9,  radius: 130, alt: 62,  speed: 0.14, spread: 13, flapRate: 3.8, size: 1.05, phase: 0.0 },
+      { kind: 'bird',  count: 7,  radius: 210, alt: 88,  speed: -0.10,spread: 16, flapRate: 3.2, size: 1.25, phase: 2.1 },
+      { kind: 'ptero', count: 5,  radius: 165, alt: 108, speed: 0.09, spread: 26, flapRate: 1.9, size: 2.55, phase: 1.1 },
+      { kind: 'ptero', count: 4,  radius: 255, alt: 132, speed: -0.07,spread: 32, flapRate: 1.65,size: 2.95, phase: 4.0 },
+      { kind: 'swallow',count: 14,radius: 95,  alt: 46,  speed: 0.24, spread: 18, flapRate: 6.2, size: 0.68, phase: 3.2 },
+      { kind: 'bird',  count: 8,  radius: 280, alt: 76,  speed: 0.08, spread: 20, flapRate: 3.5, size: 1.15, phase: 5.1 }
+    ];
 
     // Wing-mounted tracer machine-gun bullet pool (8 active glowing bolts)
     const bullets = Array.from({ length: 8 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }));
@@ -1047,7 +1354,7 @@
       pill.textContent = '🟡 Connexion…';
       fbPutPlane();
       fbPollSky().then(() => {
-        pill.textContent = `🟢 En ligne (${1 + remotePilots.size})`;
+        pill.innerHTML = `<span class="led-ok"></span> ${1 + remotePilots.size}`;
         // Smart spawn near an active online pilot when joining!
         if (remotePilots.size > 0 && mode === 'plane') respawnPlane();
       }).catch(() => {
@@ -1067,9 +1374,64 @@
         history.back();
       }
     });
-    document.getElementById('sel-plane').addEventListener('change', e => {
-      planeType = parseInt(e.target.value, 10) || 0;
-      e.target.blur();
+    // Live non-blocking airplane carousel (game keeps running behind it!)
+    const PLANE_CARDS = [
+      { id: 0, name: 'Coucou Rouge',   body: '#e11d48', wing: '#f8fafc', spd: 62, agi: 78 },
+      { id: 1, name: 'Biplan Jaune',   body: '#facc15', wing: '#fef08a', spd: 54, agi: 92 },
+      { id: 2, name: 'Chasseur Jet',   body: '#64748b', wing: '#38bdf8', spd: 100,agi: 88 },
+      { id: 3, name: 'Hydravion Azur', body: '#0284c7', wing: '#e0f2fe', spd: 58, agi: 62 },
+      { id: 4, name: 'Cargo Titan',    body: '#475569', wing: '#cbd5e1', spd: 48, agi: 44 }
+    ];
+    const carousel = document.getElementById('plane-carousel');
+    const pcTrack = document.getElementById('pc-track');
+    const btnPlanePicker = document.getElementById('btn-plane-picker');
+
+    function planeSvg(body, wing, isJet) {
+      if (isJet) {
+        return `<svg width="64" height="44" viewBox="0 0 64 44"><polygon points="32,3 37,20 59,31 59,35 37,30 35,39 42,42 22,42 29,39 27,30 5,35 5,31 27,20" fill="${body}" stroke="${wing}" stroke-width="1.8"/><rect x="29.5" y="9" width="5" height="9" rx="2.5" fill="#bae6fd"/></svg>`;
+      }
+      return `<svg width="64" height="44" viewBox="0 0 64 44"><rect x="4" y="15" width="56" height="9" rx="3" fill="${wing}" stroke="${body}" stroke-width="1.4"/><rect x="27" y="5" width="10" height="34" rx="4" fill="${body}"/><rect x="19" y="34" width="26" height="5" rx="2" fill="${wing}" stroke="${body}" stroke-width="1.2"/><rect x="29" y="12" width="6" height="7" rx="2" fill="#bae6fd"/></svg>`;
+    }
+
+    function renderCarousel() {
+      pcTrack.innerHTML = PLANE_CARDS.map(p => `
+        <button type="button" class="pc-card ${p.id === planeType ? 'active' : ''}" data-ptype="${p.id}">
+          ${planeSvg(p.body, p.wing, p.id === 2)}
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-stat"><span>Vitesse</span><div class="pc-bar"><i style="width:${p.spd}%;background:#38bdf8;"></i></div></div>
+          <div class="pc-stat"><span>Agilité</span><div class="pc-bar"><i style="width:${p.agi}%;background:#34d399;"></i></div></div>
+        </button>
+      `).join('');
+      pcTrack.querySelectorAll('.pc-card').forEach(card => {
+        card.addEventListener('click', e => {
+          e.stopPropagation();
+          planeType = parseInt(card.dataset.ptype, 10) || 0;
+          btnPlanePicker.textContent = `✈️ ${PLANE_CARDS[planeType].name}`;
+          renderCarousel();
+          carousel.classList.add('hidden');
+        });
+      });
+    }
+    renderCarousel();
+
+    carousel.addEventListener('pointerdown', e => e.stopPropagation());
+    carousel.addEventListener('click', e => e.stopPropagation());
+    btnPlanePicker.addEventListener('click', e => {
+      e.stopPropagation();
+      renderCarousel();
+      carousel.classList.toggle('hidden');
+    });
+    document.getElementById('pc-close').addEventListener('click', e => {
+      e.stopPropagation();
+      carousel.classList.add('hidden');
+    });
+    document.getElementById('pc-prev').addEventListener('click', e => {
+      e.stopPropagation();
+      pcTrack.scrollBy({ left: -165, behavior: 'smooth' });
+    });
+    document.getElementById('pc-next').addEventListener('click', e => {
+      e.stopPropagation();
+      pcTrack.scrollBy({ left: 165, behavior: 'smooth' });
     });
     // Auto-join the shared sky immediately (no Solo mode!)
     connectSkyAuto();
@@ -1129,12 +1491,54 @@
       }
       return v;
     }
-    function getHeightJS(x, z) {
+    function getRawHeightJS(x, z) {
       const n = fbm4JS(x * 0.0055, z * 0.0055);
       const base = (n - 0.38) * 62.0;
       const mf = Math.max(0, Math.min(1, (n - 0.54) / 0.30));
       const mfs = mf * mf * (3 - 2 * mf);
       return base + mfs * mfs * 92.0;
+    }
+    function getHeightJS(x, z) {
+      let h = getRawHeightJS(x, z);
+      if (activeCity) {
+        const cd = Math.hypot(x - activeCity.x, z - activeCity.z);
+        if (cd < 138.0) {
+          const t = Math.max(0, Math.min(1, (138.0 - cd) / (138.0 - 82.0)));
+          const w = t * t * (3 - 2 * t);
+          h = h + (activeCity.y - h) * w;
+        }
+      }
+      return h;
+    }
+    function findNearestCity(x, z) {
+      const CS = 720.0;
+      const bcx = Math.floor(x / CS), bcz = Math.floor(z / CS);
+      let best = null, bestD = 1e9;
+      for (let gx = -1; gx <= 1; gx++) {
+        for (let gz = -1; gz <= 1; gz++) {
+          const cx = bcx + gx, cz = bcz + gz;
+          const rnd = cityHash(cx, cz);
+          if (rnd < 0.25) continue; // ~75% max regions checked
+          const wx = (cx + 0.32 + cityHash(cx + 5, cz - 3) * 0.36) * CS;
+          const wz = (cz + 0.32 + cityHash(cx - 4, cz + 7) * 0.36) * CS;
+          // 5-point dry & flat terrain suitability test (never in water, never on a mountain!)
+          const h0 = getRawHeightJS(wx, wz);
+          const h1 = getRawHeightJS(wx - 58, wz);
+          const h2 = getRawHeightJS(wx + 58, wz);
+          const h3 = getRawHeightJS(wx, wz - 58);
+          const h4 = getRawHeightJS(wx, wz + 58);
+          const minH = Math.min(h0, h1, h2, h3, h4);
+          const maxH = Math.max(h0, h1, h2, h3, h4);
+          if (minH < 2.2 || maxH > 32.0 || (maxH - minH) > 13.5) continue;
+          const d = Math.hypot(wx - x, wz - z);
+          if (d < bestD) {
+            bestD = d;
+            const nameIdx = Math.floor(cityHash(cx + 11, cz + 17) * CITY_NAMES.length);
+            best = { x: wx, y: (h0 + h1 + h2 + h3 + h4) * 0.2, z: wz, seed: rnd, name: CITY_NAMES[nameIdx], dist: d };
+          }
+        }
+      }
+      return best;
     }
     function getBiomeName(x, z) {
       const temp = noiseJS(x * 0.0014 + 4.2, z * 0.0014 + 8.7) * 0.72 + noiseJS(x * 0.0031 + 1.3, z * 0.0031 + 5.4) * 0.28;
@@ -1203,10 +1607,10 @@
     let touchFiring = false;
     const activeTouchIds = new Set();
 
-    // Gyroscope (DeviceOrientationEvent) steering for smartphones & tablets
-    let gyroEnabled = false, gyroBaseBeta = null, gyroBaseGamma = null;
+    // Automatic gyroscope steering on smartphones & tablets (no toggle button!)
+    let gyroEnabled = false, gyroBaseBeta = null, gyroBaseGamma = null, gyroAsked = false;
     let gyroRoll = 0, gyroPitch = 0;
-    const btnGyro = document.getElementById('btn-gyro');
+    const isMobileLike = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
     function handleDeviceOrientation(e) {
       if (!gyroEnabled || e.beta === null || e.gamma === null) return;
@@ -1219,7 +1623,7 @@
       else if (angle === -90 || angle === 270) { rawRoll = -e.beta; rawPitch = e.gamma; }
       else if (angle === 180) { rawRoll = -e.gamma; rawPitch = -e.beta; }
 
-      // Calibrate current comfortable holding angle on the first event
+      // Calibrate current comfortable holding angle on the first reading
       if (gyroBaseBeta === null || gyroBaseGamma === null) {
         gyroBaseBeta = rawPitch;
         gyroBaseGamma = rawRoll;
@@ -1237,32 +1641,30 @@
       gyroPitch = gyroPitch * 0.72 + norm(dPitch, 22) * 0.28;
     }
 
-    btnGyro.addEventListener('click', async e => {
-      e.stopPropagation();
-      if (gyroEnabled) {
-        gyroEnabled = false; gyroRoll = 0; gyroPitch = 0;
-        gyroBaseBeta = null; gyroBaseGamma = null;
-        window.removeEventListener('deviceorientation', handleDeviceOrientation);
-        btnGyro.textContent = '📱 Gyro : OFF';
-        return;
+    function startGyroListener() {
+      if (gyroEnabled) return;
+      gyroEnabled = true;
+      gyroBaseBeta = null; gyroBaseGamma = null;
+      gyroRoll = 0; gyroPitch = 0;
+      window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+    }
+
+    // Auto-start immediately on Android / mobile browsers that don't require a prompt;
+    // on iOS 13+, silently request permission on the very first screen touch.
+    if (isMobileLike && typeof DeviceOrientationEvent !== 'undefined') {
+      if (typeof DeviceOrientationEvent.requestPermission !== 'function') {
+        startGyroListener();
+      } else {
+        const askIosGyro = () => {
+          if (gyroAsked) return;
+          gyroAsked = true;
+          DeviceOrientationEvent.requestPermission()
+            .then(res => { if (res === 'granted') startGyroListener(); })
+            .catch(() => {});
+        };
+        window.addEventListener('pointerdown', askIosGyro, { once: true, passive: true });
       }
-      if (typeof DeviceOrientationEvent === 'undefined') {
-        btnGyro.textContent = '📱 Gyro indispo';
-        return;
-      }
-      try {
-        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-          const res = await DeviceOrientationEvent.requestPermission();
-          if (res !== 'granted') { btnGyro.textContent = '📱 Gyro refusé'; return; }
-        }
-        gyroEnabled = true; gyroBaseBeta = null; gyroBaseGamma = null;
-        gyroRoll = 0; gyroPitch = 0;
-        window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
-        btnGyro.textContent = '📱 Gyro : ON';
-      } catch {
-        btnGyro.textContent = '📱 Gyro indispo';
-      }
-    });
+    }
     canvas.addEventListener('click', () => {
       if (mode !== 'plane' && !dragging && document.pointerLockElement !== canvas && canvas.requestPointerLock) {
         try { const p = canvas.requestPointerLock(); if (p?.catch) p.catch(() => {}); } catch {}
@@ -1308,72 +1710,18 @@
 
     document.getElementById('xhair').classList.add('drone');
     function syncModeUI() {
-      const btn = document.getElementById('btn-mode');
-      const help = document.getElementById('help-label');
-      if (mode === 'plane') {
-        btn.textContent = 'Mode : ✈️ Avion';
-        help.textContent = 'A/Q/◀ ▶ incliner & tourner · ▲/▼ tangage · Z/W/Shift gaz + · S gaz - · Espace mitraillette';
-      } else if (mode === 'drone') {
-        btn.textContent = 'Mode : Drone';
-        help.textContent = 'ZQSD/Flèches · Shift rapide · Espace monter · C/Ctrl descendre';
-      } else {
-        btn.textContent = 'Mode : Marche';
-        help.textContent = 'ZQSD/Flèches · Shift courir · Espace sauter · Souris/glisser';
-      }
-      player.fly = (mode === 'drone');
-      hpWrap.classList.toggle('hidden', mode !== 'plane');
-      document.getElementById('xhair').classList.toggle('drone', mode !== 'walk');
+      player.fly = false;
+      hpWrap.classList.remove('hidden');
+      document.getElementById('xhair').classList.add('drone');
     }
     syncModeUI();
-    document.getElementById('btn-mode').addEventListener('click', e => {
-      e.stopPropagation();
-      mode = mode === 'plane' ? 'walk' : (mode === 'walk' ? 'drone' : 'plane');
-      if (mode === 'plane') {
-        plane.x = player.x; plane.z = player.z;
-        plane.y = Math.max(player.y + 8, Math.max(0, getHeightJS(player.x, player.z)) + 28);
-        plane.yaw = player.yaw; plane.pitch = 0; plane.roll = 0;
-        plane.speed = 34; plane.throttle = 0.65;
-        planeHp = MAX_HP; hitCooldown = 1.5; respawnTimer = 0; updateHpUI();
-      }
-      syncModeUI();
-    });
-    document.getElementById('btn-drs').addEventListener('click', e => {
-      e.stopPropagation();
-      drsIdx = (drsIdx + 1) % DRS_MODES.length;
-      renderScale = DRS_MODES[drsIdx].scale;
-      e.currentTarget.textContent = `Qualité : ${DRS_MODES[drsIdx].label}`;
-      resize();
-    });
 
-    let seasonIdx = 0;
-    let seasonVal = 0;
-    const SEASONS = [
-      { label: '🌸 Printemps', val: 0.0 },
-      { label: '☀️ Été',       val: 1.0 },
-      { label: '🍂 Automne',   val: 2.0 },
-      { label: '❄️ Hiver',     val: 3.0 }
-    ];
-    document.getElementById('btn-season').addEventListener('click', e => {
-      e.stopPropagation();
-      seasonIdx = (seasonIdx + 1) % SEASONS.length;
-      seasonVal = SEASONS[seasonIdx].val;
-      e.currentTarget.textContent = SEASONS[seasonIdx].label;
-    });
-
-    let timeOfDay = 0.22, timeAuto = true, timeIdx = 0;
-    const TIMES = [
-      { label: '☀️ Jour',    val: 0.22, auto: true  },
-      { label: '🌅 Coucher', val: 0.49, auto: false },
-      { label: '🌙 Nuit',    val: 0.75, auto: false },
-      { label: '🌄 Aube',    val: 0.03, auto: false }
-    ];
-    document.getElementById('btn-time').addEventListener('click', e => {
-      e.stopPropagation();
-      timeIdx = (timeIdx + 1) % TIMES.length;
-      timeOfDay = TIMES[timeIdx].val;
-      timeAuto = TIMES[timeIdx].auto;
-      e.currentTarget.textContent = TIMES[timeIdx].label;
-    });
+    // Fixed defaults (auto-quality drops once from Équilibrée 72% -> Éco Mobile 52% if < 60 FPS)
+    let seasonVal = 0.0;
+    let timeOfDay = 0.22;
+    let timeAuto = true;
+    const skyStartTime = performance.now();
+    let lowFpsStreak = 0, autoQualityDropped = false;
 
     let last = performance.now(), frames = 0, fpsTimer = 0;
     function loop(now) {
@@ -1641,7 +1989,7 @@
         oType[oi] = rp.type || 0;
       }
       if (wsConnected) {
-        document.getElementById('btn-online').textContent = `🟢 En ligne (${1 + activeList.length})`;
+        document.getElementById('btn-online').innerHTML = `<span class="led-ok"></span> ${1 + activeList.length}`;
       }
 
       gl.uniform3f(uPlanePos, plane.x, plane.y, plane.z);
@@ -1688,22 +2036,151 @@
 
       gl.uniform1fv(uOtherType, oType);
       gl.uniform4fv(uBullets, bulletData);
+
+      // Update nearest coherent city (dry & flat plateau only, ~720m regional spacing)
+      activeCity = findNearestCity(camX, camZ);
+      if (activeCity && activeCity.dist < 900) {
+        gl.uniform4f(uCityCenter, activeCity.x, activeCity.y, activeCity.z, 1.0);
+        gl.uniform1f(uCitySeed, activeCity.seed);
+      } else {
+        gl.uniform4f(uCityCenter, 0.0, 0.0, 0.0, 0.0);
+        gl.uniform1f(uCitySeed, 0.0);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-      // Update floating 3D sky callsigns & off-screen directional markers for online pilots!
-      if (activeList.length === 0) {
+      // Shared camera basis for both sky flocks & multiplayer callsigns
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const aspect = vw / Math.max(1, vh);
+      const cYaw = Math.cos(camYaw), sYaw = Math.sin(camYaw);
+      const cPit = Math.cos(camPitch), sPit = Math.sin(camPitch);
+      const cFwd = [cYaw * cPit, sPit, sYaw * cPit];
+      const cRight = norm3(cross3(cFwd, [0, 1, 0]));
+      const cUp = cross3(cRight, cFwd);
+      const fovK = 1.15;
+
+      // Render crisp, poetic atmospheric sky flocks (birds, swallows & soaring pterosaurs)
+      fctx.clearRect(0, 0, vw, vh);
+      if (underwater < 0.5) {
+        const tS = now * 0.001;
+        // Tint silhouettes smoothly to match day / sunset / night sky!
+        const nightK = Math.max(0, Math.min(1, 1 - Math.sin(timeOfDay * Math.PI * 2) * 1.6));
+        const silR = Math.round(18 + (1 - nightK) * 14);
+        const silG = Math.round(24 + (1 - nightK) * 18);
+        const silB = Math.round(42 + (1 - nightK) * 20);
+        const anchorX = Math.round(camX / 260) * 260;
+        const anchorZ = Math.round(camZ / 260) * 260;
+
+        for (let gi = 0; gi < FLOCK_GROUPS.length; gi++) {
+          const g = FLOCK_GROUPS[gi];
+          const baseAng = tS * g.speed + g.phase;
+          const leadX = anchorX + Math.cos(baseAng) * g.radius;
+          const leadZ = anchorZ + Math.sin(baseAng) * g.radius;
+          const leadY = Math.max(getHeightJS(leadX, leadZ) + 28, g.alt + Math.sin(tS * 0.35 + g.phase) * 9);
+          const tx = -Math.sin(baseAng) * Math.sign(g.speed);
+          const tz =  Math.cos(baseAng) * Math.sign(g.speed);
+          const sxv = -tz, szv = tx;
+
+          for (let bi = 0; bi < g.count; bi++) {
+            // Loose organic V-formation / soaring cluster offset
+            const rank = Math.ceil(bi / 2);
+            const side = (bi % 2 === 0 ? 1 : -1);
+            const jitter = Math.sin(bi * 3.7 + g.phase) * 0.45;
+            const along = g.kind === 'swallow'
+              ? Math.sin(tS * 1.2 + bi * 1.9) * g.spread
+              : -rank * g.spread * 0.85 + jitter * g.spread * 0.4;
+            const across = g.kind === 'swallow'
+              ? Math.cos(tS * 1.5 + bi * 2.3) * g.spread
+              : (bi === 0 ? 0 : side * rank * g.spread * 0.72 + jitter * 6);
+            const vert = Math.sin(tS * 0.9 + bi * 1.3 + g.phase) * (g.kind === 'ptero' ? 6.5 : 3.2);
+
+            const bx = leadX + tx * along + sxv * across;
+            const bz = leadZ + tz * along + szv * across;
+            const by = leadY + vert;
+
+            const vx = bx - camX, vy = by - camY, vz = bz - camZ;
+            const pz = vx * cFwd[0] + vy * cFwd[1] + vz * cFwd[2];
+            if (pz < 8.0 || pz > 420.0) continue;
+
+            const px = vx * cRight[0] + vy * cRight[1] + vz * cRight[2];
+            const py = vx * cUp[0] + vy * cUp[1] + vz * cUp[2];
+            const sx = ((px / (pz * fovK * aspect)) * 0.5 + 0.5) * vw;
+            const sy = (0.5 - (py / (pz * fovK)) * 0.5) * vh;
+            if (sx < -40 || sx > vw + 40 || sy < -40 || sy > vh + 40) continue;
+
+            // Quick terrain occlusion check (2 midpoints) so flocks disappear behind hills
+            const m1 = 0.5, m2 = 0.82;
+            if (camY + vy * m1 < getHeightJS(camX + vx * m1, camZ + vz * m1) + 0.5) continue;
+            if (camY + vy * m2 < getHeightJS(camX + vx * m2, camZ + vz * m2) + 0.5) continue;
+
+            // Smooth atmospheric distance fade
+            const distAlpha = Math.max(0, Math.min(1, (1 - (pz - 120) / 300))) * Math.min(1, (pz - 8) / 28);
+            if (distAlpha < 0.04) continue;
+            const span = Math.max(2.6, Math.min(28, (g.size * 580) / pz));
+            const flapPhase = tS * g.flapRate + bi * 0.9 + g.phase;
+            // Glide softly occasionally for pterosaurs & birds!
+            const glide = g.kind === 'ptero' ? Math.max(0.15, Math.sin(tS * 0.45 + bi + g.phase) * 0.5 + 0.5) : 1.0;
+            const wingY = Math.sin(flapPhase) * span * 0.42 * glide;
+            const wingTipY = Math.sin(flapPhase - 0.6) * span * 0.58 * glide;
+            const bank = Math.cos(baseAng + bi * 0.15) * 0.18;
+
+            fctx.save();
+            fctx.translate(sx, sy);
+            fctx.rotate(bank);
+            fctx.globalAlpha = distAlpha * (g.kind === 'ptero' ? 0.82 : 0.72) * (nightK > 0.6 ? 0.55 : 1.0);
+
+            if (g.kind === 'ptero') {
+              // Majestic soaring pterosaur silhouette (swept angular wings + crest + beak)
+              fctx.fillStyle = `rgb(${silR + 28}, ${silG + 10}, ${silB})`;
+              fctx.beginPath();
+              fctx.moveTo(0, -span * 0.16);
+              fctx.quadraticCurveTo(-span * 0.45, -span * 0.18 + wingY * 0.6, -span, wingTipY);
+              fctx.quadraticCurveTo(-span * 0.55, span * 0.12 + wingY * 0.4, -span * 0.14, span * 0.12);
+              fctx.lineTo(0, span * 0.24);
+              fctx.lineTo(span * 0.14, span * 0.12);
+              fctx.quadraticCurveTo(span * 0.55, span * 0.12 + wingY * 0.4, span, wingTipY);
+              fctx.quadraticCurveTo(span * 0.45, -span * 0.18 + wingY * 0.6, 0, -span * 0.16);
+              fctx.closePath();
+              fctx.fill();
+              // Slender head crest silhouette
+              fctx.beginPath();
+              fctx.ellipse(0, -span * 0.04, span * 0.08, span * 0.22, 0, 0, Math.PI * 2);
+              fctx.fill();
+            } else {
+              // Graceful curved gull/swallow wing stroke
+              fctx.strokeStyle = `rgb(${silR}, ${silG}, ${silB})`;
+              fctx.lineWidth = Math.max(1.25, span * 0.17);
+              fctx.lineCap = 'round';
+              fctx.lineJoin = 'round';
+              fctx.beginPath();
+              fctx.moveTo(-span, wingTipY);
+              fctx.quadraticCurveTo(-span * 0.48, -span * 0.24 + wingY * 0.65, 0, wingY * 0.12);
+              fctx.quadraticCurveTo(span * 0.48, -span * 0.24 + wingY * 0.65, span, wingTipY);
+              fctx.stroke();
+            }
+            fctx.restore();
+          }
+        }
+      }
+
+      // Update floating 3D sky callsigns & off-screen directional markers for online pilots + nearest city landmark!
+      const showCityTag = activeCity && activeCity.dist < 900;
+      if (activeList.length === 0 && !showCityTag) {
         if (labelsLayer.childElementCount > 0) labelsLayer.innerHTML = '';
       } else {
-        const vw = window.innerWidth, vh = window.innerHeight;
-        const aspect = vw / Math.max(1, vh);
-        const cYaw = Math.cos(camYaw), sYaw = Math.sin(camYaw);
-        const cPit = Math.cos(camPitch), sPit = Math.sin(camPitch);
-        const cFwd = [cYaw * cPit, sPit, sYaw * cPit];
-        const cRight = norm3(cross3(cFwd, [0, 1, 0]));
-        const cUp = cross3(cRight, cFwd);
-        const fovK = 1.15;
-
         let html = '';
+        if (showCityTag) {
+          const vx = activeCity.x - camX, vy = (activeCity.y + 32) - camY, vz = activeCity.z - camZ;
+          const pz = vx * cFwd[0] + vy * cFwd[1] + vz * cFwd[2];
+          if (pz > 25.0) {
+            const px = vx * cRight[0] + vy * cRight[1] + vz * cRight[2];
+            const py = vx * cUp[0] + vy * cUp[1] + vz * cUp[2];
+            const sx = (px / (pz * fovK * aspect)) * 0.5 + 0.5;
+            const sy = 0.5 - (py / (pz * fovK)) * 0.5;
+            if (sx >= 0.04 && sx <= 0.96 && sy >= 0.06 && sy <= 0.90) {
+              html += `<div class="pilot-tag" style="left:${(sx * 100).toFixed(1)}%;top:${(sy * 100).toFixed(1)}%;border-color:#fbbf24;background:rgba(15,23,42,0.68);">🏙️ ${activeCity.name} · ${Math.round(activeCity.dist)} m</div>`;
+            }
+          }
+        }
         for (let i = 0; i < activeList.length; i++) {
           const rp = activeList[i];
           const label = formatCallsign(rp.cIdx, rp.cNum, rp.id, rp.name);
@@ -1733,12 +2210,19 @@
       frames++; fpsTimer += dt;
       if (fpsTimer >= 0.45) {
         const fps = Math.round(frames / fpsTimer);
-        document.getElementById('fps').textContent = `${fps} FPS · ${Math.round(renderScale * 100)}%`;
-        document.getElementById('biome-label').textContent = getBiomeName(player.x, player.z);
-        document.getElementById('alt-label').textContent = mode === 'plane'
-          ? `Alt ${plane.y.toFixed(0)} m · ${Math.round(plane.speed * 1.94)} kt · Gaz ${Math.round(plane.throttle * 100)}%`
-          : `Alt ${player.y.toFixed(1)} m`;
-        document.getElementById('coord-label').textContent = `${Math.round(player.x)}, ${Math.round(player.z)}`;
+        // Auto-switch once from Équilibrée (72%) -> Éco Mobile (52%) if sustained below 60 FPS (zero flicker!)
+        if (!autoQualityDropped && now - skyStartTime > 1800) {
+          if (fps < 56) {
+            lowFpsStreak++;
+            if (lowFpsStreak >= 2) {
+              autoQualityDropped = true;
+              renderScale = 0.52;
+              resize();
+            }
+          } else {
+            lowFpsStreak = 0;
+          }
+        }
         frames = 0; fpsTimer = 0;
       }
 
